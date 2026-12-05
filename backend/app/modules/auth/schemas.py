@@ -1,5 +1,27 @@
-from pydantic import BaseModel, Field
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional
+
+
+class MembershipSummary(BaseModel):
+    membership_id: str
+    tenant_id: str
+    tenant_code: str
+    tenant_name: str
+    status: str
+    is_default: bool = False
+    roles: List[str] = Field(default_factory=list)
+
+
+class AssignmentSummary(BaseModel):
+    assignment_id: str
+    site_id: Optional[str] = None
+    line_id: Optional[str] = None
+    shift_id: Optional[str] = None
+    scope_type: str = "TENANT"
+
+
+class ActiveTenantSwitchRequest(BaseModel):
+    tenant_id: str
 
 class UserRegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
@@ -24,6 +46,13 @@ class TokenResponse(BaseModel):
     username: str
     full_name: str
     role: str
+    roles: List[str] = Field(default_factory=list)
+    permissions: List[str] = Field(default_factory=list)
+    active_tenant_id: Optional[str] = None
+    memberships: List[MembershipSummary] = Field(default_factory=list)
+    assignments: List[AssignmentSummary] = Field(default_factory=list)
+    is_platform_admin: bool = False
+    must_change_password: bool = False
     department: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
@@ -78,5 +107,4 @@ class AuditLogResponse(BaseModel):
     ip_address: Optional[str] = None
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

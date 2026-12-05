@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 import uuid
@@ -48,8 +48,7 @@ class InternalAuditOut(InternalAuditBase):
     minor_nc_count: int = 0
     ofi_count: int = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== AUDIT FINDINGS ====================
@@ -83,8 +82,7 @@ class AuditFindingOut(AuditFindingBase):
     nc_number: Optional[str] = None
     nc_status: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== TRAINING COURSES ====================
@@ -121,8 +119,7 @@ class TrainingCourseOut(TrainingCourseBase):
     passed_participants: int = 0
     avg_score: float = 0.0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== TRAINING PARTICIPANTS ====================
@@ -154,8 +151,7 @@ class TrainingParticipantOut(TrainingParticipantBase):
     participant_id: uuid.UUID
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== TRAINING REQUESTS (BM01-QTĐT) ====================
@@ -212,8 +208,7 @@ class TrainingRequestOut(TrainingRequestBase):
     def proposed_training_topics(self) -> str:
         return self.course_name
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== TRAINING EVALUATIONS (BM04-QTĐT) ====================
@@ -253,8 +248,7 @@ class TrainingEvaluationOut(TrainingEvaluationBase):
     course_title: Optional[str] = None
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 
@@ -298,8 +292,7 @@ class HealthDeclarationOut(HealthDeclarationBase):
     declaration_id: uuid.UUID
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==================== STATS & AI SCHEMAS ====================

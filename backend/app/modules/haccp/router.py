@@ -29,10 +29,14 @@ from app.modules.haccp.models import (
     ChemicalRecord,
     WasteLog,
     EnvironmentalMonitoringSchedule,
+    ProductionBatch,
 )
-from app.modules.inventory.models import VehicleInspection, ProductionBatch, WarehouseInventory
 from app.modules.capa.models import NonConformance
 from app.modules.auth.models import User
+from app.modules.haccp.measurement_service import (
+    record_ccp_measurement_atomic,
+    record_prp_checklist_atomic,
+)
 from app.modules.haccp.schemas import (
     HACCPPlanCreate,
     HACCPPlanUpdate,
@@ -99,10 +103,13 @@ from app.modules.haccp.schemas import (
     WasteLogResponse,
     EnvironmentalMonitoringScheduleCreate,
     EnvironmentalMonitoringScheduleResponse,
+    FlowchartNode,
+    FlowchartEdge,
+    validate_flowchart_structure,
 )
-from app.modules.builder.models import DynamicWorkflowTemplate
-from app.modules.builder.schemas import WorkflowNode, WorkflowEdge, validate_workflow_structure
-from app.core.dependencies import require_roles
+from fastapi import Header
+from app.core.authorization import AuthContext
+from app.core.dependencies import get_auth_context, require_permissions, require_roles
 
 router = APIRouter(prefix="/haccp", tags=["HACCP, CCP & PRP Management"])
 
@@ -228,6 +235,10 @@ def format_ccp_log_out(l: Any) -> CCPMonitoringLogResponse:
     cl_dict = getattr(ccp_obj, "critical_limit", {}) if ccp_obj is not None else {}
     cl_text = cl_dict.get("condition_text") if isinstance(cl_dict, dict) else None
 
+    details = dict(getattr(l, "measured_details", {}) or {}) if getattr(l, "measured_details", None) else {}
+    hazard_grp = details.get("hazard_group") or getattr(l, "hazard_group", "PHYSICAL")
+    param_nm = details.get("parameter_name") or getattr(l, "parameter_name", None)
+
     return CCPMonitoringLogResponse(
         log_id=UUID(str(l_id_val)) if l_id_val is not None else uuid.uuid4(),
         ccp_id=UUID(str(ccp_id_val)) if ccp_id_val is not None else uuid.uuid4(),
@@ -235,7 +246,9 @@ def format_ccp_log_out(l: Any) -> CCPMonitoringLogResponse:
         test_time=getattr(l, "test_time", None),
         measured_value=float(getattr(l, "measured_value", 0.0)),
         unit=str(getattr(l, "unit", "°C")),
-        measured_details=dict(getattr(l, "measured_details", {}) or {}) if getattr(l, "measured_details", None) else None,
+        hazard_group=str(hazard_grp),
+        parameter_name=param_nm,
+        measured_details=details if details else None,
         is_critical_limit_exceeded=bool(getattr(l, "is_critical_limit_exceeded", False)),
         status=str(getattr(l, "status", "NORMAL")),
         deviation_action=getattr(l, "deviation_action", None),
@@ -318,28 +331,18 @@ def auto_handle_ccp_deviation(
 
     clean_batch = batch_number.strip()
 
-    # 1. Khóa mẻ sản xuất
+    # 1. Khóa mẻ sản xuất trong phạm vi ATTP
     batch = db.query(ProductionBatch).filter(ProductionBatch.batch_number == clean_batch).first()
     if batch:
         batch.status = "HOLD"
         lock_note = f"[ISO 22000 AUTO-LOCK] Khóa mẻ do vi phạm an toàn thực phẩm: {title} ({datetime.now().strftime('%d/%m/%Y %H:%M')})"
         batch.notes = f"{batch.notes or ''}\n{lock_note}".strip()
+        batch.quarantine_reason = title
+        batch.quarantined_at = datetime.now(timezone.utc)
 
-    # 2. Khóa tồn kho nếu có
-    stocks = db.query(WarehouseInventory).filter(WarehouseInventory.lot_number == clean_batch).all()
-    for s in stocks:
-        s.status = "HOLD"
-        s.notes = f"{s.notes or ''} | [HACCP QUARANTINE] {title}".strip()
-
-    # 3. Tạo NonConformance (nếu chưa có phiếu NC mở trùng batch và source trong ngày)
+    # 2. Tạo NonConformance cho từng sự kiện sai lệch (không gộp/mất các sai lệch khác nhau cùng mẻ)
     today = date.today()
-    existing_nc = db.query(NonConformance).filter(
-        NonConformance.affected_lot_number == clean_batch,
-        NonConformance.source == source,
-        NonConformance.occurred_date == today,
-    ).first()
-
-    if not existing_nc:
+    if True:
         now_ts = datetime.now().strftime("%Y%m%d%H%M%S")
         prefix = "NC-CCP" if source == "HACCP_CCP" else ("NC-MD" if "MD" in title else "NC-IPQC")
         nc_num = f"{prefix}-{now_ts}"
@@ -1419,47 +1422,22 @@ def save_workflow_and_sync_steps_atomic(
     raw_nodes = wf_raw.get("nodes") or []
     raw_edges = wf_raw.get("edges") or []
 
-    # 1. Thẩm định tính toàn vẹn của đồ thị workflow (không cycle, start/end hợp lệ, kết nối đầy đủ)
+    # 1. Thẩm định tính toàn vẹn của đồ thị lưu đồ HACCP
     try:
-        typed_nodes = [WorkflowNode.model_validate(n) for n in raw_nodes]
-        typed_edges = [WorkflowEdge.model_validate(e) for e in raw_edges]
-        validate_workflow_structure(
-            nodes=typed_nodes,
-            edges=typed_edges,
-            module=wf_module,
-            status="ACTIVE",
-        )
+        typed_nodes = [FlowchartNode.model_validate(n) for n in raw_nodes]
+        typed_edges = [FlowchartEdge.model_validate(e) for e in raw_edges]
+        validate_flowchart_structure(nodes=typed_nodes, edges=typed_edges)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Cấu trúc lưu đồ workflow không hợp lệ: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Cấu trúc lưu đồ HACCP không hợp lệ: {str(e)}")
 
     import re
 
     # Bắt đầu giao dịch nguyên tử
     try:
-        # A. Upsert Workflow Template
-        wf = db.scalar(select(DynamicWorkflowTemplate).where(DynamicWorkflowTemplate.code == wf_code))
-        if wf:
-            wf.title = wf_title
-            wf.description = wf_desc
-            wf.version = wf_version
-            wf.module = wf_module
-            wf.nodes = [n.model_dump() for n in typed_nodes]
-            wf.edges = [e.model_dump() for e in typed_edges]
-            wf.status = "ACTIVE"
-            wf.updated_at = datetime.now(timezone.utc)
-        else:
-            wf = DynamicWorkflowTemplate(
-                module=wf_module,
-                code=wf_code,
-                title=wf_title,
-                description=wf_desc,
-                version=wf_version,
-                nodes=[n.model_dump() for n in typed_nodes],
-                edges=[e.model_dump() for e in typed_edges],
-                status="ACTIVE",
-                created_by=current_user.user_id,
-            )
-            db.add(wf)
+        # A. Cập nhật trực tiếp lưu đồ trên kế hoạch HACCP (gỡ phụ thuộc Builder)
+        plan.flowchart_nodes = [n.model_dump() for n in typed_nodes]
+        plan.flowchart_edges = [e.model_dump() for e in typed_edges]
+        plan.flowchart_version = int(getattr(plan, "flowchart_version", 1) or 1) + 1
         db.flush()
 
         # B. Đồng bộ ProcessStep
@@ -1535,16 +1513,16 @@ def save_workflow_and_sync_steps_atomic(
 
         # C. Commit toàn bộ giao dịch nguyên tử
         db.commit()
-        db.refresh(wf)
+        db.refresh(plan)
         for s in result_steps:
             db.refresh(s)
 
         return SaveWorkflowAndStepsResponse(
-            workflow_id=wf.workflow_id,
-            workflow_code=wf.code,
-            workflow_title=wf.title,
+            workflow_id=plan.plan_id,
+            workflow_code=plan.plan_code,
+            workflow_title=wf_title,
             steps=[format_step_out(s) for s in result_steps],
-            message="Đã lưu sơ đồ quy trình và đồng bộ danh mục công đoạn HACCP thành công trong một giao dịch nguyên tử.",
+            message="Đã lưu lưu đồ công đoạn HACCP thành công trong một giao dịch nguyên tử.",
         )
     except HTTPException:
         db.rollback()
@@ -1786,6 +1764,7 @@ def get_ccp_logs(
     ccp_id: Optional[UUID] = None,
     batch_number: Optional[str] = None,
     status_filter: Optional[str] = None,
+    hazard_group: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     seed_haccp_data_if_empty(db)
@@ -1798,7 +1777,10 @@ def get_ccp_logs(
         stmt = stmt.where(CCPMonitoringLog.status == status_filter)
     
     logs = db.scalars(stmt).unique().all()
-    return [format_ccp_log_out(l) for l in logs]
+    formatted = [format_ccp_log_out(l) for l in logs]
+    if hazard_group and hazard_group != "ALL":
+        formatted = [l for l in formatted if l.hazard_group == hazard_group]
+    return formatted
 
 
 def evaluate_ccp_measurement(
@@ -1852,53 +1834,195 @@ def evaluate_ccp_measurement(
 @router.post("/ccp-logs", response_model=CCPMonitoringLogResponse, status_code=status.HTTP_201_CREATED)
 def create_ccp_log(
     payload: CCPMonitoringLogCreate,
+    idempotency_key_header: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "operator")),
+    ctx: AuthContext = Depends(require_permissions("ccp:record")),
 ):
     ccp = db.get(CCPDefinition, payload.ccp_id)
     if not ccp:
         raise HTTPException(status_code=400, detail="Điểm kiểm soát tới hạn không tồn tại")
-    
-    val = float(payload.measured_value)
-    is_breached, log_status = evaluate_ccp_measurement(
-        ccp, val, client_status=payload.status, client_exceeded=payload.is_critical_limit_exceeded
-    )
 
-    log_entry = CCPMonitoringLog(
-        ccp_id=payload.ccp_id,
-        batch_number=payload.batch_number.strip(),
-        test_time=payload.test_time or datetime.now(timezone.utc),
-        measured_value=val,
+    details = dict(payload.measured_details or {})
+    if payload.hazard_group:
+        details["hazard_group"] = payload.hazard_group
+    if payload.parameter_name:
+        details["parameter_name"] = payload.parameter_name
+
+    log_entry, nc_id, event_ids = record_ccp_measurement_atomic(
+        db,
+        ctx=ctx,
+        ccp=ccp,
+        batch_number=payload.batch_number,
+        measured_value=float(payload.measured_value),
         unit=payload.unit,
-        measured_details=payload.measured_details,
-        is_critical_limit_exceeded=is_breached,
-        status=log_status,
+        test_time=payload.test_time,
+        source=payload.source or "MANUAL",
+        idempotency_key=idempotency_key_header or payload.idempotency_key,
+        limit_version=payload.limit_version,
+        schedule_occurrence_id=payload.schedule_occurrence_id,
+        material_source=payload.material_source,
+        material_lot_code=payload.material_lot_code,
+        device_code=payload.device_code,
+        evidence_urls=payload.evidence_urls,
+        measured_details=details,
         deviation_action=payload.deviation_action,
-        verification_status=payload.verification_status,
-        checked_by=payload.checked_by or current_user.user_id,
-        verified_by=payload.verified_by,
         notes=payload.notes,
+        dataset_tag=payload.dataset_tag or "PRODUCTION",
+        verification_status=payload.verification_status or "PENDING",
     )
-    db.add(log_entry)
+    out = format_ccp_log_out(log_entry)
+    out.nc_id = nc_id
+    out.event_ids = event_ids
+    return out
 
-    # Tự động khóa mẻ và sinh phiếu NC nếu vi phạm ngưỡng tới hạn CCP (ISO 22000 Điều 8.9)
-    if is_breached or log_status in ["CRITICAL", "DEVIATION"]:
-        auto_handle_ccp_deviation(
-            db=db,
-            batch_number=payload.batch_number,
-            title=f"Vi phạm ngưỡng tới hạn CCP {ccp.ccp_code} ({ccp.name}) - Mẻ {payload.batch_number}",
-            description=f"Giá trị đo đạc = {val} {payload.unit} vượt ngưỡng tới hạn quy định ({ccp.critical_limit}). Ghi nhận lúc: {payload.test_time or datetime.now()}.",
-            source="HACCP_CCP",
-            severity="CRITICAL",
-            location=getattr(ccp, "location", ccp.name) or "Khu vực kiểm soát CCP",
-            immediate_action=payload.deviation_action,
-            reported_by_id=current_user.user_id,
-            reporter_name=current_user.full_name or current_user.username,
+
+@router.post("/ccp-logs/seed-scenarios", response_model=Dict[str, Any])
+def seed_an_giang_ccp_scenarios(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "operator")),
+):
+    """
+    Nạp kịch bản dữ liệu mẫu (chuỗi thời gian cho 3 nhóm thông số Vật Lý, Hóa Học, Vi Sinh)
+    phục vụ thuyết minh nhiệm vụ An Giang (Cá tra fillet & Tôm đông lạnh xuất khẩu).
+    """
+    ccps = db.query(CCPDefinition).all()
+    if not ccps:
+        seed_haccp_data_if_empty(db)
+        ccps = db.query(CCPDefinition).all()
+    
+    if not ccps:
+        raise HTTPException(status_code=400, detail="Chưa có định nghĩa CCP trong hệ thống để gán kịch bản")
+
+    # CCP 1: Vật lý - Cấp đông nhanh IQF
+    ccp_freeze = next((c for c in ccps if "cấp đông" in c.name.lower() or "iqf" in c.name.lower() or c.ccp_code == "CCP 4"), ccps[0])
+    # CCP 2: Hóa học - Khử trùng / Rửa cá Clo
+    ccp_chem = next((c for c in ccps if "tiếp nhận" in c.name.lower() or "hóa chất" in c.name.lower() or c.ccp_code == "CCP 1"), ccps[0])
+    # CCP 3: Vi sinh - Hấp tiệt trùng sơ bộ
+    ccp_bio = next((c for c in ccps if "gia nhiệt" in c.name.lower() or "hấp" in c.name.lower() or c.ccp_code == "CCP 2"), ccps[0])
+
+    base_time = datetime.now(timezone.utc) - timedelta(hours=36)
+    created_count = 0
+
+    # 1. KỊCH BẢN VẬT LÝ (PHYSICAL): Nhiệt độ cấp đông tâm sản phẩm (Ngưỡng <= -18°C)
+    physical_samples = [
+        (-21.8, "NORMAL", False, None),
+        (-21.5, "NORMAL", False, None),
+        (-21.2, "NORMAL", False, None),
+        (-20.8, "NORMAL", False, None),
+        (-20.3, "NORMAL", False, None),
+        (-19.7, "NORMAL", False, None),
+        (-19.1, "WARNING", False, "Cảnh báo: Dàn lạnh đóng tuyết nhẹ, nhiệt độ tiệm cận ngưỡng"),
+        (-18.6, "WARNING", False, "Cảnh báo: Tiệm cận giới hạn tới hạn -18.0°C"),
+        (-17.8, "CRITICAL", True, "Hàng không đạt âm độ: Dừng băng chuyền, cô lập lô mẻ và xả tuyết dàn lạnh"),
+        (-21.4, "NORMAL", False, "Đã khắc phục xong xả tuyết dàn lạnh"),
+    ]
+    for idx, (val, st, breach, act) in enumerate(physical_samples):
+        b_num = f"LOT-AG-PHY-{idx+1:02d}"
+        t_time = base_time + timedelta(hours=idx * 2)
+        log = CCPMonitoringLog(
+            ccp_id=ccp_freeze.ccp_id,
+            batch_number=b_num,
+            test_time=t_time,
+            measured_value=val,
+            unit="°C",
+            measured_details={
+                "hazard_group": "PHYSICAL",
+                "parameter_name": "Nhiệt độ cấp đông tâm sản phẩm IQF",
+                "scenario": "An Giang Fish Processing - Freezing Series",
+                "critical_limit": "<= -18.0°C",
+            },
+            is_critical_limit_exceeded=breach,
+            status=st,
+            deviation_action=act,
+            verification_status="VERIFIED",
+            checked_by=current_user.user_id,
+            notes=f"Kịch bản dữ liệu mẫu Vật lý số {idx+1} theo Thuyết minh nhiệm vụ An Giang",
         )
+        db.add(log)
+        created_count += 1
+
+    # 2. KỊCH BẢN HÓA HỌC (CHEMICAL): Nồng độ Chlorine tự do nước ngâm rửa (Ngưỡng: 50.0 - 100.0 ppm)
+    chemical_samples = [
+        (85.0, "NORMAL", False, None),
+        (82.0, "NORMAL", False, None),
+        (78.0, "NORMAL", False, None),
+        (72.0, "NORMAL", False, None),
+        (66.0, "NORMAL", False, None),
+        (58.0, "NORMAL", False, None),
+        (52.5, "WARNING", False, "Cảnh báo: Clo bị pha loãng dần tiệm cận ngưỡng 50 ppm"),
+        (47.0, "CRITICAL", True, "Nồng độ Clo dưới 50 ppm: Bổ sung dung dịch Chlorine gốc vào bồn pha"),
+        (80.0, "NORMAL", False, "Bổ sung dung dịch clo mới, đo lại đạt 80 ppm"),
+    ]
+    target_chem_ccp = ccp_chem or ccp_freeze
+    for idx, (val, st, breach, act) in enumerate(chemical_samples):
+        b_num = f"LOT-AG-CHM-{idx+1:02d}"
+        t_time = base_time + timedelta(hours=idx * 2.5)
+        log = CCPMonitoringLog(
+            ccp_id=target_chem_ccp.ccp_id,
+            batch_number=b_num,
+            test_time=t_time,
+            measured_value=val,
+            unit="ppm",
+            measured_details={
+                "hazard_group": "CHEMICAL",
+                "parameter_name": "Nồng độ Chlorine tự do nước ngâm rửa fillet",
+                "scenario": "An Giang Fish Processing - Chemical Chlorine Series",
+                "critical_limit": "50.0 - 100.0 ppm",
+            },
+            is_critical_limit_exceeded=breach,
+            status=st,
+            deviation_action=act,
+            verification_status="VERIFIED",
+            checked_by=current_user.user_id,
+            notes=f"Kịch bản dữ liệu mẫu Hóa học số {idx+1} theo Thuyết minh nhiệm vụ An Giang",
+        )
+        db.add(log)
+        created_count += 1
+
+    # 3. KỊCH BẢN VI SINH (BIOLOGICAL): Tổng vi khuẩn hiếu khí TPC (Ngưỡng: <= 100000 CFU/g)
+    bio_samples = [
+        (1200.0, "NORMAL", False, None),
+        (2800.0, "NORMAL", False, None),
+        (6500.0, "NORMAL", False, None),
+        (15000.0, "NORMAL", False, None),
+        (38000.0, "NORMAL", False, None),
+        (72000.0, "NORMAL", False, None),
+        (92000.0, "WARNING", False, "Cảnh báo: TPC tăng vọt tiệm cận 100.000 CFU/g"),
+        (135000.0, "CRITICAL", True, "Vi phạm chỉ tiêu vi sinh: Giữ hàng tại kho chờ kiểm nghiệm đối chứng"),
+        (1600.0, "NORMAL", False, "Sau khi khử trùng tổng thể nhà xưởng và vệ sinh CIP"),
+    ]
+    target_bio_ccp = ccp_bio or ccp_freeze
+    for idx, (val, st, breach, act) in enumerate(bio_samples):
+        b_num = f"LOT-AG-BIO-{idx+1:02d}"
+        t_time = base_time + timedelta(hours=idx * 3)
+        log = CCPMonitoringLog(
+            ccp_id=target_bio_ccp.ccp_id,
+            batch_number=b_num,
+            test_time=t_time,
+            measured_value=val,
+            unit="CFU/g",
+            measured_details={
+                "hazard_group": "BIOLOGICAL",
+                "parameter_name": "Tổng vi khuẩn hiếu khí TPC",
+                "scenario": "An Giang Fish Processing - Microbiological Series",
+                "critical_limit": "<= 100,000 CFU/g",
+            },
+            is_critical_limit_exceeded=breach,
+            status=st,
+            deviation_action=act,
+            verification_status="VERIFIED",
+            checked_by=current_user.user_id,
+            notes=f"Kịch bản dữ liệu mẫu Vi sinh số {idx+1} theo Thuyết minh nhiệm vụ An Giang",
+        )
+        db.add(log)
+        created_count += 1
 
     db.commit()
-    db.refresh(log_entry)
-    return format_ccp_log_out(log_entry)
+    return {
+        "message": f"Đã nạp thành công {created_count} bản ghi dữ liệu mẫu giả định (Vật lý, Hóa học, Vi sinh) theo Thuyết minh nhiệm vụ An Giang!",
+        "total_seeded": created_count,
+        "groups": ["PHYSICAL", "CHEMICAL", "BIOLOGICAL"],
+    }
 
 
 @router.get("/ccp-logs/{log_id}", response_model=CCPMonitoringLogResponse)
@@ -1921,6 +2045,13 @@ def update_ccp_log(
         raise HTTPException(status_code=404, detail="Không tìm thấy bản ghi đo đạc CCP")
     
     update_data = payload.model_dump(exclude_unset=True)
+    details = dict(log_entry.measured_details or {})
+    if "hazard_group" in update_data:
+        details["hazard_group"] = update_data.pop("hazard_group")
+    if "parameter_name" in update_data:
+        details["parameter_name"] = update_data.pop("parameter_name")
+    log_entry.measured_details = details
+
     for k, v in update_data.items():
         setattr(log_entry, k, v)
     
@@ -2078,43 +2209,47 @@ def get_prp_checklists(
 @router.post("/prp-checklists", response_model=PRPChecklistLogResponse, status_code=status.HTTP_201_CREATED)
 def create_prp_checklist(
     payload: PRPChecklistLogCreate,
+    idempotency_key_header: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "sanitation", "operator")),
+    ctx: AuthContext = Depends(require_permissions("prp:record")),
 ):
     prog = db.get(PRPProgram, payload.program_id)
     if not prog:
         raise HTTPException(status_code=400, detail="Chương trình tiên quyết không tồn tại")
-    
-    # Tính toán tỷ lệ tuân thủ từ items_checked nếu có
+
     items = payload.items_checked or []
     rate = payload.compliance_rate
     if items and len(items) > 0:
         pass_count = sum(1 for it in items if str(it.get("result", "")).lower() in ["đạt", "pass", "tuân thủ", "compliant"])
         rate = round((pass_count / len(items)) * 100.0, 1)
 
-    log_status = payload.status
-    if rate >= 90.0:
+    if payload.status == "EXEMPTED" and payload.exempt_reason:
+        log_status = "EXEMPTED"
+    elif rate >= 90.0:
         log_status = "COMPLIANT"
     elif rate >= 60.0:
         log_status = "ACTION_REQUIRED"
     else:
         log_status = "NON_COMPLIANT"
 
-    checklist_entry = PRPChecklistLog(
-        program_id=payload.program_id,
+    checklist_entry = record_prp_checklist_atomic(
+        db,
+        ctx=ctx,
+        program=prog,
         shift_name=payload.shift_name,
         check_date=payload.check_date,
         check_time=payload.check_time,
         items_checked=items,
         compliance_rate=rate,
-        status=log_status,
+        status_val=log_status,
+        template_version=payload.template_version or "1.0",
+        source=payload.source or "MANUAL",
+        idempotency_key=idempotency_key_header or payload.idempotency_key,
+        evidence_urls=payload.evidence_urls,
+        exempt_reason=payload.exempt_reason,
         finding_notes=payload.finding_notes,
         corrective_action=payload.corrective_action,
-        checked_by=payload.checked_by or current_user.user_id,
     )
-    db.add(checklist_entry)
-    db.commit()
-    db.refresh(checklist_entry)
     return format_prp_log_out(checklist_entry)
 
 
@@ -2381,7 +2516,7 @@ def get_metal_detector_logs(
     test_result: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "operator", "fst_leader", "fs_team_leader")),
+    current_user: User = Depends(require_roles("qa_lead", "qc", "operator", "management", "internal_auditor")),
 ):
     query = db.query(MetalDetectorLog)
     if date_from:
@@ -2505,7 +2640,7 @@ def get_in_process_qc_logs(
     batch_number: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "operator", "fst_leader", "fs_team_leader")),
+    current_user: User = Depends(require_roles("qa_lead", "qc", "operator", "management", "internal_auditor")),
 ):
     query = db.query(InProcessQCLog)
     if stage_code and stage_code != "ALL":

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import {
   ShieldCheck,
   ClipboardCheck,
@@ -203,6 +204,7 @@ interface ManagementReview {
 }
 
 function ExecutiveDashboard() {
+  const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
   const [activeTab, setActiveTab] = useState<"overview" | "objectives" | "reviews" | "ai_studio">(
     "overview",
@@ -613,8 +615,8 @@ function ExecutiveDashboard() {
       {/* Header & Main Actions */}
       <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between">
         <PageHeader
-          title="Trung Tâm Điều Hành An Toàn Thực Phẩm Toàn Diện"
-          description="Bảng điều khiển chiến lược tích hợp 8 phân hệ nghiệp vụ · Đánh giá mức độ tuân thủ FSMS · Xem xét của Lãnh đạo · Mục tiêu chất lượng & ATTP"
+          title={t("pages.dashboard.title")}
+          description={t("pages.dashboard.description")}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -645,7 +647,7 @@ function ExecutiveDashboard() {
               variant="outline"
               size="sm"
               onClick={() => triggerPrintManagementReview(selectedReview)}
-              className="gap-1.5 text-xs border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 font-semibold shadow-sm transition-all duration-150 w-full sm:w-auto"
+              className="gap-1.5 text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150 w-full sm:w-auto"
             >
               <FileDown className="h-3.5 w-3.5 transition-colors" /> Xuất PDF (BM-MR-01)
             </Button>
@@ -1323,7 +1325,7 @@ function ExecutiveDashboard() {
                   size="sm"
                   variant="outline"
                   onClick={() => setShowAddReviewModal(true)}
-                  className="gap-1 text-xs border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-sm transition-all duration-150 font-semibold"
+                  className="gap-1 text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white shadow-sm transition-all duration-150 font-semibold"
                 >
                   <Plus className="h-3 w-3" /> Lập Biên Bản
                 </Button>
@@ -1495,72 +1497,7 @@ function ExecutiveDashboard() {
       {/* ==================== TAB 4: TRỢ LÝ TRÍ TUỆ NHÂN TẠO ATTP ==================== */}
       {activeTab === "ai_studio" && (
         <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
-          {/* AI Công cụ 1: Dự báo độ sẵn sàng */}
-          <div className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary shrink-0">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">
-                    Dự Báo Độ Sẵn Sàng Tái Đánh Giá Chứng Nhận
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Tổng hợp dữ liệu đối chiếu chuẩn ISO 22000:2018
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                onClick={runAuditForecast}
-                disabled={forecastLoading}
-                className="gap-1.5 text-xs w-full sm:w-auto"
-              >
-                {forecastLoading ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                Chạy Dự Báo
-              </Button>
-            </div>
-
-            {forecastResult ? (
-              <div className="space-y-3 rounded-xl border bg-primary/5 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-foreground">Điểm Sẵn Sàng:</span>
-                  <span className="text-xl font-extrabold text-primary">
-                    {forecastResult.readiness_percentage}%
-                  </span>
-                </div>
-                <p className="text-muted-foreground leading-relaxed">
-                  {forecastResult.overall_assessment}
-                </p>
-
-                <div className="mt-3">
-                  <span className="font-bold text-destructive">Điểm Cần Khắc Phục Ngay:</span>
-                  <ul className="mt-1 space-y-1 pl-4 list-disc text-muted-foreground">
-                    {forecastResult.top_critical_risks?.map((r: any, idx: number) => (
-                      <li key={idx}>
-                        <b>
-                          {r.clause} - {r.risk_title}:
-                        </b>{" "}
-                        {r.remediation}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                Nhấn "Chạy Dự Báo" để phân tích độ sẵn sàng cho đợt tái đánh giá chứng nhận ISO
-                22000:2018.
-              </div>
-            )}
-          </div>
-
-          {/* AI Công cụ 2: Tự động lập biên bản xem xét lãnh đạo */}
+          {/* AI Công cụ 1: Tự động lập biên bản xem xét lãnh đạo */}
           <div className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">

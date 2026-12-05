@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { printHtml } from "@/lib/print";
 import { exportHtmlStringToPdf } from "@/lib/pdfExporter";
 import { generateCleanWordDocHtml, cleanTextToHtml } from "@/lib/documentContentHelper";
@@ -64,7 +65,8 @@ import api from "@/lib/api";
 import { initCached, isCached } from "@/lib/apiCache";
 import { normalizeWorkflowForSave, workflowErrorMessage } from "@/lib/workflow";
 import logoImg from "@/assets/logo.png";
-import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder/WorkflowBuilder";
+// WorkflowBuilder removed per An Giang 8-module scope; SOP uses native state transitions.
+type WorkflowTemplateData = any;
 import { useModuleAccess } from "@/lib/rbac";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
@@ -247,7 +249,9 @@ Bao gồm 8 chuyên đề vệ sinh chuẩn hóa theo tiêu chuẩn ISO 22000:20
 ];
 
 function DocumentsPage() {
-  const { canEdit, isManagement, isAdmin } = useModuleAccess();
+  const { t } = useTranslation();
+  const { canEdit, isManagement, isPlatformAdmin, isTenantAdmin } = useModuleAccess();
+  const isAdmin = isPlatformAdmin || isTenantAdmin;
   const { departments } = useDepartments();
   const [documents, setDocuments] = useState<DocumentItem[]>(() => initCached("/documents", []));
   const [loading, setLoading] = useState(() => !isCached("/documents"));
@@ -598,72 +602,15 @@ function DocumentsPage() {
 
   // ==================== WORKFLOW HANDLERS ====================
   const handleOpenSopWorkflow = async () => {
-    try {
-      const res = await api.get("/builders/workflows");
-      const found = res.data.find(
-        (w: any) => w.code === "WF-SOP-APPROVAL" || w.module === "DOCUMENTS",
-      );
-      if (found) {
-        setSopWorkflowTemplate(found);
-      } else {
-        setSopWorkflowTemplate({
-          module: "DOCUMENTS",
-          code: "WF-SOP-APPROVAL",
-          title: "Quy Trình Soạn Thảo & Phê Duyệt Tài Liệu / SOP Đa Cấp",
-          description:
-            "Quy trình 4 bước kiểm soát thông tin dạng văn bản: Soạn thảo -> Thẩm tra QA -> Ký duyệt Ban Giám Đốc -> Ban hành và phân phối.",
-          version: "1.0",
-          nodes: [
-            {
-              id: "doc_1",
-              type: "process",
-              label: "1. Soạn thảo Dự thảo Tài liệu / SOP",
-              role: "Trưởng Bộ Phận / Soạn thảo",
-              description: "Viết nội dung quy trình, xác định phạm vi và biểu mẫu kèm theo.",
-              is_ccp: false,
-              step_number: 1,
-            },
-            {
-              id: "doc_2",
-              type: "approval",
-              label: "2. Thẩm tra Kỹ thuật & Tuân thủ ISO",
-              role: "Ban QLCL & ATTP (QA Lead)",
-              description: "Kiểm tra sự phù hợp với ISO 22000, HACCP và quy chuẩn pháp lý.",
-              is_ccp: false,
-              step_number: 2,
-            },
-            {
-              id: "doc_3",
-              type: "approval",
-              label: "3. Phê duyệt & Ký Ban hành",
-              role: "Đại diện Lãnh đạo / Ban Giám Đốc",
-              description: "Ký duyệt hiệu lực chính thức và xác định ngày bắt đầu áp dụng.",
-              is_ccp: false,
-              step_number: 3,
-            },
-            {
-              id: "doc_4",
-              type: "process",
-              label: "4. Phân phối có Kiểm soát & Đào tạo",
-              role: "Thư ký ISO & Trưởng ca",
-              description:
-                "Cập nhật Danh mục tài liệu hiệu lực, thu hồi bản cũ và phổ biến cho nhân viên.",
-              is_ccp: false,
-              step_number: 4,
-            },
-          ],
-          edges: [
-            { id: "ed1_2", source: "doc_1", target: "doc_2", label: "Gửi thẩm tra" },
-            { id: "ed2_3", source: "doc_2", target: "doc_3", label: "QA Đạt chuẩn" },
-            { id: "ed3_4", source: "doc_3", target: "doc_4", label: "BGĐ Ký duyệt" },
-          ],
-          status: "ACTIVE",
-        });
-      }
-      setShowSopWorkflowModal(true);
-    } catch (err) {
-      toast.error("Không thể tải lưu đồ phê duyệt SOP");
-    }
+    setSopWorkflowTemplate({
+      module: "DOCUMENTS",
+      code: "WF-SOP-APPROVAL",
+      title: "Quy Trình Soạn Thảo & Phê Duyệt Tài Liệu / SOP Đa Cấp",
+      description:
+        "Quy trình chuẩn ISO 22000: Soạn thảo (DRAFT) -> Soát xét (UNDER_REVIEW) -> Phê duyệt ban hành độc lập (EFFECTIVE) -> Bản cũ chuyển SUPERSEDED.",
+      version: "1.0",
+    });
+    setShowSopWorkflowModal(true);
   };
 
   // Áp dụng mẫu gợi ý AI vào form tạo tài liệu (Tự động tránh trùng mã để không bị lỗi 400)
@@ -1192,8 +1139,8 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
       {/* Header và Nút hành động */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          title="Hệ thống Tài liệu & Hồ sơ (DMS & KSHS)"
-          description="Quản lý tài liệu 5 cấp (QT-01-KSTL) và danh mục kiểm soát hồ sơ lưu trữ & tiêu hủy (QT-KSHS) theo tiêu chuẩn ISO 22000:2018 An Giang."
+          title={t("pages.documents.title")}
+          description={t("pages.documents.description")}
         />
 
         {activeTab === "INTERNAL_DOCS" && (
@@ -1222,7 +1169,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               variant="outline"
               size="sm"
               onClick={handlePrintInternalMasterList}
-              className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
+              className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5 transition-colors" />
               Xuất file PDF Sổ BM03-KSTL
@@ -1233,7 +1180,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               size="sm"
               onClick={fetchDocuments}
               disabled={loading}
-              className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
+              className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
@@ -2265,7 +2212,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         const docToExport = viewingDoc;
                         handleOpenExportPDF(docToExport);
                       }}
-                      className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                      className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                     >
                       <FileDown className="h-3.5 w-3.5" />
                       Xuất file PDF
@@ -2405,7 +2352,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   selectedAITemplate.content,
                 );
               }}
-              className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+              className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5" />
               Xuất file PDF Bản thảo
@@ -2486,24 +2433,21 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           }
         }
       `}</style>
-      {/* ==================== MODAL: WORKFLOW BUILDER - SOP APPROVAL FLOW ==================== */}
+      {/* ==================== MODAL: QUY TRÌNH PHÊ DUYỆT SOP CHUẨN ==================== */}
       {showSopWorkflowModal && sopWorkflowTemplate && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-            <WorkflowBuilder
-              initialData={sopWorkflowTemplate}
-              onSave={async (wf) => {
-                try {
-                  await api.post("/builders/workflows", normalizeWorkflowForSave(wf));
-                  toast.success("Đã lưu lưu đồ quy trình phê duyệt SOP thành công!");
-                  setShowSopWorkflowModal(false);
-                } catch (err: any) {
-                  const msg = workflowErrorMessage(err);
-                  throw new Error(msg);
-                }
-              }}
-              onCancel={() => setShowSopWorkflowModal(false)}
-            />
+          <div className="w-full max-w-2xl bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">{sopWorkflowTemplate.title}</h3>
+            <p className="text-sm text-slate-600">{sopWorkflowTemplate.description}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-medium">
+              <div className="rounded-lg border p-3 bg-slate-50">1. Soạn thảo (DRAFT)</div>
+              <div className="rounded-lg border p-3 bg-amber-50">2. Soát xét QA (UNDER_REVIEW)</div>
+              <div className="rounded-lg border p-3 bg-emerald-50">3. Ban hành độc lập (EFFECTIVE)</div>
+              <div className="rounded-lg border p-3 bg-slate-100">4. Bản cũ (SUPERSEDED)</div>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setShowSopWorkflowModal(false)}>Đóng</Button>
+            </div>
           </div>
         </div>
       )}

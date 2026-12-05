@@ -3,8 +3,17 @@ import uuid
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.core.security import get_password_hash, verify_password, create_access_token, validate_password_strength
+from app.core.authorization import get_permissions_for_roles, map_legacy_role, role_codes
 from app.modules.auth.models import User, Role, Department, AuditLog
-from app.modules.auth.schemas import UserRegisterRequest, UserLoginRequest, TokenResponse, DepartmentOption, RegistrationRequestResponse
+from app.modules.auth.schemas import (
+    AssignmentSummary,
+    DepartmentOption,
+    MembershipSummary,
+    RegistrationRequestResponse,
+    TokenResponse,
+    UserLoginRequest,
+    UserRegisterRequest,
+)
 
 def get_department_options(db: Session) -> List[DepartmentOption]:
     try:
@@ -15,16 +24,16 @@ def get_department_options(db: Session) -> List[DepartmentOption]:
             ).order_by(Role.role_name.asc()).all()
             return [
                 DepartmentOption(
-                    role_code=str(r.role_code),
-                    role_name=str(r.role_name),
-                    description=str(r.description) if r.description else None
+                    role_code=r.role_code,
+                    role_name=r.role_name,
+                    description=r.description
                 ) for r in roles
             ]
         return [
             DepartmentOption(
-                role_code=str(d.dept_code),
-                role_name=str(d.dept_name),
-                description=str(d.description) if d.description else None
+                role_code=d.dept_code,
+                role_name=d.dept_name,
+                description=d.description
             ) for d in depts
         ]
     except Exception:
@@ -83,7 +92,7 @@ def register_user(db: Session, payload: UserRegisterRequest) -> RegistrationRequ
     return RegistrationRequestResponse(
         message="Đăng ký thành công. Tài khoản đang chờ Quản trị viên phê duyệt và phân quyền.",
         user_id=str(new_user.user_id),
-        username=str(new_user.username),
+        username=new_user.username,
     )
 
 def authenticate_user(db: Session, payload: UserLoginRequest) -> TokenResponse:
@@ -95,7 +104,7 @@ def authenticate_user(db: Session, payload: UserLoginRequest) -> TokenResponse:
             detail="Máy chủ cơ sở dữ liệu Supabase chưa sẵn sàng hoặc sai DATABASE_URL trên Render. Vui lòng kiểm tra lại kết nối database.",
         )
 
-    if not user or not verify_password(payload.password, str(user.password_hash)):
+    if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=400, detail="Sai tên đăng nhập hoặc mật khẩu.")
 
     approval_status = str(getattr(user, "approval_status", "APPROVED")).upper()
@@ -107,7 +116,7 @@ def authenticate_user(db: Session, payload: UserLoginRequest) -> TokenResponse:
         raise HTTPException(status_code=403, detail="Tài khoản đã bị tạm khóa.")
 
     # Ghi nhận Audit Log đăng nhập thành công
-    role_str = str(user.roles[0].role_code).lower() if user.roles else "user"
+    role_str = user.roles[0].role_code.lower() if user.roles else "user"
     create_audit_log(
         db,
         username=user.username,
@@ -117,27 +126,157 @@ def authenticate_user(db: Session, payload: UserLoginRequest) -> TokenResponse:
         details={"role": role_str, "status": "SUCCESS"}
     )
 
-    return format_user_profile(user)
+    return format_user_profile(user, db=db)
 
-def format_user_profile(user: User) -> TokenResponse:
-    current_role = "user"
-    if user.roles:
-        current_role = str(user.roles[0].role_code).lower()
+def format_user_profile(
+    user: User,
+    db: Optional[Session] = None,
+    tenant_id: Optional[str] = None,
+) -> TokenResponse:
+    raw_roles = sorted(role_codes(user))
+    mapped_roles = [map_legacy_role(rc) for rc in raw_roles]
+    is_platform_admin = "platform_admin" in raw_roles or "platform_admin" in mapped_roles
 
-    token = create_access_token(data={"sub": str(user.user_id), "role": current_role})
+    memberships_out: List[MembershipSummary] = []
+    assignments_out: List[AssignmentSummary] = []
+    active_tenant_id: Optional[str] = tenant_id or getattr(user, "_token_tenant_id", None)
+    active_roles: List[str] = []
+
+    if db is not None and isinstance(getattr(user, "user_id", None), uuid.UUID):
+        try:
+            from app.modules.organization.models import Membership, Tenant
+
+            rows = (
+                db.query(Membership, Tenant)
+                .join(Tenant, Membership.tenant_id == Tenant.tenant_id)
+                .filter(Membership.user_id == user.user_id)
+                .order_by(Membership.is_default.desc())
+                .all()
+            )
+            active_membership = None
+            for m, t in rows:
+                m_roles = [str(r.role_code).lower().strip() for r in (m.roles or []) if r.role_code]
+                memberships_out.append(
+                    MembershipSummary(
+                        membership_id=str(m.membership_id),
+                        tenant_id=str(m.tenant_id),
+                        tenant_code=t.tenant_code,
+                        tenant_name=t.tenant_name,
+                        status=m.status,
+                        is_default=m.is_default,
+                        roles=m_roles,
+                    )
+                )
+                if m.status == "ACTIVE":
+                    if active_tenant_id and str(m.tenant_id) == str(active_tenant_id):
+                        active_membership = m
+                    elif not active_tenant_id and active_membership is None:
+                        active_membership = m
+
+            if active_membership is not None:
+                active_tenant_id = str(active_membership.tenant_id)
+                active_roles = [
+                    str(r.role_code).lower().strip()
+                    for r in (active_membership.roles or [])
+                    if r.role_code
+                ]
+                for a in active_membership.assignments or []:
+                    if a.is_active:
+                        assignments_out.append(
+                            AssignmentSummary(
+                                assignment_id=str(a.assignment_id),
+                                site_id=str(a.site_id) if a.site_id else None,
+                                line_id=str(a.line_id) if a.line_id else None,
+                                shift_id=str(a.shift_id) if a.shift_id else None,
+                                scope_type=a.scope_type,
+                            )
+                        )
+        except Exception:
+            pass
+
+    if not active_roles:
+        active_roles = [r for r in mapped_roles if r != "pending_assignment"]
+    if is_platform_admin and "platform_admin" not in active_roles:
+        active_roles.append("platform_admin")
+
+    active_roles = sorted(set(active_roles)) or ["pending_assignment"]
+    permissions = sorted(get_permissions_for_roles(active_roles))
+    primary_role = active_roles[0]
+
+    token_payload: Dict[str, Any] = {"sub": str(user.user_id), "role": primary_role}
+    if active_tenant_id:
+        token_payload["tenant_id"] = active_tenant_id
+
+    token = create_access_token(data=token_payload)
     return TokenResponse(
         access_token=token,
         user_id=str(user.user_id),
-        username=str(user.username),
-        full_name=str(user.full_name),
-        role=current_role,
-        department=str(user.department) if user.department else None,
-        phone=str(user.phone) if user.phone else None,
-        email=str(user.email) if user.email else None,
+        username=user.username,
+        full_name=user.full_name,
+        role=primary_role,
+        roles=active_roles,
+        permissions=permissions,
+        active_tenant_id=active_tenant_id,
+        memberships=memberships_out,
+        assignments=assignments_out,
+        is_platform_admin=is_platform_admin,
+        must_change_password=bool(getattr(user, "must_change_password", False)),
+        department=user.department,
+        phone=user.phone,
+        email=user.email,
     )
 
-def get_current_user_profile(user: User) -> TokenResponse:
-    return format_user_profile(user)
+def get_current_user_profile(
+    user: User,
+    db: Optional[Session] = None,
+    tenant_id: Optional[str] = None,
+) -> TokenResponse:
+    return format_user_profile(user, db=db, tenant_id=tenant_id)
+
+
+def switch_active_tenant(db: Session, user: User, tenant_id: str) -> TokenResponse:
+    from app.modules.organization.models import Membership, Tenant
+
+    try:
+        t_uuid = uuid.UUID(str(tenant_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Mã doanh nghiệp (tenant_id) không hợp lệ.")
+
+    tenant = db.query(Tenant).filter(Tenant.tenant_id == t_uuid).first()
+    if not tenant:
+        raise HTTPException(status_code=404, detail="Không tìm thấy doanh nghiệp trong hệ thống.")
+    if tenant.status != "ACTIVE":
+        raise HTTPException(status_code=403, detail="Doanh nghiệp này đang bị khóa.")
+
+    raw_roles = role_codes(user)
+    is_platform_admin = "platform_admin" in raw_roles or "platform_admin" in [map_legacy_role(r) for r in raw_roles]
+
+    membership = (
+        db.query(Membership)
+        .filter(
+            Membership.user_id == user.user_id,
+            Membership.tenant_id == t_uuid,
+            Membership.status == "ACTIVE",
+        )
+        .first()
+    )
+    if not membership and not is_platform_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Bạn chưa có tư cách thành viên đang hiệu lực tại doanh nghiệp này.",
+        )
+
+    create_audit_log(
+        db,
+        username=user.username,
+        action="SWITCH_TENANT",
+        entity_type="AUTH",
+        user_id=user.user_id,
+        tenant_id=t_uuid,
+        entity_id=str(t_uuid),
+        details={"tenant_code": tenant.tenant_code},
+    )
+    return format_user_profile(user, db=db, tenant_id=str(t_uuid))
 
 
 def create_audit_log(
@@ -148,7 +287,8 @@ def create_audit_log(
     user_id: Any = None,
     entity_id: Optional[str] = None,
     details: Optional[Dict[str, Any]] = None,
-    ip_address: Optional[str] = "127.0.0.1"
+    ip_address: Optional[str] = "127.0.0.1",
+    tenant_id: Any = None,
 ) -> AuditLog:
     """
     Ghi vết nhật ký an toàn (Audit Trail) cho các thao tác hệ thống FSMS
@@ -163,7 +303,18 @@ def create_audit_log(
             except (ValueError, TypeError):
                 uid = None
 
+    tid: Optional[uuid.UUID] = None
+    if tenant_id is not None:
+        if isinstance(tenant_id, uuid.UUID):
+            tid = tenant_id
+        else:
+            try:
+                tid = uuid.UUID(str(tenant_id))
+            except (ValueError, TypeError):
+                tid = None
+
     log = AuditLog(
+        tenant_id=tid,
         user_id=uid,
         username=str(username) if username is not None else "",
         action=action,

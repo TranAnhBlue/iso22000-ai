@@ -6,7 +6,10 @@ Tách độc lập khỏi main.py để giữ main.py gọn gàng, chuẩn cấu
 
 from sqlalchemy import text
 from app.core.database import engine, Base
-import app.modules  # Đảm bảo nạp đầy đủ metadata của 14 modules
+import app.modules  # Đảm bảo nạp đầy đủ metadata của 8 modules giữ lại
+import app.modules.ingestion.models  # noqa: F401
+import app.modules.dashboard.alert_models  # noqa: F401
+import app.modules.dashboard.pilot_router  # noqa: F401
 
 
 def run_migration_sql(sql_query: str):
@@ -25,6 +28,7 @@ def run_migration_sql(sql_query: str):
 MIGRATION_STATEMENTS = [
     # Public registrations are requests only; an admin must activate and assign roles.
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;",
     # Documents columns & approvals migration
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS department VARCHAR(100);",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS standard VARCHAR(100);",
@@ -925,7 +929,56 @@ MIGRATION_STATEMENTS = [
         last_result VARCHAR(50) DEFAULT 'PASSED',
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
-    """
+    """,
+    # Wave 1-5 An Giang 8-module scope migrations (idempotent)
+    "ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE interested_parties ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE context_risks ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE communications_log ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE food_safety_team_members ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE haccp_plans ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE haccp_plans ADD COLUMN IF NOT EXISTS flowchart_version INTEGER DEFAULT 1;",
+    "ALTER TABLE haccp_plans ADD COLUMN IF NOT EXISTS flowchart_nodes JSONB;",
+    "ALTER TABLE haccp_plans ADD COLUMN IF NOT EXISTS flowchart_edges JSONB;",
+    "ALTER TABLE haccp_plans ADD COLUMN IF NOT EXISTS approved_by_id UUID;",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS limit_version INTEGER DEFAULT 1;",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS device_code VARCHAR(50);",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS calibration_valid_until DATE;",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS sop_doc_id UUID;",
+    "ALTER TABLE ccp_definitions ADD COLUMN IF NOT EXISTS approved_by_id UUID;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS raw_value NUMERIC(10,4);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS raw_unit VARCHAR(20);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS limit_version INTEGER DEFAULT 1;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS source VARCHAR(30) DEFAULT 'MANUAL';",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS payload_hash VARCHAR(64);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS schedule_occurrence_id UUID;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS material_source VARCHAR(255);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS material_lot_code VARCHAR(100);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS device_code VARCHAR(50);",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS evidence_urls JSONB;",
+    "ALTER TABLE ccp_monitoring_logs ADD COLUMN IF NOT EXISTS dataset_tag VARCHAR(30) DEFAULT 'PRODUCTION';",
+    "ALTER TABLE prp_programs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS template_version VARCHAR(20) DEFAULT '1.0';",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS source VARCHAR(30) DEFAULT 'MANUAL';",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128);",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS payload_hash VARCHAR(64);",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS evidence_urls JSONB;",
+    "ALTER TABLE prp_checklist_logs ADD COLUMN IF NOT EXISTS exempt_reason TEXT;",
+    "ALTER TABLE haccp_plan_reviews DROP CONSTRAINT IF EXISTS haccp_plan_reviews_triggered_by_change_id_fkey;",
+    "ALTER TABLE haccp_plan_reviews ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE haccp_plan_reviews ADD COLUMN IF NOT EXISTS change_reason TEXT;",
+    "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS material_source VARCHAR(255);",
+    "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS material_lot_code VARCHAR(100);",
+    "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS quarantine_reason TEXT;",
+    "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS quarantined_at TIMESTAMPTZ;",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_ccp_log_idempotency ON ccp_monitoring_logs (tenant_id, source, idempotency_key) WHERE idempotency_key IS NOT NULL;",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_prp_log_idempotency ON prp_checklist_logs (tenant_id, source, idempotency_key) WHERE idempotency_key IS NOT NULL;",
 ]
 
 
@@ -952,15 +1005,36 @@ def run_migrations():
                     pass
         print("[MIGRATION] Hoàn tất migrations thành công!")
 
-        # Tự động đồng bộ các Biểu mẫu và Quy trình mẫu chuẩn ISO 22000:2018
+        # Tự động đồng bộ danh mục 8 vai trò chuẩn và ma trận quyền hành động
         try:
             from app.core.database import SessionLocal
-            from app.modules.builder.router import ensure_default_builder_templates
+            from app.core.authorization import ROLE_PERMISSIONS
+            from app.modules.organization.models import RolePermission
+
             with SessionLocal() as db_session:
-                ensure_default_builder_templates(db_session)
-            print("[MIGRATION] Đã khởi tạo đầy đủ biểu mẫu và quy trình mẫu ISO 22000.")
+                for role_code, perms in ROLE_PERMISSIONS.items():
+                    for perm in perms:
+                        exists = (
+                            db_session.query(RolePermission)
+                            .filter(
+                                RolePermission.role_code == role_code,
+                                RolePermission.permission_code == perm,
+                            )
+                            .first()
+                        )
+                        if not exists:
+                            module_code = perm.split(":")[0].upper()
+                            db_session.add(
+                                RolePermission(
+                                    role_code=role_code,
+                                    permission_code=perm,
+                                    module_code=module_code,
+                                )
+                            )
+                db_session.commit()
+            print("[MIGRATION] Đã đồng bộ ma trận phân quyền 8 vai trò chuẩn.")
         except Exception as seed_err:
-            print(f"[MIGRATION WARNING] Builder default seed note: {seed_err}")
+            print(f"[MIGRATION WARNING] Role permission seed note: {seed_err}")
     except Exception as e:
         print(f"[MIGRATION WARNING] Database tables create_all note: {e}")
 

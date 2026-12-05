@@ -41,6 +41,7 @@ class User(Base):
     email: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # PENDING → APPROVED | REJECTED | SUSPENDED. Registration must not create an operable account.
     approval_status: Mapped[str] = mapped_column(String(20), default="APPROVED", nullable=False)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -57,6 +58,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     log_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
     username: Mapped[str] = mapped_column(String(50), nullable=False)
     action: Mapped[str] = mapped_column(String(100), nullable=False)  # LOGIN, LOGOUT, CHANGE_PASSWORD, APPROVE_PLAN, HOLD_BATCH, SUSPEND_SUPPLIER, DISPOSE_RECORD

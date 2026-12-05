@@ -1,4 +1,5 @@
-from pydantic import BaseModel, ConfigDict, Field
+import re
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List, Dict, Any, Union
 from datetime import date, datetime
 import uuid
@@ -16,16 +17,46 @@ class UserOut(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     status: str
+    must_change_password: bool = False
+    temporary_password: Optional[str] = None
 
 class UserCreate(BaseModel):
-    name: str = Field(..., min_length=2)
-    username: str = Field(..., min_length=3)
-    password: str = Field(..., min_length=10, description="Mật khẩu mạnh tối thiểu 10 ký tự")
-    dept: str
-    role_code: str
+    name: str = Field(..., min_length=2, max_length=100)
+    username: str = Field(..., min_length=3, max_length=50)
+    password: Optional[str] = Field(default=None, description="Để trống để hệ thống tự sinh mật khẩu tạm và bắt buộc đổi ở lần đăng nhập đầu")
+    dept: Optional[str] = "Chưa phân bổ"
+    role_code: str = Field(default="operator")
     email: Optional[str] = None
     phone: Optional[str] = None
     status: str = "Hoạt động"
+
+    @field_validator("username")
+    @classmethod
+    def validate_username_format(cls, v: str) -> str:
+        clean = v.strip()
+        if not re.match(r"^[a-zA-Z0-9_.-]{3,50}$", clean):
+            raise ValueError("Tên đăng nhập chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang (3-50 ký tự).")
+        return clean
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        clean = v.strip()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean):
+            raise ValueError("Địa chỉ email không hợp lệ.")
+        return clean
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone_format(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        clean = v.strip()
+        if not re.match(r"^[0-9+\-\s]{8,20}$", clean):
+            raise ValueError("Số điện thoại không hợp lệ (8-20 ký tự số).")
+        return clean
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
@@ -237,3 +268,138 @@ class FoodSafetyTeamMemberResponse(FoodSafetyTeamMemberBase):
     member_id: uuid.UUID
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
+
+
+# ==================== WAVE 1: TENANTS, SITES, LINES, SHIFTS & MEMBERSHIPS ====================
+
+class TenantCreate(BaseModel):
+    tenant_code: str = Field(..., min_length=2, max_length=50)
+    tenant_name: str = Field(..., min_length=2, max_length=255)
+    tax_code: Optional[str] = None
+    address: Optional[str] = None
+    iso_scope: Optional[str] = None
+
+
+class TenantUpdate(BaseModel):
+    tenant_name: Optional[str] = None
+    tax_code: Optional[str] = None
+    address: Optional[str] = None
+    iso_scope: Optional[str] = None
+    status: Optional[str] = None  # ACTIVE | LOCKED
+
+
+class TenantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    tenant_id: uuid.UUID
+    tenant_code: str
+    tenant_name: str
+    tax_code: Optional[str] = None
+    address: Optional[str] = None
+    iso_scope: Optional[str] = None
+    status: str
+    created_at: Optional[datetime] = None
+
+
+class TenantAdminAssignRequest(BaseModel):
+    user_id: uuid.UUID
+
+
+class SiteCreate(BaseModel):
+    site_code: str = Field(..., min_length=1, max_length=50)
+    site_name: str = Field(..., min_length=2, max_length=255)
+    address: Optional[str] = None
+
+
+class SiteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    site_id: uuid.UUID
+    tenant_id: uuid.UUID
+    site_code: str
+    site_name: str
+    address: Optional[str] = None
+    status: str
+
+
+class ProductionLineCreate(BaseModel):
+    site_id: Optional[uuid.UUID] = None
+    line_code: str = Field(..., min_length=1, max_length=50)
+    line_name: str = Field(..., min_length=2, max_length=255)
+
+
+class ProductionLineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    line_id: uuid.UUID
+    tenant_id: uuid.UUID
+    site_id: Optional[uuid.UUID] = None
+    line_code: str
+    line_name: str
+    status: str
+
+
+class ShiftCreate(BaseModel):
+    site_id: Optional[uuid.UUID] = None
+    shift_code: str = Field(..., min_length=1, max_length=50)
+    shift_name: str = Field(..., min_length=2, max_length=100)
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+
+
+class ShiftOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    shift_id: uuid.UUID
+    tenant_id: uuid.UUID
+    site_id: Optional[uuid.UUID] = None
+    shift_code: str
+    shift_name: str
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    status: str
+
+
+class MembershipCreate(BaseModel):
+    user_id: uuid.UUID
+    roles: List[str] = Field(default_factory=list)
+    site_id: Optional[uuid.UUID] = None
+    line_id: Optional[uuid.UUID] = None
+    shift_id: Optional[uuid.UUID] = None
+    scope_type: str = "TENANT"
+    status: str = "ACTIVE"
+    is_default: bool = False
+
+
+class MembershipUpdate(BaseModel):
+    roles: Optional[List[str]] = None
+    status: Optional[str] = None
+    site_id: Optional[uuid.UUID] = None
+    line_id: Optional[uuid.UUID] = None
+    shift_id: Optional[uuid.UUID] = None
+    scope_type: Optional[str] = None
+
+
+class MembershipOut(BaseModel):
+    membership_id: uuid.UUID
+    user_id: uuid.UUID
+    username: str
+    full_name: str
+    tenant_id: uuid.UUID
+    status: str
+    is_default: bool
+    roles: List[str] = Field(default_factory=list)
+    site_ids: List[uuid.UUID] = Field(default_factory=list)
+    line_ids: List[uuid.UUID] = Field(default_factory=list)
+    shift_ids: List[uuid.UUID] = Field(default_factory=list)
+
+
+class RoleMigrationReportItem(BaseModel):
+    user_id: uuid.UUID
+    username: str
+    full_name: str
+    legacy_roles: List[str]
+    mapped_roles: List[str]
+    requires_review: bool
+    reason: str
+

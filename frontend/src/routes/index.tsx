@@ -28,6 +28,8 @@ import { useDepartments } from "@/lib/departments";
 import api from "@/lib/api";
 import logoImg from "@/assets/logo.png";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -49,6 +51,7 @@ interface DepartmentOption {
 }
 
 function LoginPage() {
+  const { t } = useTranslation();
   const { departments } = useDepartments();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -85,6 +88,12 @@ function LoginPage() {
         setSession(
           {
             role: data.role,
+            roles: data.roles ?? [data.role],
+            permissions: data.permissions ?? [],
+            activeTenantId: data.active_tenant_id ?? null,
+            memberships: data.memberships ?? [],
+            assignments: data.assignments ?? [],
+            isPlatformAdmin: !!data.is_platform_admin,
             name: data.full_name,
             loggedAt: new Date().toISOString(),
             userId: data.user_id,
@@ -95,7 +104,11 @@ function LoginPage() {
           },
           data.access_token,
         );
-        toast.success(`Đăng nhập thành công! Chào mừng ${data.full_name}`);
+        if (data.must_change_password) {
+          toast.warning(t("auth.toast_must_change_pw"), { duration: 10000 });
+        } else {
+          toast.success(t("auth.toast_login_success", { name: data.full_name }));
+        }
         const target = getDefaultRouteForRole(data.role);
         navigate({ to: target as any, replace: true });
       } else {
@@ -110,11 +123,10 @@ function LoginPage() {
         const data = res.data;
         setPassword("");
         setIsLogin(true);
-        toast.success(data.message || "Đăng ký thành công. Vui lòng chờ Quản trị viên phê duyệt.");
+        toast.success(data.message || t("auth.toast_register_success"));
       }
     } catch (err: any) {
-      const msg =
-        err.response?.data?.detail || "Đã xảy ra lỗi, vui lòng kiểm tra lại thông tin đăng nhập.";
+      const msg = err.response?.data?.detail || t("auth.error_default");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -126,7 +138,7 @@ function LoginPage() {
     <div className="min-h-screen w-full bg-gradient-to-br from-emerald-50/80 via-slate-50 to-teal-50/50 flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
       {/* TOP BRAND HEADER */}
       <div className="w-full border-b border-slate-200/60 bg-white/70 backdrop-blur-md sticky top-0 z-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 py-3.5 flex items-center justify-between">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
             <img src={logoImg} alt="WCERT Logo" className="h-10 w-auto object-contain" />
             <div className="flex flex-col">
@@ -134,21 +146,24 @@ function LoginPage() {
                 WCERT FSMS
               </span>
               <span className="text-[10px] text-slate-500 font-medium tracking-wide">
-                Hệ Thống Quản Trị An Toàn Thực Phẩm ISO 22000:2018
+                {t("auth.brand_subtitle")}
               </span>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-3 text-xs font-semibold text-slate-600">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 border border-emerald-200">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> ISO 22000:2018
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-800 border border-blue-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-blue-600" /> Tiêu Chuẩn HACCP
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600" /> Trí Tuệ Nhân Tạo AI
-            </span>
+          <div className="flex items-center gap-2.5">
+            <div className="hidden md:flex items-center gap-2.5 text-xs font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 border border-emerald-200">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {t("auth.badge_iso")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-800 border border-blue-200">
+                <ShieldCheck className="h-3.5 w-3.5 text-blue-600" /> {t("auth.badge_haccp")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200">
+                <Sparkles className="h-3.5 w-3.5 text-amber-600" /> {t("auth.badge_ai")}
+              </span>
+            </div>
+            <LanguageSwitcher />
           </div>
         </div>
       </div>
@@ -160,21 +175,19 @@ function LoginPage() {
           <div className="lg:col-span-7 space-y-6 lg:pr-4">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3.5 py-1.5 text-xs font-bold text-emerald-800 border border-emerald-200 shadow-xs">
               <Sparkles className="h-4 w-4 text-emerald-600 animate-pulse" />
-              NỀN TẢNG SỐ HÓA ATTP & TRÍ TUỆ NHÂN TẠO CHUYÊN SÂU
+              {t("auth.hero_pill")}
             </div>
 
             <div className="space-y-3">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
-                Hệ Thống Quản Lý{" "}
+                {t("auth.hero_title_1")}{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">
-                  An Toàn Thực Phẩm
+                  {t("auth.hero_title_highlight")}
                 </span>{" "}
-                Chuẩn ISO 22000:2018
+                {t("auth.hero_title_2")}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl pt-1">
-                Số hóa toàn diện 12 phân hệ nghiệp vụ Quản lý chất lượng & ATTP. Tích hợp Trợ lý AI
-                soạn thảo quy trình SOP, phân tích mối nguy HACCP, tự động tìm nguyên nhân gốc rễ
-                5-Why / Ishikawa và truy xuất nguồn gốc tức thì.
+                {t("auth.hero_desc")}
               </p>
             </div>
 
@@ -184,9 +197,9 @@ function LoginPage() {
                 <div className="h-9 w-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shadow-xs">
                   <Flame className="h-5 w-5" />
                 </div>
-                <div className="text-xs font-bold text-slate-900">Giám Sát CCP Trực Tiếp</div>
+                <div className="text-xs font-bold text-slate-900">{t("auth.card1_title")}</div>
                 <div className="text-[11px] text-slate-500 leading-relaxed">
-                  Thiết lập giới hạn tới hạn, cảnh báo vượt ngưỡng thời gian thực.
+                  {t("auth.card1_desc")}
                 </div>
               </div>
 
@@ -194,9 +207,9 @@ function LoginPage() {
                 <div className="h-9 w-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-xs">
                   <QrCode className="h-5 w-5" />
                 </div>
-                <div className="text-xs font-bold text-slate-900">Truy Xuất 1-Chạm</div>
+                <div className="text-xs font-bold text-slate-900">{t("auth.card2_title")}</div>
                 <div className="text-[11px] text-slate-500 leading-relaxed">
-                  Liên kết chuỗi cung ứng từ Nhà cung cấp → Sản xuất → Kho FEFO.
+                  {t("auth.card2_desc")}
                 </div>
               </div>
 
@@ -204,9 +217,9 @@ function LoginPage() {
                 <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-xs">
                   <Sparkles className="h-5 w-5" />
                 </div>
-                <div className="text-xs font-bold text-slate-900">Cố Vấn AI Chuyên Sâu</div>
+                <div className="text-xs font-bold text-slate-900">{t("auth.card3_title")}</div>
                 <div className="text-[11px] text-slate-500 leading-relaxed">
-                  Dự báo sẵn sàng đánh giá, gợi ý mục tiêu chất lượng SMART.
+                  {t("auth.card3_desc")}
                 </div>
               </div>
             </div>
@@ -214,27 +227,35 @@ function LoginPage() {
             {/* TRUST STATS BAR */}
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-900 to-slate-900 text-white shadow-xl grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
               <div>
-                <div className="text-xl sm:text-2xl font-black text-emerald-400">100%</div>
+                <div className="text-xl sm:text-2xl font-black text-emerald-400">
+                  {t("auth.stat1_value")}
+                </div>
                 <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  Chuẩn ISO 22000
+                  {t("auth.stat1_label")}
                 </div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-teal-300">12</div>
+                <div className="text-xl sm:text-2xl font-black text-teal-300">
+                  {t("auth.stat2_value")}
+                </div>
                 <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  Phân Hệ Nghiệp Vụ
+                  {t("auth.stat2_label")}
                 </div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-amber-400">&lt; 1 Giây</div>
+                <div className="text-xl sm:text-2xl font-black text-amber-400">
+                  {t("auth.stat3_value")}
+                </div>
                 <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  Truy Xuất Lô Hàng
+                  {t("auth.stat3_label")}
                 </div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-rose-400">24/7</div>
+                <div className="text-xl sm:text-2xl font-black text-rose-400">
+                  {t("auth.stat4_value")}
+                </div>
                 <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  Cảnh Báo Khẩn Cấp
+                  {t("auth.stat4_label")}
                 </div>
               </div>
             </div>
@@ -248,12 +269,10 @@ function LoginPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                      {isLogin ? "Đăng nhập hệ thống" : "Đăng ký tài khoản mới"}
+                      {isLogin ? t("auth.login_title") : t("auth.register_title")}
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
-                      {isLogin
-                        ? "Vui lòng nhập thông tin xác thực để truy cập phân hệ làm việc."
-                        : "Điền thông tin và chọn phòng ban để yêu cầu kích hoạt quyền."}
+                      {isLogin ? t("auth.login_subtitle") : t("auth.register_subtitle")}
                     </p>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0">
@@ -275,7 +294,7 @@ function LoginPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Đăng Nhập
+                    {t("auth.tab_login")}
                   </button>
                   <button
                     type="button"
@@ -289,7 +308,7 @@ function LoginPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Đăng Ký Mới
+                    {t("auth.tab_register")}
                   </button>
                 </div>
               </div>
@@ -308,14 +327,14 @@ function LoginPage() {
                   <>
                     <div className="space-y-1.5">
                       <Label htmlFor="fullName" className="text-xs font-semibold text-slate-700">
-                        Họ và tên <span className="text-rose-500">*</span>
+                        {t("auth.full_name")} <span className="text-rose-500">*</span>
                       </Label>
                       <div className="relative">
                         <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                         <Input
                           id="fullName"
                           required
-                          placeholder="Ví dụ: Nguyễn Văn An"
+                          placeholder={t("auth.full_name_placeholder")}
                           className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
@@ -329,7 +348,7 @@ function LoginPage() {
                           htmlFor="department"
                           className="text-xs font-semibold text-slate-700"
                         >
-                          Phòng ban trực thuộc <span className="text-rose-500">*</span>
+                          {t("auth.department")} <span className="text-rose-500">*</span>
                         </Label>
                         <div className="relative">
                           <Building className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
@@ -350,13 +369,13 @@ function LoginPage() {
 
                       <div className="space-y-1.5">
                         <Label htmlFor="phone" className="text-xs font-semibold text-slate-700">
-                          Số điện thoại liên hệ
+                          {t("auth.phone")}
                         </Label>
                         <div className="relative">
                           <Phone className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                           <Input
                             id="phone"
-                            placeholder="0987 654 321"
+                            placeholder={t("auth.phone_placeholder")}
                             className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
@@ -367,14 +386,14 @@ function LoginPage() {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                        Địa chỉ Email
+                        {t("auth.email")}
                       </Label>
                       <div className="relative">
                         <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                         <Input
                           id="email"
                           type="email"
-                          placeholder="ten.nguyen@company.vn"
+                          placeholder={t("auth.email_placeholder")}
                           className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -386,14 +405,14 @@ function LoginPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="username" className="text-xs font-semibold text-slate-700">
-                    Tên đăng nhập <span className="text-rose-500">*</span>
+                    {t("auth.username")} <span className="text-rose-500">*</span>
                   </Label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                     <Input
                       id="username"
                       required
-                      placeholder="Nhập username (ví dụ: admin, qa)"
+                      placeholder={t("auth.username_placeholder")}
                       className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
@@ -403,7 +422,7 @@ function LoginPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
-                    Mật khẩu bảo mật <span className="text-rose-500">*</span>
+                    {t("auth.password")} <span className="text-rose-500">*</span>
                   </Label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
@@ -411,7 +430,7 @@ function LoginPage() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       required
-                      placeholder="Nhập mật khẩu"
+                      placeholder={t("auth.password_placeholder")}
                       className="pl-10 pr-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -432,10 +451,10 @@ function LoginPage() {
                   className="w-full h-11 sm:h-12 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-lg shadow-emerald-600/25 transition-all mt-2"
                 >
                   {loading ? (
-                    "Đang xử lý dữ liệu..."
+                    t("auth.submit_loading")
                   ) : (
                     <span className="flex items-center justify-center gap-2">
-                      {isLogin ? "Đăng Nhập Vào Hệ Thống" : "Hoàn Tất Đăng Ký Tài Khoản"}
+                      {isLogin ? t("auth.submit_login") : t("auth.submit_register")}
                       <ArrowRight className="w-4 h-4" />
                     </span>
                   )}
@@ -450,10 +469,10 @@ function LoginPage() {
       <footer className="w-full border-t border-slate-200/60 bg-white/60 backdrop-blur-xs py-4 text-center text-xs text-slate-500">
         <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            © {new Date().getFullYear()} WCERT — Food Safety Management System. Bảo lưu mọi quyền.
+            {t("auth.footer_copyright", { year: new Date().getFullYear() })}
           </span>
           <span className="text-[11px] text-slate-400 font-mono">
-            Phiên bản: v2.4.0 (ISO 22000:2018 Standard)
+            {t("auth.footer_version")}
           </span>
         </div>
       </footer>

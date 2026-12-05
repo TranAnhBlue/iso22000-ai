@@ -1,39 +1,45 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { ModuleKey, Role } from "@/lib/auth";
-import { accessFor, canView, canEdit as checkCanEdit } from "@/lib/auth";
+import { accessFor, canView, canEdit as checkCanEdit, getSession, hasPermission as checkPerm } from "@/lib/auth";
 
 export type Ctx = {
   role: Role | string | null;
+  roles: string[];
+  permissions: string[];
+  activeTenantId: string | null;
   module: ModuleKey | null;
   canEdit: boolean;
-  isAdmin: boolean;
+  isPlatformAdmin: boolean;
+  isTenantAdmin: boolean;
   isManagement: boolean;
-  isQA: boolean;
-  isProduction: boolean;
-  isMaintenance: boolean;
-  isWarehouse: boolean;
-  isPurchasing: boolean;
-  isHR: boolean;
-  isStaff: boolean;
+  isQALead: boolean;
+  isQC: boolean;
+  isOperator: boolean;
+  isAuditor: boolean;
+  isTrainer: boolean;
   hasRole: (...roles: string[]) => boolean;
+  hasPermission: (action: string) => boolean;
   canViewModule: (m: ModuleKey) => boolean;
   canEditModule: (m: ModuleKey) => boolean;
 };
 
 const ModuleAccessContext = createContext<Ctx>({
   role: null,
+  roles: [],
+  permissions: [],
+  activeTenantId: null,
   module: null,
   canEdit: false,
-  isAdmin: false,
+  isPlatformAdmin: false,
+  isTenantAdmin: false,
   isManagement: false,
-  isQA: false,
-  isProduction: false,
-  isMaintenance: false,
-  isWarehouse: false,
-  isPurchasing: false,
-  isHR: false,
-  isStaff: false,
+  isQALead: false,
+  isQC: false,
+  isOperator: false,
+  isAuditor: false,
+  isTrainer: false,
   hasRole: () => false,
+  hasPermission: () => false,
   canViewModule: () => false,
   canEditModule: () => false,
 });
@@ -47,41 +53,40 @@ export function ModuleAccessProvider({
   module: ModuleKey | null;
   children: ReactNode;
 }) {
-  const r = (role || "").toLowerCase().trim();
-  const canEdit = !!role && !!module && accessFor(role, module) === "edit";
+  const session = getSession();
+  const roles = session?.roles?.length
+    ? session.roles.map((x) => x.toLowerCase().trim())
+    : role
+      ? [String(role).toLowerCase().trim()]
+      : [];
+  const permissions = session?.permissions ?? [];
+  const activeTenantId = session?.activeTenantId ?? null;
+  const canEdit = !!module && roles.some((r) => accessFor(r, module) === "edit");
 
-  const isAdmin = r === "admin";
-  const isManagement = ["management", "executive", "admin"].includes(r);
-  const isQA = ["qa", "qc", "qa_qc_manager", "iso_manager", "admin"].includes(r);
-  const isProduction = ["production", "admin"].includes(r);
-  const isMaintenance = ["maintenance", "equipment", "admin"].includes(r);
-  const isWarehouse = ["sales_logistics", "sales", "warehouse", "admin"].includes(r);
-  const isPurchasing = ["purchasing", "pur", "qa", "qa_qc_manager", "admin"].includes(r);
-  const isHR = ["hr_accounting", "admin_acct", "admin"].includes(r);
-  const isStaff = r === "staff" || r === "user";
-
-  const hasRole = (...roles: string[]) => roles.map((x) => x.toLowerCase()).includes(r);
-  const canViewModule = (m: ModuleKey) => canView(r, m);
-  const canEditModule = (m: ModuleKey) => checkCanEdit(r, m);
+  const hasRole = (...targetRoles: string[]) =>
+    targetRoles.some((t) => roles.includes(t.toLowerCase().trim()));
 
   return (
     <ModuleAccessContext.Provider
       value={{
         role,
+        roles,
+        permissions,
+        activeTenantId,
         module,
         canEdit,
-        isAdmin,
-        isManagement,
-        isQA,
-        isProduction,
-        isMaintenance,
-        isWarehouse,
-        isPurchasing,
-        isHR,
-        isStaff,
+        isPlatformAdmin: hasRole("platform_admin") || !!session?.isPlatformAdmin,
+        isTenantAdmin: hasRole("tenant_admin"),
+        isManagement: hasRole("management"),
+        isQALead: hasRole("qa_lead"),
+        isQC: hasRole("qc"),
+        isOperator: hasRole("operator"),
+        isAuditor: hasRole("internal_auditor"),
+        isTrainer: hasRole("trainer"),
         hasRole,
-        canViewModule,
-        canEditModule,
+        hasPermission: (action: string) => checkPerm(action, session),
+        canViewModule: (m: ModuleKey) => canView(role ?? undefined, m),
+        canEditModule: (m: ModuleKey) => checkCanEdit(role ?? undefined, m),
       }}
     >
       {children}

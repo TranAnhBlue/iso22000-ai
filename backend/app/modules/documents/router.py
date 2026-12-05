@@ -418,10 +418,10 @@ def get_iso_clauses_matrix(
             if found:
                 matched_docs.append({
                     "doc_id": str(found.document_id),
-                    "doc_code": str(found.doc_code),
-                    "doc_title": str(found.doc_title),
-                    "status": str(found.status),
-                    "version": str(found.current_version),
+                    "doc_code": found.doc_code,
+                    "doc_title": found.doc_title,
+                    "status": found.status,
+                    "version": found.current_version,
                 })
             else:
                 matched_docs.append({
@@ -439,9 +439,9 @@ def get_iso_clauses_matrix(
             if found_ret:
                 matched_forms.append({
                     "retention_id": str(found_ret.retention_id),
-                    "record_code": str(found_ret.record_code),
-                    "record_name": str(found_ret.record_name),
-                    "status": str(found_ret.status),
+                    "record_code": found_ret.record_code,
+                    "record_name": found_ret.record_name,
+                    "status": found_ret.status,
                 })
             else:
                 matched_forms.append({
@@ -512,7 +512,6 @@ def upload_document_physical_file(
     # with its JWT and opens an in-memory blob rather than exposing a public URL.
     file_url = f"/documents/files/{object_path}"
     doc.file_url = file_url
-    doc.updated_at = datetime.now(timezone.utc)
 
     # Ghi nhận lịch sử upload version
     approval_rec = DocumentApproval(
@@ -657,7 +656,7 @@ def dept_head_review(
     req = db.query(DocumentChangeRequest).filter(DocumentChangeRequest.request_id == request_id).first()
     if req is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy phiếu yêu cầu")
-    req_status = str(req.status)
+    req_status = req.status
     if req_status != "SUBMITTED":
         raise HTTPException(
             status_code=400,
@@ -687,7 +686,7 @@ def qa_head_review(
     req = db.query(DocumentChangeRequest).filter(DocumentChangeRequest.request_id == request_id).first()
     if req is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy phiếu yêu cầu")
-    req_status = str(req.status)
+    req_status = req.status
     if req_status != "DEPT_REVIEWED":
         raise HTTPException(
             status_code=400,
@@ -717,7 +716,7 @@ def director_approve(
     req = db.query(DocumentChangeRequest).filter(DocumentChangeRequest.request_id == request_id).first()
     if req is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy phiếu yêu cầu")
-    req_status = str(req.status)
+    req_status = req.status
     if req_status != "QA_REVIEWED":
         raise HTTPException(
             status_code=400,
@@ -1143,14 +1142,14 @@ def format_retention_record(r: RecordRetention) -> RecordRetentionResponse:
     c_date = getattr(r, "creation_date", None) or (r.created_at.date() if r.created_at else date.today())
     exp_date = getattr(r, "retention_expiry_date", None)
     if not exp_date and c_date and r.retention_period:
-        exp_date = calculate_retention_expiry(c_date, str(r.retention_period))
+        exp_date = calculate_retention_expiry(c_date, r.retention_period)
 
     today = date.today()
     is_expiring_soon = False
     is_expired = False
     days_remaining = None
 
-    if exp_date and str(r.status) != "DISPOSED":
+    if exp_date and r.status != "DISPOSED":
         delta = (exp_date - today).days
         days_remaining = delta
         if delta < 0:
@@ -1208,7 +1207,7 @@ def get_retention_records(
         for seed in SEED_RETENTION_RECORDS:
             item = RecordRetention(**seed)
             if not getattr(item, "retention_expiry_date", None):
-                item.retention_expiry_date = calculate_retention_expiry(date.today(), str(item.retention_period) if item.retention_period else None)
+                item.retention_expiry_date = calculate_retention_expiry(date.today(), item.retention_period if item.retention_period else None)
             db.add(item)
         db.commit()
 
@@ -1330,7 +1329,7 @@ def update_retention_record(
 
     # Tự động tính lại ngày hết hạn nếu không truyền trực tiếp
     if "retention_expiry_date" not in item_in.model_dump(exclude_unset=True):
-        record.retention_expiry_date = calculate_retention_expiry(record.creation_date, str(record.retention_period) if record.retention_period else None)
+        record.retention_expiry_date = calculate_retention_expiry(record.creation_date, record.retention_period if record.retention_period else None)
 
     record.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -1771,7 +1770,7 @@ def create_document_revision(
                 status_code=400,
                 detail=f"Phiếu yêu cầu thay đổi '{cr.request_code}' thuộc tài liệu khác, không khớp với tài liệu hiện tại."
             )
-        if str(cr.status) != "APPROVED":
+        if cr.status != "APPROVED":
             raise HTTPException(
                 status_code=400,
                 detail=f"Phiếu yêu cầu thay đổi '{cr.request_code}' đang ở trạng thái '{cr.status}'. Phiếu phải được Ban Giám Đốc phê duyệt ('APPROVED') trước khi khởi tạo bản sửa đổi."
@@ -1842,7 +1841,7 @@ def update_document_revision(
     if not rev:
         raise HTTPException(status_code=404, detail="Không tìm thấy bản sửa đổi")
 
-    rev_status = str(rev.status)
+    rev_status = rev.status
     if rev_status not in ["DRAFT", "REJECTED"]:
         raise HTTPException(
             status_code=400,
@@ -1902,7 +1901,7 @@ def submit_document_revision(
     if not rev:
         raise HTTPException(status_code=404, detail="Không tìm thấy bản sửa đổi")
 
-    rev_status = str(rev.status)
+    rev_status = rev.status
     if rev_status not in ["DRAFT", "REJECTED"]:
         raise HTTPException(
             status_code=400,
@@ -1952,14 +1951,14 @@ def approve_document_revision(
         raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu gốc")
 
     # Kiểm tra Maker-Checker: Người soạn thảo không tự duyệt (trừ cấp lãnh đạo/admin tối cao)
-    user_roles_list = [r.lower() for r in (role_codes(current_user) or [current_user.role or ""])]
-    if rev.drafter_id == current_user.user_id and not any(r in user_roles_list for r in ["admin", "director", "management", "executive"]):
+    is_leadership = has_any_role(current_user, {"admin", "director", "management", "executive"}, fuzzy_match=False)
+    if rev.drafter_id == current_user.user_id and not is_leadership:
         raise HTTPException(
             status_code=400,
             detail="Nguyên tắc kiểm soát độc lập ISO 22000 (Maker-Checker): Người soạn thảo không được tự phê duyệt bản sửa đổi của mình."
         )
 
-    rev_status = str(rev.status)
+    rev_status = rev.status
     if rev_status != "UNDER_REVIEW":
         raise HTTPException(
             status_code=400,
@@ -2062,7 +2061,7 @@ def reject_document_revision(
     if not rev:
         raise HTTPException(status_code=404, detail="Không tìm thấy bản sửa đổi")
 
-    rev_status = str(rev.status)
+    rev_status = rev.status
     if rev_status != "UNDER_REVIEW":
         raise HTTPException(status_code=400, detail=f"Chỉ có thể từ chối bản sửa đổi đang ở trạng thái 'UNDER_REVIEW' (hiện tại: '{rev_status}').")
 
@@ -2101,7 +2100,7 @@ def delete_document_revision(
     if not rev:
         raise HTTPException(status_code=404, detail="Không tìm thấy bản sửa đổi")
 
-    rev_status = str(rev.status)
+    rev_status = rev.status
     if rev_status in ["EFFECTIVE", "SUPERSEDED", "APPROVED"]:
         raise HTTPException(
             status_code=400,

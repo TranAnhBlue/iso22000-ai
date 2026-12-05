@@ -3,10 +3,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.core.database import get_db
 from app.core.security import get_password_hash, validate_password_strength
-from app.core.dependencies import get_current_user, require_roles
+from app.core.authorization import AuthContext, map_legacy_role
+from app.core.dependencies import get_current_user, get_auth_context, require_permissions, require_roles
 from app.modules.auth.models import User, Role, Department
 from app.modules.auth.service import create_audit_log
-from app.modules.organization.models import InterestedParty, ContextRisk, CommunicationLog, FoodSafetyTeamMember
+from app.modules.organization.models import InterestedParty, ContextRisk, CommunicationLog, FoodSafetyTeamMember, Membership, MembershipRole
+from app.modules.organization.tenant_router import tenant_router
 from app.modules.organization.schemas import (
     UserOut, UserCreate, UserUpdate,
     DepartmentOut, DepartmentCreate, DepartmentUpdate,
@@ -20,93 +22,173 @@ from datetime import datetime, date
 import uuid
 
 router = APIRouter(prefix="/organization", tags=["Organization"])
+router.include_router(tenant_router)
 
-def format_user_out(user: User) -> UserOut:
+def _generate_temp_password() -> str:
+    """Sinh mật khẩu tạm đạt chuẩn bảo mật (chữ hoa, chữ thường, số, ký tự đặc biệt)."""
+    import secrets
+    import string
+    upper = secrets.choice(string.ascii_uppercase)
+    lower = secrets.choice(string.ascii_lowercase)
+    digit = secrets.choice(string.digits)
+    special = secrets.choice("@#$%!")
+    rest = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(8))
+    return f"Ag{upper}{lower}{digit}{special}{rest}"
+
+
+ROLE_LABEL_TO_CODE = {
+    "quản trị nền tảng": "platform_admin",
+    "quản trị doanh nghiệp / it": "tenant_admin",
+    "ban giám đốc / người ký": "management",
+    "ban giám đốc": "management",
+    "trưởng đội attp": "qa_lead",
+    "ban qlcl & attp": "qa_lead",
+    "cán bộ qa/qc": "qc",
+    "người vận hành": "operator",
+    "phòng sản xuất": "operator",
+    "đánh giá viên nội bộ": "internal_auditor",
+    "phụ trách đào tạo": "trainer",
+}
+
+
+def _resolve_canonical_role(raw_role: str) -> str:
+    cleaned = (raw_role or "").strip()
+    if cleaned.lower() in ROLE_LABEL_TO_CODE:
+        return ROLE_LABEL_TO_CODE[cleaned.lower()]
+    return map_legacy_role(cleaned)
+
+
+def format_user_out(user: User, temporary_password: Optional[str] = None) -> UserOut:
     """Chuyển đổi User ORM sang UserOut schema an toàn về kiểu dữ liệu"""
     role_obj = user.roles[0] if user.roles else None
-    role_label = str(role_obj.role_name) if role_obj else "Chưa phân quyền"
-    role_code = str(role_obj.role_code).lower() if role_obj else "user"
+    role_label = role_obj.role_name if role_obj else "Chưa phân quyền"
+    role_code = role_obj.role_code.lower() if role_obj else "user"
     return UserOut(
         id=str(user.user_id),
-        name=str(user.full_name),
-        username=str(user.username),
-        dept=str(user.department or "Chờ phân bổ"),
+        name=user.full_name,
+        username=user.username,
+        dept=user.department or "Chờ phân bổ",
         role_code=role_code,
         role=role_label,
-        email=str(user.email) if user.email else None,
-        phone=str(user.phone) if user.phone else None,
+        email=user.email,
+        phone=user.phone,
         status=(
             "Chờ duyệt" if str(getattr(user, "approval_status", "APPROVED")).upper() == "PENDING"
             else "Hoạt động" if user.is_active else "Khoá"
-        )
+        ),
+        must_change_password=bool(getattr(user, "must_change_password", False)),
+        temporary_password=temporary_password,
     )
 
 def format_dept_out(dept: Department, count: int = 0) -> DepartmentOut:
     """Chuyển đổi Department ORM sang DepartmentOut schema an toàn về kiểu dữ liệu"""
     return DepartmentOut(
         id=str(dept.dept_id),
-        name=str(dept.dept_name),
-        role_code=str(dept.dept_code),
+        name=dept.dept_name,
+        role_code=dept.dept_code,
         count=count,
-        description=str(dept.description) if dept.description else None
+        description=dept.description
     )
 
 # ==================== USERS CRUD ====================
 
 @router.get("/users", response_model=List[UserOut])
-def get_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Lấy danh sách người dùng trong hệ thống (Yêu cầu đăng nhập)"""
-    users = db.query(User).order_by(User.created_at.desc()).all()
+def get_users(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Lấy danh sách người dùng theo phạm vi quyền (Admin tổng: toàn hệ thống; Admin doanh nghiệp: theo tenant)."""
+    if ctx.is_platform_admin:
+        users = db.query(User).order_by(User.created_at.desc()).all()
+    elif ctx.tenant_id:
+        users = (
+            db.query(User)
+            .join(Membership, Membership.user_id == User.id)
+            .filter(Membership.tenant_id == uuid.UUID(ctx.tenant_id))
+            .order_by(User.created_at.desc())
+            .all()
+        )
+    else:
+        users = db.query(User).filter(User.id == uuid.UUID(ctx.user_id)).all()
     return [format_user_out(u) for u in users]
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: UserCreate,
     db: Session = Depends(get_db),
-    admin_user: User = Depends(require_roles("admin")),
+    ctx: AuthContext = Depends(require_permissions("user:manage", "tenant:manage")),
 ):
-    """Tạo mới tài khoản người dùng và gán vai trò phòng ban (Chỉ dành cho Admin)"""
+    """Tạo mới tài khoản người dùng và gán vai trò phòng ban."""
     existing = db.query(User).filter(User.username == payload.username).first()
     if existing:
         raise HTTPException(status_code=400, detail="Tên đăng nhập đã tồn tại")
 
-    password_error = validate_password_strength(payload.password)
-    if password_error:
-        raise HTTPException(status_code=400, detail=password_error)
+    raw_pwd = (payload.password or "").strip()
+    temp_pwd: Optional[str] = None
+    must_change = False
+    if raw_pwd:
+        password_error = validate_password_strength(raw_pwd)
+        if password_error:
+            raise HTTPException(status_code=400, detail=password_error)
+        final_pwd = raw_pwd
+    else:
+        temp_pwd = _generate_temp_password()
+        final_pwd = temp_pwd
+        must_change = True
 
+    canonical_role = _resolve_canonical_role(payload.role_code)
     role = db.query(Role).filter(
-        (Role.role_code == payload.role_code.lower()) | 
+        (Role.role_code == payload.role_code.lower()) |
+        (Role.role_code == canonical_role) |
         (Role.role_code == payload.role_code.upper()) |
         (Role.role_name == payload.role_code)
     ).first()
+    if not role:
+        role = Role(role_code=canonical_role, role_name=canonical_role)
+        db.add(role)
+        db.flush()
 
     new_user = User(
         username=payload.username,
-        password_hash=get_password_hash(payload.password),
-        full_name=payload.name,
-        department=payload.dept,
+        password_hash=get_password_hash(final_pwd),
+        full_name=payload.name.strip(),
+        department=(payload.dept or "Chưa phân bổ").strip(),
         email=payload.email,
         phone=payload.phone,
         is_active=(payload.status == "Hoạt động"),
+        must_change_password=must_change,
         approval_status="PENDING" if payload.status == "Chờ duyệt" else "APPROVED",
     )
-    if role:
-        new_user.roles.append(role)
+    new_user.roles.append(role)
 
     db.add(new_user)
+    db.flush()
+
+    if ctx.tenant_id:
+        t_uuid = uuid.UUID(ctx.tenant_id)
+        mem = Membership(
+            user_id=new_user.user_id,
+            tenant_id=t_uuid,
+            status="ACTIVE" if new_user.is_active else "PENDING_ASSIGNMENT",
+            is_default=True,
+        )
+        db.add(mem)
+        db.flush()
+        db.add(MembershipRole(membership_id=mem.membership_id, role_code=canonical_role))
+
     db.commit()
     db.refresh(new_user)
 
-    return format_user_out(new_user)
+    return format_user_out(new_user, temporary_password=temp_pwd)
 
 @router.put("/users/{user_id}", response_model=UserOut)
 def update_user(
     user_id: str,
     payload: UserUpdate,
     db: Session = Depends(get_db),
-    admin_user: User = Depends(require_roles("admin")),
+    ctx: AuthContext = Depends(require_permissions("user:manage", "tenant:manage")),
 ):
-    """Cập nhật thông tin và phân quyền người dùng (Chỉ dành cho Admin)"""
+    """Cập nhật thông tin và phân quyền người dùng."""
     user = db.query(User).filter(User.user_id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
@@ -132,31 +214,49 @@ def update_user(
             user.approval_status = "SUSPENDED"
 
     if payload.role_code is not None:
+        canonical_role = _resolve_canonical_role(payload.role_code)
         role = db.query(Role).filter(
-            (Role.role_code == payload.role_code.lower()) | 
+            (Role.role_code == payload.role_code.lower()) |
+            (Role.role_code == canonical_role) |
             (Role.role_code == payload.role_code.upper()) |
             (Role.role_name == payload.role_code)
         ).first()
-        if role:
-            user.roles = [role]
-            if not payload.dept:
-                user.department = role.role_name
+        if not role:
+            role = Role(role_code=canonical_role, role_name=canonical_role)
+            db.add(role)
+            db.flush()
+        user.roles = [role]
+        if not payload.dept:
+            user.department = role.role_name
+
+        if ctx.tenant_id:
+            t_uuid = uuid.UUID(ctx.tenant_id)
+            mem = db.query(Membership).filter(Membership.user_id == user.user_id, Membership.tenant_id == t_uuid).first()
+            if not mem:
+                mem = Membership(user_id=user.user_id, tenant_id=t_uuid, status="ACTIVE" if user.is_active else "SUSPENDED", is_default=True)
+                db.add(mem)
+                db.flush()
+            else:
+                mem.status = "ACTIVE" if user.is_active else "SUSPENDED"
+            db.query(MembershipRole).filter(MembershipRole.membership_id == mem.membership_id).delete()
+            db.add(MembershipRole(membership_id=mem.membership_id, role_code=canonical_role))
 
     db.commit()
     db.refresh(user)
 
-    if payload.status is not None and previous_status != str(user.approval_status):
+    if payload.status is not None and previous_status != user.approval_status:
         create_audit_log(
             db,
             username=user.username,
             action="USER_APPROVAL_STATUS_CHANGED",
             entity_type="AUTH",
             user_id=user.user_id,
+            tenant_id=ctx.tenant_id,
             details={
                 "previous_status": previous_status,
                 "new_status": user.approval_status,
-                "changed_by": admin_user.username,
-                "role_code": str(user.roles[0].role_code) if user.roles else "user",
+                "changed_by": ctx.username,
+                "role_code": user.roles[0].role_code if user.roles else "user",
             },
         )
         db.commit()
@@ -167,9 +267,9 @@ def update_user(
 def delete_user(
     user_id: str,
     db: Session = Depends(get_db),
-    admin_user: User = Depends(require_roles("admin")),
+    ctx: AuthContext = Depends(require_permissions("user:manage", "tenant:manage")),
 ):
-    """Xóa tài khoản người dùng (Chỉ dành cho Admin)"""
+    """Xóa tài khoản người dùng."""
     user = db.query(User).filter(User.user_id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")

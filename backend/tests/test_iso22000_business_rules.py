@@ -3,7 +3,6 @@ from pydantic import ValidationError
 from datetime import date
 from app.modules.documents.schemas import RecordRetentionCreate, RecordRetentionUpdate
 from app.modules.haccp.schemas import HACCPPlanCreate, ProcessStepCreate
-from app.modules.purchasing.schemas import SupplierCreate
 
 def test_retention_cannot_create_directly_as_disposed():
     """ISO 22000 BM01-KSHS: Creating a retention record directly as DISPOSED must be rejected."""
@@ -58,19 +57,6 @@ def test_haccp_process_step_number_must_be_positive():
             "step_name": "Tiếp nhận nguyên liệu",
             "product_line": "Thủy hải sản",
         })
-
-def test_purchasing_supplier_validation():
-    """Supplier schema validation."""
-    supplier = SupplierCreate(
-        supplier_code="NCC-TOM-01",
-        supplier_name="Công ty Cung ứng Tôm Sạch An Giang",
-        category="Nguyên liệu tươi sống",
-        rating_score=95.0,
-        status="APPROVED"
-    )
-    assert supplier.status == "APPROVED"
-    assert supplier.rating_score == 95.0
-
 
 def test_context_risk_and_team_member_models():
     """Verify ContextRisk and FoodSafetyTeamMember model attribute assignment."""

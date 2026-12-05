@@ -1,12 +1,14 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select, desc
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_roles
+from app.core.authorization import AuthContext
+from app.core.dependencies import get_auth_context, get_current_user, require_permissions
 from app.core.security import verify_password, get_password_hash, validate_password_strength
 from app.modules.auth.models import User, AuditLog
 from app.modules.auth.schemas import (
+    ActiveTenantSwitchRequest,
     UserRegisterRequest,
     UserLoginRequest,
     TokenResponse,
@@ -36,21 +38,32 @@ def login(payload: UserLoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=TokenResponse)
 def get_me(
+    request: Request,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
     user_id: Optional[str] = None,
 ):
     """
     Xác thực hồ sơ người dùng hiện tại thông qua Bearer JWT Token.
-    Ngăn chặn việc giả mạo UUID qua query parameter.
+    Trả về memberships, doanh nghiệp hiện hành và danh sách quyền thực tế.
     """
     if user_id and str(current_user.user_id) != user_id:
-        user_roles = [str(r.role_code).lower() for r in current_user.roles]
-        if "admin" not in user_roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Không có quyền truy cập hồ sơ của người dùng khác.",
-            )
-    return service.get_current_user_profile(current_user)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Không có quyền truy cập hồ sơ của người dùng khác.",
+        )
+    tenant_hint = request.headers.get("X-Tenant-Id") or getattr(current_user, "_token_tenant_id", None)
+    return service.get_current_user_profile(current_user, db=db, tenant_id=tenant_hint)
+
+
+@router.post("/active-tenant", response_model=TokenResponse)
+def set_active_tenant(
+    payload: ActiveTenantSwitchRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Chuyển đổi doanh nghiệp đang làm việc sau khi xác thực tư cách thành viên."""
+    return service.switch_active_tenant(db, current_user, payload.tenant_id)
 
 
 @router.patch("/me", response_model=TokenResponse)
@@ -88,7 +101,7 @@ def change_password(
     - Mật khẩu mới tối thiểu 6 ký tự
     - Tự động ghi nhận Sổ lưu vết Audit Log
     """
-    if not verify_password(payload.old_password, str(current_user.password_hash)):
+    if not verify_password(payload.old_password, current_user.password_hash):
         service.create_audit_log(
             db,
             username=current_user.username,
@@ -104,6 +117,7 @@ def change_password(
         raise HTTPException(status_code=400, detail=password_error)
 
     current_user.password_hash = get_password_hash(payload.new_password.strip())
+    current_user.must_change_password = False
     db.commit()
     db.refresh(current_user)
 
@@ -122,12 +136,10 @@ def change_password(
 def reset_password(
     payload: ResetPasswordRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin")),
+    ctx: AuthContext = Depends(require_permissions("user:manage", "tenant:manage")),
 ):
     """
     Quản trị viên đặt lại mật khẩu tài khoản theo chính sách mật khẩu mạnh.
-    - Không tạo mật khẩu mặc định hoặc tự reset tài khoản khác
-    - Tự động ghi nhận Sổ lưu vết Audit Log
     """
     target = db.scalar(select(User).where(User.username == payload.username.strip()))
     if not target:
@@ -147,7 +159,8 @@ def reset_password(
         action="RESET_PASSWORD",
         entity_type="AUTH",
         user_id=target.user_id,
-        details={"reset_by": current_user.username}
+        tenant_id=ctx.tenant_id,
+        details={"reset_by": ctx.username}
     )
     return {"message": f"Đã khôi phục mật khẩu thành công cho tài khoản '{target.username}'."}
 
@@ -160,13 +173,16 @@ def get_audit_logs(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader")),
+    ctx: AuthContext = Depends(require_permissions("audit_log:read_platform", "audit_log:read_tenant")),
 ):
     """
-    Truy vấn Sổ lưu vết Audit Trail cho các thao tác nhạy cảm hệ thống FSMS:
-    Tuân thủ điều khoản 7.5.3 (Kiểm soát thông tin dạng văn bản) & Audit trail ISO 22000
+    Truy vấn Sổ lưu vết Audit Trail cho các thao tác nhạy cảm hệ thống FSMS (cách ly theo DN).
     """
+    import uuid as _uuid
+
     stmt = select(AuditLog).order_by(desc(AuditLog.created_at))
+    if not ctx.is_platform_admin and ctx.tenant_id:
+        stmt = stmt.where(AuditLog.tenant_id == _uuid.UUID(ctx.tenant_id))
     if action:
         stmt = stmt.where(AuditLog.action.ilike(f"%{action.strip()}%"))
     if entity_type:

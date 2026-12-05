@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,7 +62,8 @@ import { toast } from "sonner";
 import logoImg from "/logo.png";
 import { printHtml } from "@/lib/print";
 import { LOGO_BASE64 } from "@/assets/logoBase64";
-import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder/WorkflowBuilder";
+// WorkflowBuilder removed per An Giang 8-module scope; Audits uses native state transitions.
+type WorkflowTemplateData = any;
 import { useOrgData } from "@/lib/departments";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
@@ -262,6 +264,7 @@ interface AuditStats {
 
 // ==================== MAIN COMPONENT ====================
 function AuditManagementPage() {
+  const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
   const [activeTab, setActiveTab] = useState<"audits" | "training" | "health" | "ai_studio">(
     "audits",
@@ -617,77 +620,15 @@ function AuditManagementPage() {
     }
   };
 
-  // Open Workflow Studio
+  // Open Audit Process Guide
   const handleOpenWorkflow = async () => {
-    try {
-      const res = await api.get("/builders/workflows");
-      if (Array.isArray(res.data)) {
-        const existing = res.data.find(
-          (w: any) => w.code === "WF-AUDIT-4STEPS" || w.module === "INTERNAL_AUDIT",
-        );
-        if (existing) {
-          setWorkflowTemplate(existing);
-          setShowWorkflowModal(true);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn("Could not fetch remote audit workflow, fallback to default template", e);
-    }
-
     setWorkflowTemplate({
       module: "INTERNAL_AUDIT",
       code: "WF-AUDIT-4STEPS",
       title: "Quy Trình 4 Bước Đánh Giá Nội Bộ",
       description:
-        "Quy trình chuẩn mực đánh giá độc lập: Lập kế hoạch & Chuẩn bị Checklist -> Đánh giá tại hiện trường -> Lập báo cáo phát hiện -> Thẩm tra khắc phục CAPA.",
+        "Quy trình chuẩn mực đánh giá độc lập: Lập kế hoạch & Chuẩn bị Checklist -> Đánh giá tại hiện trường -> Lập báo cáo phát hiện -> Chuyển NC & Thẩm tra khắc phục CAPA.",
       version: "1.0",
-      nodes: [
-        {
-          id: "a_1",
-          type: "process",
-          label: "1. Lập Kế Hoạch & Soạn Checklist",
-          role: "Ban QLCL & ATTP",
-          description: "Xác định phạm vi, chuẩn mực áp dụng và phân công đánh giá chéo.",
-          is_ccp: false,
-          step_number: 1,
-        },
-        {
-          id: "a_2",
-          type: "process",
-          label: "2. Thực Hiện Đánh Giá Tại Chỗ",
-          role: "Ban QLCL & ATTP",
-          description:
-            "Phỏng vấn nhân sự, kiểm tra hồ sơ ghi chép và quan sát hiện trường sản xuất.",
-          is_ccp: false,
-          step_number: 2,
-        },
-        {
-          id: "a_3",
-          type: "approval",
-          label: "3. Họp Tổng Kết & Báo Cáo Phát Hiện",
-          role: "Ban Giám đốc",
-          description:
-            "Thống nhất phân loại lỗi (Conformity / Major NC / Minor NC / OFI) và ký biên bản.",
-          is_ccp: false,
-          step_number: 3,
-        },
-        {
-          id: "a_4",
-          type: "process",
-          label: "4. Theo Dõi & Thẩm Tra Khắc Phục CAPA",
-          role: "Ban QLCL & ATTP",
-          description: "Giám sát các hành động khắc phục phòng ngừa và đóng hồ sơ sau 30 ngày.",
-          is_ccp: false,
-          step_number: 4,
-        },
-      ],
-      edges: [
-        { id: "ea1_2", source: "a_1", target: "a_2", label: "Triển khai đánh giá" },
-        { id: "ea2_3", source: "a_2", target: "a_3", label: "Lập danh mục phát hiện" },
-        { id: "ea3_4", source: "a_3", target: "a_4", label: "Phê duyệt & Chuyển CAPA" },
-      ],
-      status: "ACTIVE",
     });
     setShowWorkflowModal(true);
   };
@@ -1666,8 +1607,8 @@ function AuditManagementPage() {
     <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
       {/* ==================== PAGE HEADER ==================== */}
       <PageHeader
-        title="Đánh Giá Nội Bộ, Đào Tạo & Khai Báo Sức Khỏe"
-        description="Số hóa toàn diện Chương trình Đánh giá nội bộ ISO 22000, Ma trận đào tạo sát hạch nhân sự và Sổ khai báo sức khỏe ca."
+        title={t("pages.audits.title")}
+        description={t("pages.audits.description")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -5123,22 +5064,14 @@ function AuditManagementPage() {
                 Đóng
               </Button>
             </div>
-            <div className="flex-1 overflow-hidden pt-3">
-              <WorkflowBuilder
-                initialData={workflowTemplate}
-                onSave={async (wf) => {
-                  try {
-                    await api.post("/builders/workflows", normalizeWorkflowForSave(wf));
-                    setWorkflowTemplate(wf);
-                    toast.success("Đã lưu lưu đồ quy trình Đánh giá nội bộ thành công!");
-                    setShowWorkflowModal(false);
-                  } catch (err: any) {
-                    const msg = workflowErrorMessage(err);
-                    throw new Error(msg);
-                  }
-                }}
-                onCancel={() => setShowWorkflowModal(false)}
-              />
+            <div className="flex-1 overflow-auto pt-4 space-y-4">
+              <p className="text-sm text-slate-600">{workflowTemplate.description}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-medium">
+                <div className="rounded-lg border p-3 bg-slate-50">1. Lập kế hoạch & Checklist</div>
+                <div className="rounded-lg border p-3 bg-blue-50">2. Đánh giá độc lập</div>
+                <div className="rounded-lg border p-3 bg-amber-50">3. Ghi phát hiện & Chuyển NC</div>
+                <div className="rounded-lg border p-3 bg-emerald-50">4. Thẩm tra khắc phục CAPA</div>
+              </div>
             </div>
           </div>
         </div>

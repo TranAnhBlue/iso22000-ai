@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
+import { getToken } from "@/lib/auth";
 
 // 7 Phòng ban Chuẩn hóa của Nhà máy chế biến thực phẩm ISO 22000:2018 (Khớp 100% với bảng departments trong CSDL)
 export const DEFAULT_DEPARTMENTS: string[] = [
@@ -112,17 +113,25 @@ export function useOrgData(): {
     let isMounted = true;
     setLoading(true);
 
-    Promise.allSettled([
-      api.get("/auth/departments"),
-      api.get("/organization/users"),
-      api.get("/organization/departments"),
-    ])
-      .then(([authDeptRes, usersRes, orgDeptRes]) => {
+    const token = getToken();
+    const requests: Promise<any>[] = [api.get("/auth/departments")];
+    if (token) {
+      requests.push(api.get("/organization/users"));
+      requests.push(api.get("/organization/departments"));
+    }
+
+    Promise.allSettled(requests)
+      .then((results) => {
         if (!isMounted) return;
+
+        const authDeptRes = results[0];
+        const usersRes = token ? results[1] : null;
+        const orgDeptRes = token ? results[2] : null;
 
         // Xử lý danh sách Phòng ban từ DB
         let loadedDepts: string[] = [];
         if (
+          authDeptRes &&
           authDeptRes.status === "fulfilled" &&
           Array.isArray(authDeptRes.value.data) &&
           authDeptRes.value.data.length > 0
@@ -131,6 +140,7 @@ export function useOrgData(): {
             .map((d: any) => d.role_name || d.name || (typeof d === "string" ? d : null))
             .filter(Boolean);
         } else if (
+          orgDeptRes &&
           orgDeptRes.status === "fulfilled" &&
           Array.isArray(orgDeptRes.value.data) &&
           orgDeptRes.value.data.length > 0
@@ -147,6 +157,7 @@ export function useOrgData(): {
 
         // Xử lý danh sách Người dùng / Nhân sự từ DB
         if (
+          usersRes &&
           usersRes.status === "fulfilled" &&
           Array.isArray(usersRes.value.data) &&
           usersRes.value.data.length > 0

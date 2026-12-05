@@ -13,12 +13,17 @@ class HACCPPlan(Base):
     __tablename__ = "haccp_plans"
 
     plan_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     plan_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # HACCP-2026-CB01
     plan_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Kế hoạch HACCP Chế biến Chả cá Ba Sa
     product_line: Mapped[str] = mapped_column(String(100), default="Chế biến Thủy hải sản", nullable=False)
     version: Mapped[str] = mapped_column(String(20), default="1.0", nullable=False)
+    flowchart_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    flowchart_nodes: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
+    flowchart_edges: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
     team_leader: Mapped[str] = mapped_column(String(100), default="Trưởng ban HACCP / QA", nullable=False)
     approved_by: Mapped[Optional[str]] = mapped_column(String(100), default="Giám đốc Nhà máy", nullable=True)
+    approved_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     effective_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
     scope_description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)  # ACTIVE, DRAFT, ARCHIVED
@@ -79,13 +84,19 @@ class CCPDefinition(Base):
     __tablename__ = "ccp_definitions"
 
     ccp_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     ccp_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # CCP 1, CCP 2, oPRP 1...
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     process_step_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("process_steps.step_id", ondelete="SET NULL"), nullable=True)
     hazard_description: Mapped[str] = mapped_column(Text, nullable=False)
     
-    # Cấu hình giới hạn tới hạn (Critical Limit JSONB: param_name, min_val, max_val, unit, condition_text)
+    # Cấu hình giới hạn tới hạn (Critical Limit JSONB: param_name, min_val, max_val, warning_min, warning_max, unit, condition_text)
     critical_limit: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    limit_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    device_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    calibration_valid_until: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    sop_doc_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    approved_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     
     monitoring_frequency: Mapped[str] = mapped_column(String(100), nullable=False)  # Liên tục, Mỗi mẻ, Mỗi 30 phút, Mỗi ca
     monitoring_method: Mapped[str] = mapped_column(Text, nullable=False)  # Cảm biến nhiệt tự động, Dò kim loại băng tải, Test strip
@@ -103,18 +114,32 @@ class CCPMonitoringLog(Base):
     __tablename__ = "ccp_monitoring_logs"
 
     log_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     ccp_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("ccp_definitions.ccp_id", ondelete="CASCADE"), nullable=False)
     batch_number: Mapped[str] = mapped_column(String(100), nullable=False)  # Lô / mẻ sản xuất: LOT-2026-B01
     checked_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
     test_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    received_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
     
     # Giá trị đo đạc (Numeric/Float hoặc string cho kết quả PASS/FAIL)
     measured_value: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
     unit: Mapped[str] = mapped_column(String(20), default="°C", nullable=False)
+    raw_value: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
+    raw_unit: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     measured_details: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)  # {time_sec: 17, feeder_speed: 1.2, fe_status: 'PASS'}
     
     is_critical_limit_exceeded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="NORMAL", nullable=False)  # NORMAL, WARNING, CRITICAL
+    limit_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    source: Mapped[str] = mapped_column(String(30), default="MANUAL", nullable=False)  # MANUAL, OCR, API, OFFLINE
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
+    payload_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    schedule_occurrence_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    material_source: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    material_lot_code: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    device_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    evidence_urls: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
+    dataset_tag: Mapped[str] = mapped_column(String(30), default="PRODUCTION", nullable=False)  # PRODUCTION | SIMULATION
     deviation_action: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # Biện pháp cô lập/khắc phục đã thực hiện
     verification_status: Mapped[str] = mapped_column(String(30), default="VERIFIED", nullable=False)  # PENDING, VERIFIED, REJECTED
     verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
@@ -125,12 +150,25 @@ class CCPMonitoringLog(Base):
     inspector: Mapped[Optional[User]] = relationship("User", foreign_keys=[checked_by], lazy="joined")
     verifier: Mapped[Optional[User]] = relationship("User", foreign_keys=[verified_by], lazy="joined")
 
+    @property
+    def hazard_group(self) -> str:
+        if self.measured_details and isinstance(self.measured_details, dict):
+            return self.measured_details.get("hazard_group", "PHYSICAL")
+        return "PHYSICAL"
+
+    @property
+    def parameter_name(self) -> Optional[str]:
+        if self.measured_details and isinstance(self.measured_details, dict):
+            return self.measured_details.get("parameter_name")
+        return None
+
 
 # ==================== 5. PRP PROGRAMS (CHƯƠNG TRÌNH TIÊN QUYẾT GMP / SSOP / 5S) ====================
 class PRPProgram(Base):
     __tablename__ = "prp_programs"
 
     program_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     program_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # GMP-01, SSOP-01, 5S-01
     program_name: Mapped[str] = mapped_column(String(255), nullable=False)
     group: Mapped[str] = mapped_column(String(50), default="GMP", nullable=False)  # GMP, SSOP, 5S, PEST_CONTROL, WATER_SAFETY
@@ -149,6 +187,7 @@ class PRPChecklistLog(Base):
     __tablename__ = "prp_checklist_logs"
 
     check_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     program_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("prp_programs.program_id", ondelete="CASCADE"), nullable=False)
     shift_name: Mapped[str] = mapped_column(String(50), default="Ca sáng", nullable=False)  # Ca sáng, Ca chiều, Ca đêm
     check_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
@@ -158,7 +197,13 @@ class PRPChecklistLog(Base):
     # Danh sách các câu hỏi kiểm tra & kết quả: [{item: "Vệ sinh băng tải", result: "Đạt", note: ""}, ...]
     items_checked: Mapped[Any] = mapped_column(JSONB, nullable=False)
     compliance_rate: Mapped[float] = mapped_column(Numeric(5, 2), default=100.0, nullable=False)  # Tỷ lệ % tuân thủ
-    status: Mapped[str] = mapped_column(String(30), default="COMPLIANT", nullable=False)  # COMPLIANT (Tuân thủ), ACTION_REQUIRED (Cần khắc phục), NON_COMPLIANT (Không phù hợp)
+    status: Mapped[str] = mapped_column(String(30), default="COMPLIANT", nullable=False)  # COMPLIANT, ACTION_REQUIRED, NON_COMPLIANT, EXEMPTED
+    template_version: Mapped[str] = mapped_column(String(20), default="1.0", nullable=False)
+    source: Mapped[str] = mapped_column(String(30), default="MANUAL", nullable=False)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
+    payload_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    evidence_urls: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
+    exempt_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     finding_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     corrective_action: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -170,17 +215,18 @@ class PRPChecklistLog(Base):
 # ==================== 7. HACCP PLAN REVIEWS (THẨM TRA & CẬP NHẬT KẾ HOẠCH HACCP TỔNG THỂ) ====================
 class HACCPPlanReview(Base):
     """
-    Điều khoản 8.6 & 8.8 ISO 22000:2018 - Cập nhật thông tin ban đầu, tài liệu PRP & Kế hoạch kiểm soát mối nguy
-    Thẩm tra định kỳ hoặc khi có thay đổi (Change Request) để đánh giá lại mối nguy và hiệu lực kiểm soát
+    Điều khoản 8.6 & 8.8 ISO 22000:2018 - Cập nhật thông tin ban đầu, tài liệu PRP & Kế hoạch kiểm soát mối nguy.
     """
     __tablename__ = "haccp_plan_reviews"
 
     review_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     review_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # HPR-2026-001
     plan_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("haccp_plans.plan_id", ondelete="CASCADE"), nullable=False)
     review_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
     review_type: Mapped[str] = mapped_column(String(50), default="PERIODIC", nullable=False)  # PERIODIC, TRIGGERED_BY_CHANGE, POST_INCIDENT
-    triggered_by_change_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("change_requests.change_id", ondelete="SET NULL"), nullable=True)
+    triggered_by_change_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    change_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     reviewed_by_name: Mapped[str] = mapped_column(String(100), nullable=False)
     scope_of_review: Mapped[str] = mapped_column(Text, nullable=False)  # Rà soát lưu đồ công đoạn, mối nguy sinh học/hóa học, CCP
     findings: Mapped[str] = mapped_column(Text, nullable=False)  # Kết quả đánh giá
@@ -486,3 +532,39 @@ class EnvironmentalMonitoringSchedule(Base):
     status: Mapped[str] = mapped_column(String(30), default="SCHEDULED", nullable=False)  # SCHEDULED, COMPLETED, OVERDUE
     last_result: Mapped[Optional[str]] = mapped_column(String(50), default="PASSED", nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ==================== 19. PRODUCTION BATCHES (ĐỊNH DANH MẺ & CÁCH LY ATTP) ====================
+class ProductionBatch(Base):
+    """Định danh mẻ sản xuất và trạng thái cách ly/biệt trữ trong phạm vi ATTP."""
+    __tablename__ = "production_batches"
+
+    batch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
+    batch_number: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    product_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    material_source: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    material_lot_code: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)  # ACTIVE, HOLD, RELEASED
+    quarantine_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    quarantined_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ==================== 20. SCHEDULE OCCURRENCES (LƯỢT GIÁM SÁT ĐẾN HẠN / BỎ LỠ / MIỄN) ====================
+class ScheduleOccurrence(Base):
+    """Lượt giám sát PRP hoặc CCP theo ca/mẻ/lịch để tính tỷ lệ số hóa & tuân thủ."""
+    __tablename__ = "schedule_occurrences"
+
+    occurrence_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
+    target_type: Mapped[str] = mapped_column(String(20), nullable=False)  # PRP | CCP
+    target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    shift_name: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="DUE", nullable=False)  # DUE, RECORDED, MISSED, EXEMPTED
+    exempt_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    linked_log_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+

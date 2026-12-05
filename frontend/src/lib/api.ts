@@ -1,5 +1,5 @@
 import axios from "axios";
-import { clearSession, getToken } from "./auth";
+import { clearSession, getSession, getToken } from "./auth";
 import { setCachedApi, invalidateApiCache, clearApiCache } from "./apiCache";
 
 // Tự động chuẩn hóa Base URL nếu người dùng chỉ nhập domain trên Vercel
@@ -25,6 +25,10 @@ api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const session = getSession();
+  if (session?.activeTenantId) {
+    config.headers["X-Tenant-Id"] = session.activeTenantId;
   }
   return config;
 });
@@ -55,10 +59,13 @@ api.interceptors.response.use(
   },
   async (error) => {
     const config = error.config;
-    // Phiên hết hạn/không hợp lệ: xoá JWT cũ để các tác vụ nền không tiếp tục gửi request 401
+    // Phiên hết hạn/không hợp lệ: xoá JWT cũ và chuyển hướng về trang đăng nhập
     if (error.response?.status === 401 && !String(config?.url || "").includes("/auth/login")) {
       clearSession();
       clearApiCache();
+      if (typeof window !== "undefined" && window.location.pathname !== "/") {
+        window.location.href = "/";
+      }
     }
     if (config && !config._isRetry && (error.code === "ERR_NETWORK" || !error.response)) {
       config._isRetry = true;
@@ -69,5 +76,20 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+export function extractApiError(err: any, fallback = "Đã xảy ra lỗi"): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((item: any) => (typeof item === "string" ? item : item?.msg))
+      .filter(Boolean);
+    if (msgs.length > 0) return msgs.join("; ");
+  }
+  if (detail && typeof detail === "object" && typeof detail.msg === "string") {
+    return detail.msg;
+  }
+  return err?.message || fallback;
+}
 
 export default api;

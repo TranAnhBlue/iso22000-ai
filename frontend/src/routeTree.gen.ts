@@ -11,19 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditsRouteImport } from './routes/audits'
-import { Route as BuilderRouteImport } from './routes/builder'
 import { Route as CapaRouteImport } from './routes/capa'
-import { Route as ChangeManagementRouteImport } from './routes/change-management'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocumentsRouteImport } from './routes/documents'
-import { Route as EmergencyRouteImport } from './routes/emergency'
-import { Route as EquipmentRouteImport } from './routes/equipment'
 import { Route as HaccpRouteImport } from './routes/haccp'
-import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as OrganizationRouteImport } from './routes/organization'
 import { Route as PrpRouteImport } from './routes/prp'
-import { Route as PurchasingRouteImport } from './routes/purchasing'
-import { Route as TraceabilityRouteImport } from './routes/traceability'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,19 +28,9 @@ const AuditsRoute = AuditsRouteImport.update({
   path: '/audits',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BuilderRoute = BuilderRouteImport.update({
-  id: '/builder',
-  path: '/builder',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CapaRoute = CapaRouteImport.update({
   id: '/capa',
   path: '/capa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChangeManagementRoute = ChangeManagementRouteImport.update({
-  id: '/change-management',
-  path: '/change-management',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -60,24 +43,9 @@ const DocumentsRoute = DocumentsRouteImport.update({
   path: '/documents',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmergencyRoute = EmergencyRouteImport.update({
-  id: '/emergency',
-  path: '/emergency',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EquipmentRoute = EquipmentRouteImport.update({
-  id: '/equipment',
-  path: '/equipment',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const HaccpRoute = HaccpRouteImport.update({
   id: '/haccp',
   path: '/haccp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InventoryRoute = InventoryRouteImport.update({
-  id: '/inventory',
-  path: '/inventory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizationRoute = OrganizationRouteImport.update({
@@ -90,139 +58,80 @@ const PrpRoute = PrpRouteImport.update({
   path: '/prp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PurchasingRoute = PurchasingRouteImport.update({
-  id: '/purchasing',
-  path: '/purchasing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TraceabilityRoute = TraceabilityRouteImport.update({
-  id: '/traceability',
-  path: '/traceability',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/audits': typeof AuditsRoute
-  '/builder': typeof BuilderRoute
   '/capa': typeof CapaRoute
-  '/change-management': typeof ChangeManagementRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
-  '/emergency': typeof EmergencyRoute
-  '/equipment': typeof EquipmentRoute
   '/haccp': typeof HaccpRoute
-  '/inventory': typeof InventoryRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
-  '/purchasing': typeof PurchasingRoute
-  '/traceability': typeof TraceabilityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audits': typeof AuditsRoute
-  '/builder': typeof BuilderRoute
   '/capa': typeof CapaRoute
-  '/change-management': typeof ChangeManagementRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
-  '/emergency': typeof EmergencyRoute
-  '/equipment': typeof EquipmentRoute
   '/haccp': typeof HaccpRoute
-  '/inventory': typeof InventoryRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
-  '/purchasing': typeof PurchasingRoute
-  '/traceability': typeof TraceabilityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/audits': typeof AuditsRoute
-  '/builder': typeof BuilderRoute
   '/capa': typeof CapaRoute
-  '/change-management': typeof ChangeManagementRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
-  '/emergency': typeof EmergencyRoute
-  '/equipment': typeof EquipmentRoute
   '/haccp': typeof HaccpRoute
-  '/inventory': typeof InventoryRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
-  '/purchasing': typeof PurchasingRoute
-  '/traceability': typeof TraceabilityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/audits'
-    | '/builder'
     | '/capa'
-    | '/change-management'
     | '/dashboard'
     | '/documents'
-    | '/emergency'
-    | '/equipment'
     | '/haccp'
-    | '/inventory'
     | '/organization'
     | '/prp'
-    | '/purchasing'
-    | '/traceability'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/audits'
-    | '/builder'
     | '/capa'
-    | '/change-management'
     | '/dashboard'
     | '/documents'
-    | '/emergency'
-    | '/equipment'
     | '/haccp'
-    | '/inventory'
     | '/organization'
     | '/prp'
-    | '/purchasing'
-    | '/traceability'
   id:
     | '__root__'
     | '/'
     | '/audits'
-    | '/builder'
     | '/capa'
-    | '/change-management'
     | '/dashboard'
     | '/documents'
-    | '/emergency'
-    | '/equipment'
     | '/haccp'
-    | '/inventory'
     | '/organization'
     | '/prp'
-    | '/purchasing'
-    | '/traceability'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditsRoute: typeof AuditsRoute
-  BuilderRoute: typeof BuilderRoute
   CapaRoute: typeof CapaRoute
-  ChangeManagementRoute: typeof ChangeManagementRoute
   DashboardRoute: typeof DashboardRoute
   DocumentsRoute: typeof DocumentsRoute
-  EmergencyRoute: typeof EmergencyRoute
-  EquipmentRoute: typeof EquipmentRoute
   HaccpRoute: typeof HaccpRoute
-  InventoryRoute: typeof InventoryRoute
   OrganizationRoute: typeof OrganizationRoute
   PrpRoute: typeof PrpRoute
-  PurchasingRoute: typeof PurchasingRoute
-  TraceabilityRoute: typeof TraceabilityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -241,25 +150,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuditsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/builder': {
-      id: '/builder'
-      path: '/builder'
-      fullPath: '/builder'
-      preLoaderRoute: typeof BuilderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/capa': {
       id: '/capa'
       path: '/capa'
       fullPath: '/capa'
       preLoaderRoute: typeof CapaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/change-management': {
-      id: '/change-management'
-      path: '/change-management'
-      fullPath: '/change-management'
-      preLoaderRoute: typeof ChangeManagementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -276,32 +171,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocumentsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/emergency': {
-      id: '/emergency'
-      path: '/emergency'
-      fullPath: '/emergency'
-      preLoaderRoute: typeof EmergencyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/equipment': {
-      id: '/equipment'
-      path: '/equipment'
-      fullPath: '/equipment'
-      preLoaderRoute: typeof EquipmentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/haccp': {
       id: '/haccp'
       path: '/haccp'
       fullPath: '/haccp'
       preLoaderRoute: typeof HaccpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inventory': {
-      id: '/inventory'
-      path: '/inventory'
-      fullPath: '/inventory'
-      preLoaderRoute: typeof InventoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organization': {
@@ -318,39 +192,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/purchasing': {
-      id: '/purchasing'
-      path: '/purchasing'
-      fullPath: '/purchasing'
-      preLoaderRoute: typeof PurchasingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/traceability': {
-      id: '/traceability'
-      path: '/traceability'
-      fullPath: '/traceability'
-      preLoaderRoute: typeof TraceabilityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditsRoute: AuditsRoute,
-  BuilderRoute: BuilderRoute,
   CapaRoute: CapaRoute,
-  ChangeManagementRoute: ChangeManagementRoute,
   DashboardRoute: DashboardRoute,
   DocumentsRoute: DocumentsRoute,
-  EmergencyRoute: EmergencyRoute,
-  EquipmentRoute: EquipmentRoute,
   HaccpRoute: HaccpRoute,
-  InventoryRoute: InventoryRoute,
   OrganizationRoute: OrganizationRoute,
   PrpRoute: PrpRoute,
-  PurchasingRoute: PurchasingRoute,
-  TraceabilityRoute: TraceabilityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

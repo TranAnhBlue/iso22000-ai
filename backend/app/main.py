@@ -12,18 +12,14 @@ from app.modules import (
     auth,
     organization,
     documents,
-    purchasing,
     haccp,
-    change_management,
-    equipment,
-    inventory,
-    traceability,
     capa,
     audits,
     dashboard,
-    emergency,
-    builder,
 )
+from app.modules.ingestion import ingestion_router, ai_router
+from app.modules.dashboard.alert_router import alerts_router
+from app.modules.dashboard.pilot_router import pilot_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -72,9 +68,20 @@ async def global_exception_handler(request: Request, exc: Exception):
     is_prod = os.getenv("ENVIRONMENT", "production").lower() == "production"
     error_msg = "Đã xảy ra lỗi máy chủ nội bộ. Vui lòng thử lại sau." if is_prod else f"Lỗi máy chủ: {str(exc)}"
 
+    origin = request.headers.get("origin")
+    cors_headers = {}
+    if origin and (origin in allowed_origins_list or "*" in allowed_origins_list):
+        cors_headers["Access-Control-Allow-Origin"] = origin
+        cors_headers["Access-Control-Allow-Credentials"] = "true"
+        cors_headers["Access-Control-Allow-Methods"] = "*"
+        cors_headers["Access-Control-Allow-Headers"] = "*"
+    elif "*" in allowed_origins_list:
+        cors_headers["Access-Control-Allow-Origin"] = "*"
+
     return JSONResponse(
         status_code=500,
         content={"detail": error_msg},
+        headers=cors_headers,
     )
 
 # Router xác thực công khai (login, register, departments)
@@ -87,19 +94,14 @@ default_auth = [Depends(get_current_user)]
 protected_router_specs = (
     (organization.router, "/api/v1", None),
     (documents.router, "/api/v1", None),
-    (purchasing.router, "/api/v1", None),
     (haccp.router, "/api/v1", None),
-    (change_management.router, "/api/v1/change-management", ["Change Management"]),
-    (change_management.router, "/api/v1/changes", ["Change Management Alias"]),
-    (equipment.router, "/api/v1/equipment", ["Equipment & Maintenance"]),
-    (inventory.router, "/api/v1/inventory", ["Warehouse & Inventory FEFO"]),
-    (traceability.router, "/api/v1/traceability", ["Traceability & Mock Recall"]),
     (capa.router, "/api/v1/capa", ["CAPA & Non-Conformance"]),
-    (audits.router, "/api/v1/audits", ["Internal Audit, Training & Health"]),
-    (dashboard.router, "/api/v1/dashboard", ["Executive Dashboard & Management Review"]),
-    (emergency.router, "/api/v1/emergency", ["Emergency Preparedness & Response"]),
-    (builder.router, "/api/v1/builders", ["Dynamic Form & Workflow Builders"]),
-    (builder.router, "/api/v1/builder", ["Dynamic Form & Workflow Builders Alias"]),
+    (audits.router, "/api/v1/audits", ["Internal Audit & Training"]),
+    (dashboard.router, "/api/v1/dashboard", ["Executive Dashboard & Alerts"]),
+    (ingestion_router, "/api/v1", None),
+    (ai_router, "/api/v1", None),
+    (alerts_router, "/api/v1", None),
+    (pilot_router, "/api/v1", None),
 )
 
 for router, prefix, tags in protected_router_specs:

@@ -1,11 +1,131 @@
 import uuid
 from typing import Optional, List
 from datetime import datetime, date
-from sqlalchemy import Integer, String, Text, Boolean, Date, DateTime, ForeignKey
+from sqlalchemy import Integer, String, Text, Boolean, Date, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.core.database import Base
+
+
+class Tenant(Base):
+    """Doanh nghiệp (DN) sử dụng hệ thống — đơn vị cách ly dữ liệu bắt buộc."""
+    __tablename__ = "tenants"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
+    tenant_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    tax_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    iso_scope: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), onupdate=func.now())
+
+
+class Site(Base):
+    """Cơ sở / Nhà máy trực thuộc Doanh nghiệp."""
+    __tablename__ = "sites"
+    __table_args__ = (UniqueConstraint("tenant_id", "site_code", name="uq_sites_tenant_code"),)
+
+    site_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id", ondelete="CASCADE"), index=True, nullable=False)
+    site_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    site_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProductionLine(Base):
+    """Dây chuyền / Khu vực sản xuất thuộc cơ sở."""
+    __tablename__ = "production_lines"
+    __table_args__ = (UniqueConstraint("tenant_id", "line_code", name="uq_lines_tenant_code"),)
+
+    line_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id", ondelete="CASCADE"), index=True, nullable=False)
+    site_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("sites.site_id", ondelete="SET NULL"), nullable=True)
+    line_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    line_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Shift(Base):
+    """Ca làm việc tại cơ sở / DN."""
+    __tablename__ = "shifts"
+    __table_args__ = (UniqueConstraint("tenant_id", "shift_code", name="uq_shifts_tenant_code"),)
+
+    shift_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id", ondelete="CASCADE"), index=True, nullable=False)
+    site_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("sites.site_id", ondelete="SET NULL"), nullable=True)
+    shift_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    shift_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    start_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    end_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Membership(Base):
+    """Tư cách thành viên của người dùng tại một Doanh nghiệp."""
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("user_id", "tenant_id", name="uq_memberships_user_tenant"),)
+
+    membership_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="CASCADE"), index=True, nullable=False)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)  # ACTIVE, PENDING_ASSIGNMENT, SUSPENDED, REVOKED
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    valid_from: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    valid_until: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    roles: Mapped[List["MembershipRole"]] = relationship("MembershipRole", back_populates="membership", cascade="all, delete-orphan")
+    assignments: Mapped[List["Assignment"]] = relationship("Assignment", back_populates="membership", cascade="all, delete-orphan")
+
+
+class MembershipRole(Base):
+    """Vai trò nghiệp vụ được gán cho thành viên trong phạm vi DN."""
+    __tablename__ = "membership_roles"
+    __table_args__ = (UniqueConstraint("membership_id", "role_code", name="uq_membership_role_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    membership_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("memberships.membership_id", ondelete="CASCADE"), index=True, nullable=False)
+    role_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    delegated_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    membership: Mapped["Membership"] = relationship("Membership", back_populates="roles")
+
+
+class Assignment(Base):
+    """Phân công phạm vi cơ sở / dây chuyền / ca làm việc cho thành viên."""
+    __tablename__ = "assignments"
+
+    assignment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    membership_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("memberships.membership_id", ondelete="CASCADE"), index=True, nullable=False)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id", ondelete="CASCADE"), index=True, nullable=False)
+    site_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("sites.site_id", ondelete="SET NULL"), nullable=True)
+    line_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("production_lines.line_id", ondelete="SET NULL"), nullable=True)
+    shift_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("shifts.shift_id", ondelete="SET NULL"), nullable=True)
+    scope_type: Mapped[str] = mapped_column(String(30), default="TENANT", nullable=False)  # TENANT, SITE, LINE, SHIFT
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    membership: Mapped["Membership"] = relationship("Membership", back_populates="assignments")
+
+
+class RolePermission(Base):
+    """Danh mục quyền hành động chuẩn gắn với từng vai trò."""
+    __tablename__ = "role_permissions"
+    __table_args__ = (UniqueConstraint("role_code", "permission_code", name="uq_role_permission_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    role_code: Mapped[str] = mapped_column(String(50), index=True, nullable=False)
+    permission_code: Mapped[str] = mapped_column(String(100), nullable=False)
+    module_code: Mapped[str] = mapped_column(String(30), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 class InterestedParty(Base):
     """
@@ -15,6 +135,7 @@ class InterestedParty(Base):
     __tablename__ = "interested_parties"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     party_name: Mapped[str] = mapped_column(String(255), nullable=False)
     party_type: Mapped[str] = mapped_column(String(50), nullable=False, default="EXTERNAL")
     needs_and_expectations: Mapped[str] = mapped_column(Text, nullable=False)
@@ -38,6 +159,7 @@ class ContextRisk(Base):
     __tablename__ = "context_risks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     issue_category: Mapped[str] = mapped_column(String(50), nullable=False, default="EXTERNAL")
     issue_description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -69,6 +191,7 @@ class CommunicationLog(Base):
     __tablename__ = "communications_log"
 
     comm_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     comm_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     direction: Mapped[str] = mapped_column(String(20), nullable=False, default="EXTERNAL")
     party_type: Mapped[str] = mapped_column(String(30), nullable=False, default="GOVERNMENT")
@@ -92,6 +215,7 @@ class FoodSafetyTeamMember(Base):
     __tablename__ = "food_safety_team_members"
 
     member_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
     member_name: Mapped[str] = mapped_column(String(100), nullable=False)
     role_in_team: Mapped[str] = mapped_column(String(50), nullable=False, default="MEMBER")

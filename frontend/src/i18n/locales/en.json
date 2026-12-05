@@ -1,0 +1,146 @@
+{
+  "lang": {
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "short_vi": "VI",
+    "short_en": "EN",
+    "switch_label": "Switch language"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "add": "Add New",
+    "edit": "Edit",
+    "delete": "Delete",
+    "refresh": "Refresh",
+    "search": "Search...",
+    "close": "Close",
+    "confirm": "Confirm",
+    "loading": "Loading data...",
+    "processing": "Processing...",
+    "logout": "Sign out",
+    "profile": "My Profile",
+    "go_home": "Go home",
+    "try_again": "Try again",
+    "page_not_found": "Page not found",
+    "page_not_found_desc": "The page you are looking for does not exist or has been moved.",
+    "error_title": "This page didn't load",
+    "error_desc": "Something went wrong. You can try refreshing or head back home."
+  },
+  "roles": {
+    "platform_admin": "Platform Admin (Super Admin)",
+    "tenant_admin": "Enterprise Admin (Tenant Admin)",
+    "management": "Executive Management",
+    "qa_lead": "Food Safety Team Leader (QA Lead)",
+    "qc": "QA/QC Inspector",
+    "operator": "Line Operator",
+    "internal_auditor": "Internal Auditor",
+    "trainer": "Training Coordinator",
+    "pending_assignment": "Pending Assignment"
+  },
+  "auth": {
+    "brand_subtitle": "ISO 22000:2018 Food Safety Management System",
+    "badge_iso": "ISO 22000:2018",
+    "badge_haccp": "HACCP Standard",
+    "badge_ai": "Artificial Intelligence",
+    "hero_pill": "DIGITAL FOOD SAFETY & APPLIED AI PLATFORM",
+    "hero_title_1": "Smart",
+    "hero_title_highlight": "Food Safety",
+    "hero_title_2": "Management System (ISO 22000:2018)",
+    "hero_desc": "End-to-end digitization of Food Safety & Quality Management modules. Powered by AI assistance for SOP drafting, HACCP hazard analysis, 5-Why / Ishikawa root-cause analysis, and instant lot traceability.",
+    "card1_title": "Real-Time CCP Monitoring",
+    "card1_desc": "Configure critical limits with instant threshold deviation alerts.",
+    "card2_title": "1-Touch Traceability",
+    "card2_desc": "Connect the full supply chain from Supplier → Production → FEFO Warehouse.",
+    "card3_title": "In-Depth AI Advisor",
+    "card3_desc": "Predict audit readiness and recommend SMART quality objectives.",
+    "stat1_value": "100%",
+    "stat1_label": "ISO 22000 Compliant",
+    "stat2_value": "8",
+    "stat2_label": "Core Modules",
+    "stat3_value": "< 1 Sec",
+    "stat3_label": "Batch Traceability",
+    "stat4_value": "24/7",
+    "stat4_label": "Critical Alerts",
+    "login_title": "Sign in to your account",
+    "register_title": "Create a new account",
+    "login_subtitle": "Enter your credentials to access your assigned workspace.",
+    "register_subtitle": "Fill in your details and department to request account activation.",
+    "tab_login": "Sign In",
+    "tab_register": "Register",
+    "full_name": "Full Name",
+    "full_name_placeholder": "e.g. John Nguyen",
+    "department": "Department",
+    "phone": "Phone Number",
+    "phone_placeholder": "+84 987 654 321",
+    "email": "Email Address",
+    "email_placeholder": "name@company.com",
+    "username": "Username",
+    "username_placeholder": "Enter username (e.g. superadmin, admin_dn1, qalead_dn1)",
+    "password": "Password",
+    "password_placeholder": "Enter password",
+    "submit_loading": "Processing...",
+    "submit_login": "Sign In to System",
+    "submit_register": "Complete Registration",
+    "toast_must_change_pw": "First login with a temporary password. Please change your password in My Profile.",
+    "toast_login_success": "Signed in successfully! Welcome {{name}}",
+    "toast_register_success": "Registration submitted. Please wait for Administrator approval.",
+    "error_default": "An error occurred. Please check your login credentials.",
+    "footer_copyright": "© {{year}} WCERT — Food Safety Management System. All rights reserved.",
+    "footer_version": "Version: v2.4.0 (ISO 22000:2018 Standard)"
+  },
+  "nav": {
+    "dashboard": "Dashboard & Alerts",
+    "organization": "Organization & FS Team",
+    "documents": "Documents & Records",
+    "prp": "PRP / GMP / SSOP",
+    "haccp": "HACCP & CCP Monitoring",
+    "capa": "NC & CAPA",
+    "audits": "Audits & Training"
+  },
+  "shell": {
+    "open_menu": "Open navigation menu",
+    "select_tenant": "Select active enterprise",
+    "platform_admin_scope": "Platform Admin (All Enterprises)",
+    "switch_tenant_error": "Unable to switch enterprise.",
+    "notifications_label": "Alert notifications",
+    "notifications_title": "Notifications & Alerts ({{count}})",
+    "no_alerts": "No active alerts.",
+    "quick_links_title": "Role Quick Links",
+    "role_label": "Role",
+    "dept_label": "Department",
+    "access_denied_title": "You do not have permission to access this module",
+    "access_denied_desc": "Please contact your Enterprise Administrator to request appropriate permissions."
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Executive FSMS Dashboard & Alerts",
+      "description": "Real-time overview of KPIs, ISO 22000:2018 compliance, and CCP/CAPA alerts."
+    },
+    "organization": {
+      "title": "Organization, Context & Food Safety Team",
+      "description": "Manage food safety policy, quality objectives, organizational context (Clause 4), FS Team (Clause 5.3), users & enterprises."
+    },
+    "documents": {
+      "title": "Document & Record Control (Clause 7.5)",
+      "description": "Draft, review, approve, and publish SOPs/forms with full version control."
+    },
+    "prp": {
+      "title": "Prerequisite Programs (PRP / GMP / SSOP)",
+      "description": "Configure and record daily facility, equipment, and personnel hygiene checklists per Clause 8.2."
+    },
+    "haccp": {
+      "title": "HACCP Plan, Hazard Analysis & CCP Monitoring",
+      "description": "Build process flow diagrams, Q1–Q4 hazard analysis, OPRP/CCP plans, and real-time monitoring logs."
+    },
+    "capa": {
+      "title": "Non-Conformities (NC) & Corrective Actions (CAPA)",
+      "description": "Log non-conformities, perform root-cause analysis, execute corrective actions, and verify effectiveness independently."
+    },
+    "audits": {
+      "title": "Internal Audits & Training Management",
+      "description": "Schedule internal audits (Clause 9.2), track audit findings, and manage staff training & competence (Clause 7.2)."
+    }
+  }
+}

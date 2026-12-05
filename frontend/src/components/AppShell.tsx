@@ -13,6 +13,7 @@ import {
 import { ModuleAccessProvider } from "@/lib/rbac";
 import logoImg from "@/assets/logo.png";
 import api from "@/lib/api";
+import { clearApiCache } from "@/lib/apiCache";
 import { warmFSMSCache } from "@/lib/apiCache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { AIChatWidget } from "@/components/AIChatWidget";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useTranslation } from "react-i18next";
 
 interface RoleQuickLink {
   to: string;
@@ -70,334 +73,158 @@ interface RoleQuickLink {
 
 function getRoleQuickLinks(role: string): RoleQuickLink[] {
   const r = (role || "").toLowerCase();
-  // 1. Ban Giám Đốc
-  if (["management", "executive"].includes(r)) {
+  // 1. Ban Giám Đốc / Người ký
+  if (["management"].includes(r)) {
     return [
       {
         to: "/dashboard",
-        label: "Trung tâm điều hành & Xem xét lãnh đạo",
-        sublabel: "Báo cáo KPI & Đánh giá toàn diện FSMS",
+        label: "Trung tâm điều hành & Báo cáo thí điểm",
+        sublabel: "Báo cáo KPI, cảnh báo 3 cấp & trước–sau",
         icon: LayoutDashboard,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
         to: "/documents",
-        label: "Phê duyệt tài liệu & SOPs cấp cao",
-        sublabel: "Sổ tay ATTP, Chính sách chất lượng",
+        label: "Phê duyệt ban hành SOP & Tài liệu",
+        sublabel: "Ký duyệt phiên bản hiệu lực",
         icon: FileText,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
       {
-        to: "/audits",
-        label: "Kế hoạch ĐGNB & Báo cáo kết luận",
-        sublabel: "Giám sát hiệu lực toàn diện hệ thống",
-        icon: GraduationCap,
-        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
-      },
-      {
-        to: "/traceability",
-        label: "Kích hoạt lệnh thu hồi sản phẩm",
-        sublabel: "Quản lý tình huống khẩn cấp & Thu hồi",
-        icon: QrCode,
-        tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
-      },
-    ];
-  }
-  // 2. Quản Trị Hệ Thống
-  if (["admin"].includes(r)) {
-    return [
-      {
-        to: "/organization",
-        label: "Cơ cấu tổ chức & Quản lý người dùng",
-        sublabel: "Phân quyền RBAC, phòng ban & tài khoản",
-        icon: Building2,
-        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
-      },
-      {
-        to: "/builder",
-        label: "Trình thiết kế biểu mẫu & Lưu đồ",
-        sublabel: "Tùy biến Form điện tử & Workflow hệ thống",
-        icon: Layers,
+        to: "/capa",
+        label: "Phê duyệt CAPA & Theo dõi khắc phục",
+        sublabel: "Quyết định hành động khắc phục",
+        icon: AlertTriangle,
         tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
       {
-        to: "/dashboard",
-        label: "Tổng quan dữ liệu & Giám sát hệ thống",
-        sublabel: "Bảng điều hành quản trị tập trung",
-        icon: LayoutDashboard,
-        tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
-      },
-      {
-        to: "/documents",
-        label: "Quản trị danh mục tài liệu & SOPs",
-        sublabel: "Phân cấp & lưu trữ hồ sơ tài liệu",
-        icon: FileText,
-        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
+        to: "/audits",
+        label: "Báo cáo Đánh giá nội bộ & Đào tạo",
+        sublabel: "Giám sát hiệu lực hệ thống",
+        icon: GraduationCap,
+        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
     ];
   }
-  // 3. Ban QLCL & ATTP / Đội Trưởng HACCP
-  if (["qa", "qc", "qa_qc_manager", "iso_manager"].includes(r)) {
+  // 2. Quản trị nền tảng & Quản trị DN
+  if (["platform_admin", "tenant_admin"].includes(r)) {
+    return [
+      {
+        to: "/organization",
+        label: "Quản trị DN, Cơ sở, Dây chuyền & Phân quyền",
+        sublabel: "Thành viên, ca trực và kết nối nguồn",
+        icon: Building2,
+        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
+      },
+    ];
+  }
+  // 3. Trưởng đội ATTP / QA/QC
+  if (["qa_lead", "qc"].includes(r)) {
     return [
       {
         to: "/haccp",
-        label: "Kế hoạch HACCP & Điểm kiểm soát CCP",
-        sublabel: "Phân tích mối nguy & Giám sát tới hạn",
+        label: "Kế hoạch HACCP & Giám sát CCP",
+        sublabel: "Lưu đồ, phân tích mối nguy, xác minh OCR",
         icon: ShieldAlert,
         tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
       },
       {
-        to: "/capa",
-        label: "Xử lý sự cố & Phê duyệt CAPA",
-        sublabel: "Khắc phục & Ngăn ngừa nguyên nhân gốc",
-        icon: AlertTriangle,
-        tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
-      },
-      {
-        to: "/audits",
-        label: "Đánh giá nội bộ & Khóa đào tạo ATTP",
-        sublabel: "Kế hoạch ĐGNB & Năng lực nhân sự",
-        icon: GraduationCap,
-        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-      },
-      {
-        to: "/purchasing",
-        label: "Đánh giá nhà cung cấp ASL & IQC",
-        sublabel: "Kiểm định nguyên vật liệu tiếp nhận",
-        icon: ShoppingCart,
-        tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
-      },
-    ];
-  }
-  // 3.5 Phòng Mua Hàng & Cung Ứng
-  if (["purchasing", "pur"].includes(r)) {
-    return [
-      {
-        to: "/purchasing",
-        label: "Đánh giá nhà cung ứng & ASL",
-        sublabel: "Kiểm soát nhà cung cấp bên ngoài",
-        icon: ShoppingCart,
-        tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
-      },
-      {
-        to: "/inventory",
-        label: "Tra cứu nguyên liệu & Tồn kho FEFO",
-        sublabel: "Theo dõi định mức vật tư và xuất nhập kho",
-        icon: Package,
-        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-      },
-      {
-        to: "/documents",
-        label: "Quy trình mua hàng & Tiêu chuẩn vật tư",
-        sublabel: "Tra cứu SOP tiếp nhận & tiêu chuẩn nguyên liệu",
-        icon: FileText,
-        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
-      },
-      {
-        to: "/capa",
-        label: "Báo cáo sự không phù hợp NC",
-        sublabel: "Phản ánh nguyên vật liệu không đạt chuẩn IQC",
-        icon: AlertTriangle,
-        tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
-      },
-    ];
-  }
-  // 4. Phòng Sản Xuất
-  if (["production"].includes(r)) {
-    return [
-      {
-        to: "/haccp",
-        label: "Ghi nhận đo đạc điểm CCP theo ca",
-        sublabel: "Nhập thông số giám sát nhiệt độ, thời gian",
-        icon: Flame,
-        tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
-      },
-      {
         to: "/prp",
-        label: "Checklist vệ sinh nhà xưởng PRP/GMP",
-        sublabel: "Vệ sinh thiết bị, cá nhân & nhà xưởng",
+        label: "Chương trình tiên quyết PRP/GMP",
+        sublabel: "Lịch kiểm tra & rà soát sai lỗi",
         icon: ClipboardCheck,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
-        to: "/inventory",
-        label: "Quản lý mẻ sản xuất & Biệt trữ",
-        sublabel: "Theo dõi tiến độ sản xuất & khóa lô khi có sự cố",
-        icon: Package,
-        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-      },
-      {
         to: "/capa",
-        label: "Báo cáo sự không phù hợp NC",
-        sublabel: "Khai báo sự cố phát sinh tại dây chuyền",
+        label: "Xử lý NC & Soát xét CAPA",
+        sublabel: "Điều tra nguyên nhân & thẩm tra hiệu lực",
         icon: AlertTriangle,
         tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
-    ];
-  }
-  // 5. Phòng Cơ Điện & Bảo Trì
-  if (["maintenance", "maint"].includes(r)) {
-    return [
       {
-        to: "/equipment",
-        label: "Kiểm tra thiết bị & Kế hoạch bảo trì PM",
-        sublabel: "Lập lịch bảo trì & cảnh báo hiệu chuẩn",
-        icon: Wrench,
-        tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
-      },
-      {
-        to: "/equipment",
-        label: "Nhật ký hiệu chuẩn thiết bị đo",
-        sublabel: "Theo dõi tem kiểm định nhiệt kế, cân",
-        icon: Wrench,
+        to: "/documents",
+        label: "Soạn thảo & Kiểm soát SOP",
+        sublabel: "Phiên bản tài liệu & phân phối",
+        icon: FileText,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-      },
-      {
-        to: "/emergency",
-        label: "Phương án ứng phó sự cố máy móc & PCCC",
-        sublabel: "Quy trình xử lý mất điện, hỏng lạnh",
-        icon: Siren,
-        tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
-      },
-      {
-        to: "/capa",
-        label: "Báo cáo sự không phù hợp NC",
-        sublabel: "Sự cố hỏng hóc thiết bị ảnh hưởng ATTP",
-        icon: AlertTriangle,
-        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
     ];
   }
-  // 6. Bộ phận Kho Vận & Logistics
-  if (["warehouse", "logistics", "wh"].includes(r)) {
+  // 4. Người vận hành
+  if (["operator"].includes(r)) {
     return [
       {
-        to: "/inventory",
-        label: "Quản lý tồn kho theo nguyên tắc FEFO",
-        sublabel: "Kiểm soát hạn sử dụng & xuất trước",
-        icon: Package,
-        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-      },
-      {
-        to: "/inventory",
-        label: "Hồ sơ mẫu lưu đối chứng",
-        sublabel: "Theo dõi tủ mẫu & thời hạn lưu trữ",
-        icon: Package,
-        tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
-      },
-      {
-        to: "/inventory",
-        label: "Kiểm tra phương tiện vận chuyển PTVC",
-        sublabel: "Biểu mẫu kiểm tra thùng xe trước bốc xếp",
-        icon: Truck,
+        to: "/prp",
+        label: "Checklist vệ sinh ca trực (PRP/GMP)",
+        sublabel: "Ghi nhận & chụp ảnh minh chứng (hỗ trợ offline)",
+        icon: ClipboardCheck,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
-        to: "/inventory",
-        label: "Biên bản tiêu hủy thực phẩm không phù hợp",
-        sublabel: "Lập biên bản hội đồng 3 bên",
-        icon: AlertTriangle,
+        to: "/haccp",
+        label: "Nhập số đo CCP & Chụp sổ nhật ký",
+        sublabel: "Ghi số đo theo mẻ, lưu offline khi mất mạng",
+        icon: Flame,
         tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
+      },
+      {
+        to: "/documents",
+        label: "SOP hiệu lực tại công đoạn",
+        sublabel: "Tra cứu hướng dẫn vận hành đã ban hành",
+        icon: FileText,
+        tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
+      },
+      {
+        to: "/capa",
+        label: "Báo sự cố & Ghi hành động được giao",
+        sublabel: "Khai báo NC & nộp minh chứng khắc phục",
+        icon: AlertTriangle,
+        tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
     ];
   }
-  // 7. Phòng Hành Chính - Kế Toán
-  if (["hr_accounting", "admin_acct"].includes(r)) {
+  // 5. Đánh giá viên & Phụ trách đào tạo
+  if (["internal_auditor", "trainer"].includes(r)) {
     return [
       {
         to: "/audits",
-        label: "Hồ sơ đào tạo & Sát hạch ATTP",
-        sublabel: "Chứng chỉ nhân sự & đánh giá năng lực",
+        label: r === "trainer" ? "Quản lý lớp & Đánh giá năng lực" : "Lịch ĐGNB & Ghi phát hiện",
+        sublabel: r === "trainer" ? "Điểm danh, học liệu & kết quả" : "Checklist đánh giá & chuyển NC",
         icon: GraduationCap,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
       {
-        to: "/audits",
-        label: "Khai báo sức khỏe nhân sự đầu ca",
-        sublabel: "Kiểm soát dịch bệnh & đình chỉ ca nhiễm khuẩn",
-        icon: UserCheck,
-        tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
-      },
-      {
-        to: "/organization",
-        label: "Cơ cấu tổ chức & Nhân sự",
-        sublabel: "Sơ đồ phòng ban & danh sách người dùng",
-        icon: Building2,
+        to: "/documents",
+        label: "Tra cứu SOP & Hồ sơ liên quan",
+        sublabel: "Tài liệu hiệu lực trong phạm vi được giao",
+        icon: FileText,
         tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
     ];
   }
-  // 8. Cán Bộ Nhân Viên
-  return [
-    {
-      to: "/documents",
-      label: "Tra cứu tài liệu & SOPs ban hành",
-      sublabel: "Xem chính sách, quy trình áp dụng tại vị trí",
-      icon: FileText,
-      tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
-    },
-    {
-      to: "/capa",
-      label: "Báo cáo sự không phù hợp NC",
-      sublabel: "Đề xuất cải tiến & phản ánh sự cố ATTP",
-      icon: AlertTriangle,
-      tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
-    },
-    {
-      to: "/audits",
-      label: "Khai báo sức khỏe ca làm việc",
-      sublabel: "Khai báo thân nhiệt & tình trạng sức khỏe cá nhân",
-      icon: UserCheck,
-      tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
-    },
-  ];
+  // Chờ phân công
+  return [];
 }
 
 const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, module: "dashboard" as ModuleKey },
+  { to: "/dashboard", label: "Dashboard & Cảnh báo", icon: LayoutDashboard, module: "dashboard" as ModuleKey },
   {
     to: "/organization",
-    label: "Tổ chức & Người dùng",
+    label: "Tổ chức & Đội ATTP",
     icon: Users,
     module: "organization" as ModuleKey,
   },
   { to: "/documents", label: "Tài liệu & Hồ sơ", icon: FileText, module: "documents" as ModuleKey },
+  { to: "/prp", label: "PRP / GMP / SSOP", icon: ClipboardCheck, module: "prp" as ModuleKey },
+  { to: "/haccp", label: "HACCP & Giám sát CCP", icon: ShieldAlert, module: "haccp" as ModuleKey },
+  { to: "/capa", label: "NC & CAPA", icon: AlertTriangle, module: "capa" as ModuleKey },
   {
     to: "/audits",
-    label: "Đánh giá nội bộ & Đào tạo",
+    label: "Đánh giá & Đào tạo",
     icon: GraduationCap,
     module: "audits" as ModuleKey,
   },
-  { to: "/haccp", label: "HACCP & Mối nguy", icon: ShieldAlert, module: "haccp" as ModuleKey },
-  { to: "/prp", label: "PRP / GMP / SSOP", icon: ClipboardCheck, module: "prp" as ModuleKey },
-  { to: "/capa", label: "CAPA & Không phù hợp", icon: AlertTriangle, module: "capa" as ModuleKey },
-  { to: "/equipment", label: "Thiết bị & Bảo trì", icon: Wrench, module: "equipment" as ModuleKey },
-  {
-    to: "/inventory",
-    label: "Kho & Tồn kho FEFO",
-    icon: Package,
-    module: "inventory" as ModuleKey,
-  },
-  {
-    to: "/traceability",
-    label: "Truy xuất 1 Chạm",
-    icon: QrCode,
-    module: "traceability" as ModuleKey,
-  },
-  {
-    to: "/purchasing",
-    label: "Nhà cung cấp & IQC",
-    icon: ShoppingCart,
-    module: "purchasing" as ModuleKey,
-  },
-  { to: "/emergency", label: "Ứng phó khẩn cấp", icon: Siren, module: "emergency" as ModuleKey },
-  {
-    to: "/change-management",
-    label: "Quản lý thay đổi",
-    icon: GitCompare,
-    module: "change_management" as ModuleKey,
-  },
-  { to: "/builder", label: "Biểu mẫu & Lưu đồ", icon: Layers, module: "builder" as ModuleKey },
 ] as const;
 
 interface ExecutiveAlert {
@@ -411,6 +238,7 @@ interface ExecutiveAlert {
 }
 
 export function AppShell({ children, module }: { children: ReactNode; module?: ModuleKey }) {
+  const { t } = useTranslation();
   const [session, setS] = useState<Session | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -489,7 +317,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           api.get<ExecutiveAlert[]>(
             `/dashboard/executive-alerts?role=${encodeURIComponent(session.role)}`,
           ),
-          api.get<string[]>("/dashboard/alerts/read-ids"),
+          api.get<string[]>("/dashboard/alerts/read-ids").catch(() => ({ data: [] as string[] })),
         ]);
 
         const localReadIds = getReadAlertIds();
@@ -704,7 +532,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 }`}
               >
                 <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-slate-600"}`} />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{t(`nav.${item.module}`)}</span>
               </Link>
             );
           })}
@@ -801,7 +629,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{t(`nav.${item.module}`)}</span>
                   </Link>
                 );
               })}
@@ -853,10 +681,67 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
               <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-semibold">
                 <CheckCircle2 className="h-3 w-3" /> ISO 22000:2018
               </span>
+              {session?.memberships && session.memberships.length > 1 ? (
+                <select
+                  aria-label={t("shell.select_tenant")}
+                  value={session.activeTenantId || ""}
+                  onChange={async (e) => {
+                    const nextTenantId = e.target.value;
+                    if (!nextTenantId) return;
+                    try {
+                      const res = await api.post("/auth/active-tenant", { tenant_id: nextTenantId });
+                      const data = res.data;
+                      clearApiCache();
+                      setSession(
+                        {
+                          role: data.role,
+                          roles: data.roles ?? [data.role],
+                          permissions: data.permissions ?? [],
+                          activeTenantId: data.active_tenant_id ?? nextTenantId,
+                          memberships: data.memberships ?? session.memberships,
+                          assignments: data.assignments ?? [],
+                          isPlatformAdmin: !!data.is_platform_admin,
+                          name: data.full_name,
+                          loggedAt: new Date().toISOString(),
+                          userId: data.user_id,
+                          username: data.username,
+                          department: data.department,
+                          phone: data.phone || undefined,
+                          email: data.email || undefined,
+                        },
+                        data.access_token,
+                      );
+                      window.location.reload();
+                    } catch {
+                      toast.error(t("shell.switch_tenant_error"));
+                    }
+                  }}
+                  className="max-w-[220px] truncate rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                >
+                  {session.memberships.map((m) => (
+                    <option key={m.tenant_id} value={m.tenant_id}>
+                      {m.tenant_code} — {m.tenant_name}
+                    </option>
+                  ))}
+                </select>
+              ) : session?.memberships && session.memberships.length === 1 ? (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 truncate max-w-[220px]">
+                  <Building2 className="h-3 w-3 text-emerald-600 shrink-0" />
+                  <span className="truncate">
+                    {session.memberships[0].tenant_code} — {session.memberships[0].tenant_name}
+                  </span>
+                </span>
+              ) : session?.isPlatformAdmin ? (
+                <span className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
+                  <Building2 className="h-3 w-3 shrink-0" />
+                  {t("shell.platform_admin_scope")}
+                </span>
+              ) : null}
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageSwitcher compact />
             {/* NOTIFICATION POPOVER */}
             <Popover open={notifPopoverOpen} onOpenChange={setNotifPopoverOpen}>
               <PopoverTrigger asChild>
@@ -882,7 +767,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                   <div className="flex items-center gap-2">
                     <Bell className="h-4 w-4 text-emerald-600" />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Thông Báo & Cảnh Báo ({alerts.length})
+                      {t("shell.notifications_title", { count: alerts.length })}
                     </span>
                   </div>
                   {unreadCount > 0 && (
@@ -946,7 +831,23 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                                       : "bg-blue-100 text-blue-700"
                                 }`}
                               >
-                                {a.category}
+                                {a.category === "CCP"
+                                  ? "CCP Tới Hạn"
+                                  : a.category === "EQUIPMENT"
+                                    ? "Thiết Bị"
+                                    : a.category === "QUARANTINE"
+                                      ? "Kho Cách Ly"
+                                      : a.category === "CAPA"
+                                        ? "Sự Cố CAPA"
+                                        : a.category === "SUPPLIER"
+                                          ? "Nhà Cung Cấp"
+                                          : a.category === "HEALTH"
+                                            ? "Sức Khỏe Ca"
+                                            : a.category === "DOCUMENT"
+                                              ? "Tài Liệu SOP"
+                                              : a.category === "AUDIT"
+                                                ? "Đánh Giá NB"
+                                                : a.category}
                               </span>
                               <span className="text-[10px] text-slate-400 flex items-center gap-1">
                                 <Clock className="w-2.5 h-2.5" /> {a.timestamp}
@@ -1099,7 +1000,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-bold hover:bg-slate-100 hover:text-slate-900 transition shadow-2xs"
                   >
                     <UserCheck className="w-4 h-4 text-emerald-700" />
-                    Hồ sơ cá nhân
+                    {t("common.profile")}
                   </button>
 
                   <button
@@ -1110,7 +1011,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 hover:text-rose-800 font-bold transition shadow-2xs"
                   >
                     <LogOut className="w-4 h-4 text-rose-700" />
-                    Đăng xuất khỏi hệ thống
+                    {t("common.logout")}
                   </button>
                 </div>
               </PopoverContent>
@@ -1178,10 +1079,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-destructive/10 text-destructive">
                 <Lock className="h-6 w-6" />
               </div>
-              <h2 className="mt-4 text-lg font-semibold">Không có quyền truy cập</h2>
+              <h2 className="mt-4 text-lg font-semibold">{t("shell.access_denied_title")}</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Vai trò <b>{roleLabel(session.role)}</b> không được phép truy cập module này. Vui
-                lòng liên hệ Quản trị hệ thống.
+                {t("shell.access_denied_desc")} ({t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })})
               </p>
             </div>
           ) : (

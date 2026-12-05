@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { CrudTable, Pill, type CrudField } from "@/components/CrudTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ import {
   FileCheck,
   Calendar,
 } from "lucide-react";
-import api from "@/lib/api";
+import api, { extractApiError } from "@/lib/api";
 import { initCached, isCached, setCachedApi } from "@/lib/apiCache";
 import { toast } from "sonner";
 import { DEFAULT_DEPARTMENTS } from "@/lib/departments";
@@ -67,15 +68,14 @@ export const Route = createFileRoute("/organization")({
 });
 
 const STANDARD_ROLES = [
-  "Quản trị hệ thống",
-  "Ban Giám đốc",
-  "Ban QLCL & ATTP",
-  "Phòng Sản xuất",
-  "Phòng Kinh doanh & Kho",
-  "Phòng Thiết bị",
-  "Phòng Hành chính - Kế toán",
-  "Cán bộ nhân viên",
-  "Người dùng chưa phân quyền",
+  "Quản trị nền tảng",
+  "Quản trị doanh nghiệp / IT",
+  "Ban Giám đốc / Người ký",
+  "Trưởng đội ATTP",
+  "Cán bộ QA/QC",
+  "Người vận hành",
+  "Đánh giá viên nội bộ",
+  "Phụ trách đào tạo",
 ];
 
 interface CommunicationLogItem {
@@ -191,16 +191,29 @@ function getContextRiskBadge(score: number) {
 }
 
 function Org() {
-  const { canEdit } = useModuleAccess();
+  const { t } = useTranslation();
+  const { canEdit, isPlatformAdmin } = useModuleAccess();
   const [activeTab, setActiveTab] = useState<
     | "policy_objectives"
     | "users"
     | "depts"
+    | "tenants"
     | "parties"
     | "risks"
     | "communications"
     | "food_safety_team"
   >("policy_objectives");
+  const [tenants, setTenants] = useState<any[]>([]);
+  const [tenantModalOpen, setTenantModalOpen] = useState(false);
+  const [tenantForm, setTenantForm] = useState({
+    tenant_code: "",
+    tenant_name: "",
+    tax_code: "",
+    address: "",
+    iso_scope: "",
+  });
+  const [assignAdminTenant, setAssignAdminTenant] = useState<any | null>(null);
+  const [assignAdminUserId, setAssignAdminUserId] = useState("");
   const [objectives, setObjectives] = useState<QualityObjectiveItem[]>(() =>
     initCached("/dashboard/quality-objectives", []),
   );
@@ -376,6 +389,15 @@ function Org() {
       });
       setFstMembers(normalizedFst);
       setCachedApi("/organization/food-safety-team-normalized", normalizedFst);
+
+      if (isPlatformAdmin) {
+        try {
+          const tenantsRes = await api.get("/organization/tenants");
+          setTenants(tenantsRes.data || []);
+        } catch {
+          setTenants([]);
+        }
+      }
     } catch (err) {
       console.error("Lỗi tải dữ liệu tổ chức:", err);
       toast.error("Không thể tải toàn bộ dữ liệu tổ chức & bối cảnh");
@@ -411,12 +433,49 @@ function Org() {
 
   // Cấu hình Fields cho Người dùng
   const userFields: CrudField[] = [
-    { key: "name", label: "Họ và tên", required: true },
-    { key: "username", label: "Tên đăng nhập", required: true },
+    {
+      key: "name",
+      label: "Họ và tên",
+      required: true,
+      validate: (v) =>
+        String(v || "").trim().length < 2 ? "Họ và tên phải có ít nhất 2 ký tự." : null,
+    },
+    {
+      key: "username",
+      label: "Tên đăng nhập",
+      required: true,
+      validate: (v) =>
+        !/^[a-zA-Z0-9_.-]{3,50}$/.test(String(v || "").trim())
+          ? "3–50 ký tự (chữ, số, dấu chấm, _, -)."
+          : null,
+    },
+    {
+      key: "password",
+      label: "Mật khẩu",
+      type: "password",
+      placeholder: "Để trống để tự sinh",
+      hideInTable: true,
+      hideOnEdit: true,
+      passwordChecklist: true,
+    },
     { key: "dept", label: "Phòng ban", type: "select", options: deptNames },
-    { key: "role", label: "Vai trò (Role)", type: "select", options: STANDARD_ROLES },
-    { key: "email", label: "Email" },
-    { key: "phone", label: "Số điện thoại" },
+    { key: "role", label: "Vai trò", type: "select", options: STANDARD_ROLES },
+    {
+      key: "email",
+      label: "Email",
+      validate: (v) => {
+        const s = String(v || "").trim();
+        return s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? "Email không đúng định dạng." : null;
+      },
+    },
+    {
+      key: "phone",
+      label: "Số điện thoại",
+      validate: (v) => {
+        const s = String(v || "").trim();
+        return s && !/^[0-9+\-\s]{8,20}$/.test(s) ? "Số điện thoại gồm 8–20 ký tự số." : null;
+      },
+    },
     {
       key: "status",
       label: "Trạng thái",
@@ -450,7 +509,7 @@ function Org() {
       toast.success("Đã thêm phòng ban mới");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi tạo phòng ban");
+      toast.error(extractApiError(err, "Lỗi khi tạo phòng ban"));
     }
   };
 
@@ -460,7 +519,7 @@ function Org() {
       toast.success("Đã cập nhật thông tin phòng ban");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi cập nhật");
+      toast.error(extractApiError(err, "Lỗi khi cập nhật"));
     }
   };
 
@@ -470,21 +529,62 @@ function Org() {
       toast.success("Đã xoá phòng ban");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xoá");
+      toast.error(extractApiError(err, "Lỗi khi xoá"));
     }
   };
 
   // Handlers Người dùng
   const handleCreateUser = async (row: Record<string, any>) => {
+    const cleanName = String(row.name || "").trim();
+    const cleanUsername = String(row.username || "").trim();
+    const cleanEmail = String(row.email || "").trim();
+    const cleanPhone = String(row.phone || "").trim();
+    const cleanPassword = String(row.password || "").trim();
+
+    if (cleanName.length < 2) {
+      toast.error("Họ và tên phải có ít nhất 2 ký tự.");
+      return;
+    }
+    if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(cleanUsername)) {
+      toast.error("Tên đăng nhập 3–50 ký tự, chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang.");
+      return;
+    }
+    if (cleanEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
+      toast.error("Địa chỉ email không hợp lệ.");
+      return;
+    }
+    if (cleanPhone && !/^[0-9+\-\s]{8,20}$/.test(cleanPhone)) {
+      toast.error("Số điện thoại không hợp lệ (8–20 ký tự số).");
+      return;
+    }
+    if (cleanPassword && cleanPassword.length < 10) {
+      toast.error("Mật khẩu khởi tạo phải tối thiểu 10 ký tự (hoặc để trống để hệ thống tự sinh mật khẩu tạm).");
+      return;
+    }
+
     try {
-      await api.post("/organization/users", {
+      const res = await api.post("/organization/users", {
         ...row,
-        role_code: row.role,
+        name: cleanName,
+        username: cleanUsername,
+        password: cleanPassword || undefined,
+        email: cleanEmail || undefined,
+        phone: cleanPhone || undefined,
+        dept: row.dept || "Chưa phân bổ",
+        role_code: row.role_code || row.role || "operator",
       });
-      toast.success("Đã tạo tài khoản người dùng");
+      const created = res.data;
+      if (created?.temporary_password) {
+        toast.success(
+          `Đã tạo tài khoản ${created.username}. Mật khẩu tạm lần đầu: ${created.temporary_password}`,
+          { duration: 15000 },
+        );
+      } else {
+        toast.success("Đã tạo tài khoản người dùng thành công.");
+      }
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi tạo tài khoản");
+      toast.error(extractApiError(err, "Lỗi tạo tài khoản"));
     }
   };
 
@@ -492,12 +592,12 @@ function Org() {
     try {
       await api.put(`/organization/users/${id}`, {
         ...patch,
-        role_code: patch.role,
+        role_code: patch.role_code || patch.role,
       });
       toast.success("Đã cập nhật người dùng");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi cập nhật");
+      toast.error(extractApiError(err, "Lỗi cập nhật"));
     }
   };
 
@@ -507,7 +607,7 @@ function Org() {
       toast.success("Đã xoá tài khoản");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xoá tài khoản");
+      toast.error(extractApiError(err, "Lỗi khi xoá tài khoản"));
     }
   };
 
@@ -555,7 +655,7 @@ function Org() {
       setPartyModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu bên quan tâm");
+      toast.error(extractApiError(err, "Lỗi khi lưu bên quan tâm"));
     }
   };
 
@@ -566,7 +666,7 @@ function Org() {
       toast.success("Đã xóa bên quan tâm");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xóa");
+      toast.error(extractApiError(err, "Không thể xóa"));
     }
   };
 
@@ -640,7 +740,7 @@ function Org() {
       setRiskModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu rủi ro bối cảnh");
+      toast.error(extractApiError(err, "Lỗi khi lưu rủi ro bối cảnh"));
     }
   };
 
@@ -651,7 +751,7 @@ function Org() {
       toast.success("Đã xóa rủi ro bối cảnh");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xóa");
+      toast.error(extractApiError(err, "Không thể xóa"));
     }
   };
 
@@ -722,7 +822,7 @@ function Org() {
       setCommModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu thông tin trao đổi");
+      toast.error(extractApiError(err, "Lỗi khi lưu thông tin trao đổi"));
     }
   };
 
@@ -733,7 +833,7 @@ function Org() {
       toast.success("Đã xóa nhật ký trao đổi thông tin");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xóa");
+      toast.error(extractApiError(err, "Không thể xóa"));
     }
   };
 
@@ -815,7 +915,7 @@ function Org() {
       setFstModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu thành viên Đội ATTP");
+      toast.error(extractApiError(err, "Lỗi khi lưu thành viên Đội ATTP"));
     }
   };
 
@@ -826,7 +926,7 @@ function Org() {
       toast.success("Đã xóa thành viên Đội ATTP");
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xóa");
+      toast.error(extractApiError(err, "Không thể xóa"));
     }
   };
 
@@ -1324,8 +1424,8 @@ function Org() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Bối cảnh, Tổ chức & Trao đổi thông tin"
-        description="Quản lý bối cảnh tổ chức, Đội ATTP, các bên quan tâm, rủi ro FSMS và sổ nhật ký trao đổi thông tin ATTP."
+        title={t("pages.organization.title")}
+        description={t("pages.organization.description")}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -1342,7 +1442,7 @@ function Org() {
               size="sm"
               onClick={fetchData}
               disabled={loading}
-              className="gap-2 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+              className="gap-2 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <RefreshCw
                 className={`h-4 w-4 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
@@ -1354,7 +1454,7 @@ function Org() {
                 variant="outline"
                 size="sm"
                 onClick={handlePrintPolicy}
-                className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
               >
                 <FileDown className="h-4 w-4" /> Xuất PDF (01-CS & BM03)
               </Button>
@@ -1365,7 +1465,7 @@ function Org() {
                   variant="outline"
                   size="sm"
                   onClick={handlePrintFSTDecision}
-                  className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                  className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
                   <FileDown className="h-4 w-4" /> Xuất PDF Đội ATTP (BM-FST-01)
                 </Button>
@@ -1386,7 +1486,7 @@ function Org() {
                   variant="outline"
                   size="sm"
                   onClick={handlePrintCommunications}
-                  className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                  className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
                   <FileDown className="h-4 w-4" /> Xuất PDF Nhật ký (BM-COMM-01)
                 </Button>
@@ -1407,7 +1507,7 @@ function Org() {
                   variant="outline"
                   size="sm"
                   onClick={handlePrintParties}
-                  className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                  className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
                   <FileDown className="h-4 w-4" /> Xuất PDF Phụ lục 1 (BM-01)
                 </Button>
@@ -1428,7 +1528,7 @@ function Org() {
                   variant="outline"
                   size="sm"
                   onClick={handlePrintRisks}
-                  className="gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                  className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
                   <FileDown className="h-4 w-4" /> Xuất PDF Ma trận rủi ro (BM-02)
                 </Button>
@@ -1554,6 +1654,24 @@ function Org() {
               Phân quyền & Sơ đồ
             </span>
           </button>
+
+          {isPlatformAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("tenants")}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
+                activeTab === "tenants"
+                  ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
+              }`}
+            >
+              <Building2 className="h-4 w-4 text-amber-600 shrink-0" />
+              <span>Doanh Nghiệp</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono font-medium">
+                Admin Tổng
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Sub-tabs điều hướng chi tiết khi chọn nhóm */}
@@ -2020,6 +2138,262 @@ function Org() {
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB TENANTS (CHỈ ADMIN TỔNG) */}
+      {activeTab === "tenants" && isPlatformAdmin && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-amber-600" />
+                Quản lý Doanh Nghiệp (Tenant) — Admin Tổng
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tạo doanh nghiệp mới, khóa/mở khóa và bổ nhiệm Admin Doanh Nghiệp (tenant_admin).
+              </p>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => setTenantModalOpen(true)}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              Tạo doanh nghiệp mới
+            </Button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 text-left">Mã DN</th>
+                  <th className="px-4 py-3 text-left">Tên doanh nghiệp</th>
+                  <th className="px-4 py-3 text-left">Mã số thuế</th>
+                  <th className="px-4 py-3 text-left">Phạm vi ISO 22000</th>
+                  <th className="px-4 py-3 text-left">Trạng thái</th>
+                  <th className="px-4 py-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {tenants.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                      Chưa có doanh nghiệp nào.
+                    </td>
+                  </tr>
+                ) : (
+                  tenants.map((t) => (
+                    <tr key={t.tenant_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        {t.tenant_code}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
+                        <div>{t.tenant_name}</div>
+                        {t.address && <div className="text-xs text-slate-500">{t.address}</div>}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        {t.tax_code || "—"}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                        {t.iso_scope || "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Pill
+                          value={t.status === "ACTIVE" ? "Hoạt động" : "Đã khóa"}
+                          tone={
+                            t.status === "ACTIVE"
+                              ? "bg-emerald-500/10 text-emerald-700"
+                              : "bg-rose-500/10 text-rose-700"
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setAssignAdminTenant(t);
+                            setAssignAdminUserId("");
+                          }}
+                        >
+                          <Shield className="h-3.5 w-3.5 mr-1" />
+                          Gán Admin DN
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            const nextStatus = t.status === "ACTIVE" ? "LOCKED" : "ACTIVE";
+                            try {
+                              await api.patch(`/organization/tenants/${t.tenant_id}`, {
+                                status: nextStatus,
+                              });
+                              toast.success(
+                                nextStatus === "LOCKED"
+                                  ? `Đã khóa ${t.tenant_code}`
+                                  : `Đã mở khóa ${t.tenant_code}`,
+                              );
+                              fetchData();
+                            } catch (err: any) {
+                              toast.error(extractApiError(err, "Không thể cập nhật trạng thái"));
+                            }
+                          }}
+                        >
+                          {t.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {tenantModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-base">Tạo Doanh Nghiệp Mới</h4>
+                  <button onClick={() => setTenantModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Mã doanh nghiệp *</label>
+                    <Input
+                      placeholder="VD: DN-AG-03"
+                      value={tenantForm.tenant_code}
+                      onChange={(e) => setTenantForm({ ...tenantForm, tenant_code: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Tên doanh nghiệp *</label>
+                    <Input
+                      placeholder="VD: Công ty TNHH Thủy sản An Giang"
+                      value={tenantForm.tenant_name}
+                      onChange={(e) => setTenantForm({ ...tenantForm, tenant_name: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Mã số thuế</label>
+                    <Input
+                      placeholder="1600xxxxxx"
+                      value={tenantForm.tax_code}
+                      onChange={(e) => setTenantForm({ ...tenantForm, tax_code: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Địa chỉ</label>
+                    <Input
+                      placeholder="Long Xuyên, An Giang"
+                      value={tenantForm.address}
+                      onChange={(e) => setTenantForm({ ...tenantForm, address: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Phạm vi chứng nhận ISO 22000</label>
+                    <Input
+                      placeholder="Chế biến & đóng gói thủy sản đông lạnh"
+                      value={tenantForm.iso_scope}
+                      onChange={(e) => setTenantForm({ ...tenantForm, iso_scope: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setTenantModalOpen(false)}>
+                    Hủy
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={async () => {
+                      if (!tenantForm.tenant_code.trim() || !tenantForm.tenant_name.trim()) {
+                        toast.error("Vui lòng nhập mã và tên doanh nghiệp.");
+                        return;
+                      }
+                      try {
+                        await api.post("/organization/tenants", tenantForm);
+                        toast.success("Đã tạo doanh nghiệp mới");
+                        setTenantModalOpen(false);
+                        setTenantForm({
+                          tenant_code: "",
+                          tenant_name: "",
+                          tax_code: "",
+                          address: "",
+                          iso_scope: "",
+                        });
+                        fetchData();
+                      } catch (err: any) {
+                        toast.error(extractApiError(err, "Không thể tạo doanh nghiệp"));
+                      }
+                    }}
+                  >
+                    Tạo doanh nghiệp
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {assignAdminTenant && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-base">
+                    Gán Admin DN cho {assignAdminTenant.tenant_code}
+                  </h4>
+                  <button onClick={() => setAssignAdminTenant(null)} className="text-slate-400 hover:text-slate-600">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <label className="block text-xs font-medium">Chọn tài khoản người dùng</label>
+                  <select
+                    className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                    value={assignAdminUserId}
+                    onChange={(e) => setAssignAdminUserId(e.target.value)}
+                  >
+                    <option value="">-- Chọn người dùng --</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.username} ({u.full_name || u.email || u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setAssignAdminTenant(null)}>
+                    Hủy
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={async () => {
+                      if (!assignAdminUserId) {
+                        toast.error("Vui lòng chọn người dùng.");
+                        return;
+                      }
+                      try {
+                        await api.post(`/organization/tenants/${assignAdminTenant.tenant_id}/admin`, {
+                          user_id: assignAdminUserId,
+                        });
+                        toast.success(`Đã gán Admin DN cho ${assignAdminTenant.tenant_code}`);
+                        setAssignAdminTenant(null);
+                        fetchData();
+                      } catch (err: any) {
+                        toast.error(extractApiError(err, "Không thể gán Admin doanh nghiệp"));
+                      }
+                    }}
+                  >
+                    Xác nhận gán
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

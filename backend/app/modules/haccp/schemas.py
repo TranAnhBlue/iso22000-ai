@@ -165,6 +165,8 @@ class CCPMonitoringLogBase(BaseModel):
     test_time: Optional[datetime] = None
     measured_value: float = Field(..., description="Giá trị đo thực tế (ví dụ: 78.4, 1.4, -21.0)")
     unit: str = Field(default="°C", max_length=20)
+    hazard_group: str = Field(default="PHYSICAL", description="Nhóm thông số mối nguy: PHYSICAL (Vật lý), CHEMICAL (Hóa học), BIOLOGICAL (Vi sinh)")
+    parameter_name: Optional[str] = Field(default=None, description="Tên chỉ tiêu kỹ thuật đo đạc (ví dụ: Nhiệt độ cấp đông tâm, Nồng độ Chlorine tự do, Tổng vi khuẩn hiếu khí TPC)")
     measured_details: Optional[Dict[str, Any]] = None
     is_critical_limit_exceeded: bool = Field(default=False)
     status: str = Field(default="NORMAL", description="NORMAL, WARNING, CRITICAL")
@@ -175,11 +177,22 @@ class CCPMonitoringLogBase(BaseModel):
 class CCPMonitoringLogCreate(CCPMonitoringLogBase):
     checked_by: Optional[UUID] = None
     verified_by: Optional[UUID] = None
+    source: str = Field(default="MANUAL", description="MANUAL, OCR, API, OFFLINE")
+    limit_version: Optional[int] = None
+    schedule_occurrence_id: Optional[UUID] = None
+    material_source: Optional[str] = None
+    material_lot_code: Optional[str] = None
+    device_code: Optional[str] = None
+    evidence_urls: Optional[List[str]] = None
+    idempotency_key: Optional[str] = None
+    dataset_tag: str = Field(default="PRODUCTION", description="PRODUCTION | SIMULATION")
 
 class CCPMonitoringLogUpdate(BaseModel):
     batch_number: Optional[str] = None
     measured_value: Optional[float] = None
     unit: Optional[str] = None
+    hazard_group: Optional[str] = None
+    parameter_name: Optional[str] = None
     measured_details: Optional[Dict[str, Any]] = None
     is_critical_limit_exceeded: Optional[bool] = None
     status: Optional[str] = None
@@ -194,6 +207,11 @@ class CCPMonitoringLogResponse(CCPMonitoringLogBase):
     critical_limit_text: Optional[str] = None
     inspector_name: Optional[str] = None
     verifier_name: Optional[str] = None
+    limit_version: int = 1
+    source: str = "MANUAL"
+    received_at: Optional[datetime] = None
+    event_ids: List[UUID] = Field(default_factory=list)
+    nc_id: Optional[UUID] = None
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -245,6 +263,11 @@ class PRPChecklistLogBase(BaseModel):
 
 class PRPChecklistLogCreate(PRPChecklistLogBase):
     checked_by: Optional[UUID] = None
+    template_version: str = Field(default="1.0")
+    source: str = Field(default="MANUAL")
+    evidence_urls: Optional[List[str]] = None
+    exempt_reason: Optional[str] = None
+    idempotency_key: Optional[str] = None
 
 class PRPChecklistLogUpdate(BaseModel):
     shift_name: Optional[str] = None
@@ -369,6 +392,32 @@ class SyncFlowStepsRequest(BaseModel):
     steps: List[SyncFlowStepItem]
 
     model_config = ConfigDict(extra="ignore")
+
+
+class FlowchartNode(BaseModel):
+    id: str
+    label: str
+    type: str = "process"
+    position: Optional[Dict[str, float]] = None
+    is_ccp_or_oprp: bool = False
+    model_config = ConfigDict(extra="allow")
+
+
+class FlowchartEdge(BaseModel):
+    id: str
+    source: str
+    target: str
+    label: Optional[str] = None
+    model_config = ConfigDict(extra="allow")
+
+
+def validate_flowchart_structure(nodes: List[FlowchartNode], edges: List[FlowchartEdge]) -> None:
+    if not nodes:
+        raise ValueError("Lưu đồ công đoạn phải có ít nhất 1 bước.")
+    node_ids = {n.id for n in nodes}
+    for e in edges:
+        if e.source not in node_ids or e.target not in node_ids:
+            raise ValueError(f"Liên kết {e.id} trỏ tới công đoạn không tồn tại.")
 
 
 class SaveWorkflowAndStepsRequest(BaseModel):

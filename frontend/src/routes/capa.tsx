@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,7 +36,8 @@ import api from "@/lib/api";
 import { initCached, isCached } from "@/lib/apiCache";
 import { normalizeWorkflowForSave, workflowErrorMessage } from "@/lib/workflow";
 import { toast } from "sonner";
-import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder/WorkflowBuilder";
+// WorkflowBuilder removed per An Giang 8-module scope; CAPA uses native state transitions.
+type WorkflowTemplateData = any;
 import { useOrgData } from "@/lib/departments";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
@@ -159,6 +161,7 @@ interface CAPAStats {
 
 // ==================== MAIN COMPONENT ====================
 function CAPAManagementPage() {
+  const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
   const [activeTab, setActiveTab] = useState<"ncs" | "capas" | "ai_studio" | "verification">("ncs");
   const [stats, setStats] = useState<CAPAStats>(() =>
@@ -413,80 +416,15 @@ function CAPAManagementPage() {
 
   // Open Workflow Studio
   const handleOpenWorkflow = async () => {
-    try {
-      const res = await api.get("/builders/workflows");
-      const found = res.data.find((w: any) => w.code === "WF-CAPA-5STEPS" || w.module === "CAPA");
-      if (found) {
-        setWorkflowTemplate(found);
-      } else {
-        setWorkflowTemplate({
-          module: "CAPA",
-          code: "WF-CAPA-5STEPS",
-          title: "Quy Trình Xử Lý Sự Không Phù Hợp & Khắc Phục CAPA",
-          description:
-            "Chu trình 5 bước xử lý triệt để sự không phù hợp: Nhận diện & Báo cáo -> Cách ly sản phẩm -> Phân tích 5-Why -> Triển khai khắc phục -> Thẩm tra hiệu lực.",
-          version: "1.0",
-          nodes: [
-            {
-              id: "c_1",
-              type: "process",
-              label: "1. Nhận diện & Lập Báo cáo NC",
-              role: "Người phát hiện / QC",
-              description: "Ghi nhận sự cố phát sinh tại hiện trường sản xuất hoặc kho.",
-              is_ccp: false,
-              step_number: 1,
-            },
-            {
-              id: "c_2",
-              type: "approval",
-              label: "2. Cô lập Lô hàng & Khắc phục tức thì",
-              role: "Trưởng ca & Đội trưởng ATTP",
-              description: "Dán nhãn biệt trữ cách ly lô hàng nghi ngờ, ngăn ngừa xuất xưởng.",
-              is_ccp: false,
-              step_number: 2,
-            },
-            {
-              id: "c_3",
-              type: "process",
-              label: "3. Phân tích Nguyên nhân Gốc rễ (5-Why)",
-              role: "Tổ Công tác Điều tra CAPA",
-              description:
-                "Họp tìm nguyên nhân cốt lõi (Con người, Thiết bị, Phương pháp, Môi trường).",
-              is_ccp: false,
-              step_number: 3,
-            },
-            {
-              id: "c_4",
-              type: "process",
-              label: "4. Lập & Triển khai Biện pháp Khắc phục",
-              role: "Bộ phận liên quan",
-              description: "Thực hiện hành động sửa chữa và phòng ngừa tái diễn.",
-              is_ccp: false,
-              step_number: 4,
-            },
-            {
-              id: "c_5",
-              type: "approval",
-              label: "5. Thẩm tra Hiệu lực & Đóng phiếu CAPA",
-              role: "Ban QLCL & ATTP (QA Lead)",
-              description: "Đánh giá hiệu lực theo kỳ hạn, xác nhận lỗi không tái diễn và đóng NC.",
-              is_ccp: false,
-              step_number: 5,
-            },
-          ],
-          edges: [
-            { id: "ec1_2", source: "c_1", target: "c_2", label: "Báo cáo NC" },
-            { id: "ec2_3", source: "c_2", target: "c_3", label: "Đã cô lập" },
-            { id: "ec3_4", source: "c_3", target: "c_4", label: "Xác định Root Cause" },
-            { id: "ec4_5", source: "c_4", target: "c_5", label: "Hoàn tất khắc phục" },
-          ],
-          status: "ACTIVE",
-        });
-      }
-      setShowWorkflowModal(true);
-    } catch (err) {
-      toast.error("Không thể tải lưu đồ quy trình CAPA");
-    }
+    setWorkflowTemplate({
+      module: "CAPA",
+      code: "WF-CAPA-5STEPS",
+      title: "Quy Trình Xử Lý Sự Không Phù Hợp & Khắc Phục CAPA",
+      description:
+        "Chu trình chuẩn ISO 22000: Tiếp nhận NC -> Hành động tức thời -> Điều tra & Soát xét QA -> Phê duyệt Lãnh đạo -> Thẩm tra độc lập & Đóng/Mở lại.",
+      version: "1.0",
+    });
+    setShowWorkflowModal(true);
   };
 
   // Run AI Analysis
@@ -812,15 +750,14 @@ function CAPAManagementPage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Sự Không Phù Hợp & Khắc Phục (CAPA)
+              {t("pages.capa.title")}
             </h1>
             <span className="px-3 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full">
               ISO 22000:2018
             </span>
           </div>
           <p className="text-slate-600 text-sm mt-1.5 font-normal">
-            Ghi nhận NC hiện trường, cô lập tức thì, truy vết nguyên nhân gốc rễ 5-Why/Fishbone và
-            thẩm tra hiệu lực theo kỳ hạn đã được phê duyệt.
+            {t("pages.capa.description")}
           </p>
         </div>
 
@@ -1403,7 +1340,7 @@ function CAPAManagementPage() {
                               setEvidenceCAPA(c);
                               setEvidenceText((c.evidence_urls || []).join("\n"));
                             }}
-                            className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 font-semibold transition-all duration-150"
+                            className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-semibold transition-all duration-150"
                           >
                             Bằng chứng
                           </Button>
@@ -1423,9 +1360,9 @@ function CAPAManagementPage() {
                           setPrintingCAPA(c);
                           setShowPrintModal(true);
                         }}
-                        className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+                        className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                       >
-                        <FileDown className="h-3.5 w-3.5 text-slate-500 group-hover:text-white transition-colors" />
+                        <FileDown className="h-3.5 w-3.5 text-slate-500 group-hover:text-slate-900 transition-colors" />
                         <span>Xuất PDF BM-CAPA-01</span>
                       </Button>
 
@@ -1437,7 +1374,7 @@ function CAPAManagementPage() {
                             setEditingCAPA(c);
                             setShowCAPAModal(true);
                           }}
-                          className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 font-medium transition-all duration-150"
+                          className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-medium transition-all duration-150"
                         >
                           Sửa
                         </Button>
@@ -2717,24 +2654,22 @@ function CAPAManagementPage() {
         </div>
       )}
 
-      {/* ==================== MODAL 5: WORKFLOW BUILDER - CAPA 5 STEPS ==================== */}
+      {/* ==================== MODAL 5: QUY TRÌNH CAPA CHUẨN ==================== */}
       {showWorkflowModal && workflowTemplate && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-            <WorkflowBuilder
-              initialData={workflowTemplate}
-              onSave={async (wf) => {
-                try {
-                  await api.post("/builders/workflows", normalizeWorkflowForSave(wf));
-                  toast.success("Đã lưu lưu đồ quy trình CAPA 5 bước thành công!");
-                  setShowWorkflowModal(false);
-                } catch (err: any) {
-                  const msg = workflowErrorMessage(err);
-                  throw new Error(msg);
-                }
-              }}
-              onCancel={() => setShowWorkflowModal(false)}
-            />
+          <div className="w-full max-w-2xl bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">{workflowTemplate.title}</h3>
+            <p className="text-sm text-slate-600">{workflowTemplate.description}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs font-medium">
+              <div className="rounded-lg border p-3 bg-rose-50">1. Tiếp nhận NC</div>
+              <div className="rounded-lg border p-3 bg-amber-50">2. Điều tra & Soạn CAPA</div>
+              <div className="rounded-lg border p-3 bg-blue-50">3. Soát xét QA</div>
+              <div className="rounded-lg border p-3 bg-purple-50">4. Phê duyệt Lãnh đạo</div>
+              <div className="rounded-lg border p-3 bg-emerald-50">5. Thẩm tra độc lập</div>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setShowWorkflowModal(false)}>Đóng</Button>
+            </div>
           </div>
         </div>
       )}

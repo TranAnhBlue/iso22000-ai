@@ -1,4 +1,12 @@
 from app.modules.organization.models import (
+    Tenant,
+    Site,
+    ProductionLine,
+    Shift,
+    Membership,
+    MembershipRole,
+    Assignment,
+    RolePermission,
     InterestedParty,
     ContextRisk,
     CommunicationLog,
@@ -22,6 +30,14 @@ from app.modules.organization.schemas import (
 from app.modules.organization.router import router
 
 __all__ = [
+    "Tenant",
+    "Site",
+    "ProductionLine",
+    "Shift",
+    "Membership",
+    "MembershipRole",
+    "Assignment",
+    "RolePermission",
     "InterestedParty",
     "ContextRisk",
     "CommunicationLog",

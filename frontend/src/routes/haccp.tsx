@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,6 +58,7 @@ import {
   LayoutGrid,
   Table,
   ClipboardCheck,
+  Database,
 } from "lucide-react";
 import api from "@/lib/api";
 import { initCached, isCached } from "@/lib/apiCache";
@@ -67,12 +69,13 @@ import { LOGO_BASE64 } from "@/assets/logoBase64";
 import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder/WorkflowBuilder";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { FormTemplateData } from "@/components/builder/FormBuilder";
+import type { FormTemplateData } from "@/components/builder/types";
 import { printHtml } from "@/lib/print";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
 import { WorkflowGuideModal } from "@/components/WorkflowGuideModal";
 import { useOrgData } from "@/lib/departments";
+import { enqueueOfflineItem, generateIdempotencyKey } from "@/lib/offlineQueue";
 
 export const Route = createFileRoute("/haccp")({
   head: () => ({
@@ -208,6 +211,8 @@ interface CCPMonitoringLog {
   test_time?: string;
   measured_value: number;
   unit: string;
+  hazard_group?: string; // PHYSICAL, CHEMICAL, BIOLOGICAL
+  parameter_name?: string;
   measured_details?: any;
   is_critical_limit_exceeded: boolean;
   status: string; // NORMAL, WARNING, CRITICAL
@@ -358,6 +363,7 @@ const AI_DEVIATION_PRESETS = [
 
 // ==================== MAIN COMPONENT ====================
 function HACCPModule() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<
     "flowchart" | "ccp_plan" | "hazards" | "logs" | "reviews" | "ipqc" | "ai"
   >("flowchart");
@@ -374,9 +380,7 @@ function HACCPModule() {
   const [ccps, setCcps] = useState<CCPDefinition[]>(() => initCached("/haccp/ccp-definitions", []));
   const [logs, setLogs] = useState<CCPMonitoringLog[]>(() => initCached("/haccp/ccp-logs", []));
   const [reviews, setReviews] = useState<HACCPPlanReview[]>(() => initCached("/haccp/reviews", []));
-  const [changeRequests, setChangeRequests] = useState<any[]>(() =>
-    initCached("/change-management/requests", []),
-  );
+  const [changeRequests, setChangeRequests] = useState<any[]>([]);
   const [metalDetectorLogs, setMetalDetectorLogs] = useState<MetalDetectorLog[]>(() =>
     initCached("/haccp/metal-detector-logs", []),
   );
@@ -483,6 +487,7 @@ function HACCPModule() {
   const [hzClassFilter, setHzClassFilter] = useState("ALL");
   const [logCcpFilter, setLogCcpFilter] = useState("ALL");
   const [logStatusFilter, setLogStatusFilter] = useState("ALL");
+  const [logHazardGroupFilter, setLogHazardGroupFilter] = useState("ALL");
 
   // HACCP Plan Modal
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -563,6 +568,8 @@ function HACCPModule() {
   const [logForm, setLogForm] = useState({
     ccp_id: "",
     batch_number: "LOT-2026-B0" + Math.floor(Math.random() * 8 + 1),
+    hazard_group: "PHYSICAL",
+    parameter_name: "Nhiệt độ cấp đông tâm",
     measured_value: "",
     unit: "°C",
     deviation_action: "",
@@ -627,7 +634,7 @@ function HACCPModule() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [sRes, plRes, stRes, hzRes, ccpRes, lgRes, revRes, crRes, mdRes, ipqcRes] =
+      const [sRes, plRes, stRes, hzRes, ccpRes, lgRes, revRes, mdRes, ipqcRes] =
         await Promise.all([
           api.get("/haccp/stats"),
           api.get("/haccp/plans"),
@@ -636,7 +643,6 @@ function HACCPModule() {
           api.get("/haccp/ccp-definitions"),
           api.get("/haccp/ccp-logs"),
           api.get("/haccp/reviews"),
-          api.get("/change-management/requests"),
           api.get("/haccp/metal-detector-logs"),
           api.get("/haccp/in-process-qc-logs"),
         ]);
@@ -650,7 +656,7 @@ function HACCPModule() {
       setCcps(ccpRes.data);
       setLogs(lgRes.data);
       setReviews(revRes.data);
-      setChangeRequests(crRes.data);
+      setChangeRequests([]);
       setMetalDetectorLogs(mdRes.data);
       setInProcessLogs(ipqcRes.data);
     } catch (err: any) {
@@ -1455,9 +1461,11 @@ function HACCPModule() {
     return logs.filter((l) => {
       const matchCcp = logCcpFilter === "ALL" || l.ccp_id === logCcpFilter;
       const matchStat = logStatusFilter === "ALL" || l.status === logStatusFilter;
-      return matchCcp && matchStat;
+      const hGroup = l.hazard_group || (l.measured_details && l.measured_details.hazard_group) || "PHYSICAL";
+      const matchGroup = logHazardGroupFilter === "ALL" || hGroup === logHazardGroupFilter;
+      return matchCcp && matchStat && matchGroup;
     });
-  }, [logs, logCcpFilter, logStatusFilter]);
+  }, [logs, logCcpFilter, logStatusFilter, logHazardGroupFilter]);
 
   // Filtered Reviews
   const filteredReviews = useMemo(() => {
@@ -2220,16 +2228,35 @@ function HACCPModule() {
     let defaultVal = "78.4";
     if (cl.unit === "mm") defaultVal = "1.4";
     else if (cl.unit === "°C" && (cl.max_val || 0) < 0) defaultVal = "-20.5";
+    else if (cl.unit === "ppm") defaultVal = "75.0";
+    else if (cl.unit === "CFU/g") defaultVal = "2500";
+
+    const isChem = target.name.toLowerCase().includes("clo") || target.name.toLowerCase().includes("hóa") || cl.unit === "ppm";
+    const isBio = target.name.toLowerCase().includes("vi sinh") || target.name.toLowerCase().includes("hấp") || cl.unit === "CFU/g";
+    const hGroup = isChem ? "CHEMICAL" : isBio ? "BIOLOGICAL" : "PHYSICAL";
 
     setLogForm({
       ccp_id: target.ccp_id,
-      batch_number: "LOT-2026-B0" + Math.floor(Math.random() * 8 + 1),
+      batch_number: "LOT-AG-" + (hGroup === "PHYSICAL" ? "PHY" : hGroup === "CHEMICAL" ? "CHM" : "BIO") + "-" + String(Math.floor(Math.random() * 90 + 10)),
+      hazard_group: hGroup,
+      parameter_name: cl.param || (hGroup === "PHYSICAL" ? "Nhiệt độ cấp đông tâm" : hGroup === "CHEMICAL" ? "Nồng độ Chlorine tự do" : "Tổng vi khuẩn hiếu khí TPC"),
       measured_value: defaultVal,
-      unit: cl.unit || "°C",
+      unit: cl.unit || (hGroup === "PHYSICAL" ? "°C" : hGroup === "CHEMICAL" ? "ppm" : "CFU/g"),
       deviation_action: "",
       notes: "Ghi nhận kiểm tra theo ca",
     });
     setShowLogModal(true);
+  };
+
+  const handleSeedScenarios = async () => {
+    try {
+      toast.info("Đang nạp kịch bản chuỗi thời gian giả định An Giang...");
+      const res = await api.post("/haccp/ccp-logs/seed-scenarios");
+      toast.success(res.data?.message || "Đã nạp thành công kịch bản dữ liệu mẫu Vật Lý, Hóa Học, Vi Sinh!");
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "Lỗi khi nạp kịch bản dữ liệu giả định");
+    }
   };
 
   const handleSaveLog = async (e: React.FormEvent) => {
@@ -2243,6 +2270,8 @@ function HACCPModule() {
       const payload = {
         ccp_id: logForm.ccp_id,
         batch_number: logForm.batch_number.trim(),
+        hazard_group: logForm.hazard_group,
+        parameter_name: logForm.parameter_name ? logForm.parameter_name.trim() : null,
         measured_value: parseFloat(logForm.measured_value),
         unit: logForm.unit,
         deviation_action: logForm.deviation_action ? logForm.deviation_action.trim() : null,
@@ -2268,21 +2297,14 @@ function HACCPModule() {
     }
   };
 
-  // Open Dynamic Form Log
+  // Open CCP Monitoring Form (SOP-aligned, no Builder API)
   const handleOpenDynamicFormLog = async () => {
-    try {
-      const res = await api.get("/builders/forms");
-      const found = res.data.find((f: any) => f.code === "FORM-CCP-MONITOR");
-      if (found) {
-        setFormTemplateCCP(found);
-      } else {
-        // Fallback default form
-        setFormTemplateCCP({
-          module: "HACCP",
-          code: "FORM-CCP-MONITOR",
-          title: "Phiếu Giám Sát Điểm Kiểm Soát Tới Hạn CCP (Form Tùy Biến)",
-          version: "1.1",
-          fields: [
+    setFormTemplateCCP({
+      module: "HACCP",
+      code: "FORM-CCP-MONITOR",
+      title: "Phiếu Giám Sát Điểm Kiểm Soát Tới Hạn CCP",
+      version: "1.1",
+      fields: [
             {
               id: "batch",
               name: "batch_number",
@@ -2325,13 +2347,9 @@ function HACCPModule() {
               required: false,
             },
           ],
-          status: "ACTIVE",
-        });
-      }
-      setShowDynamicFormLog(true);
-    } catch (err) {
-      toast.error("Không thể tải biểu mẫu CCP");
-    }
+      status: "ACTIVE",
+    });
+    setShowDynamicFormLog(true);
   };
 
   // ==================== ACTIONS: HAZARDS ====================
@@ -2565,8 +2583,8 @@ function HACCPModule() {
     <div className="space-y-6 pb-12 font-sans">
       {/* Page Header */}
       <PageHeader
-        title="Quản Lý Kế Hoạch HACCP, Mối Nguy & Giám Sát CCP"
-        description="Hệ thống xây dựng Kế hoạch HACCP, lưu đồ công đoạn tuần tự, ma trận phân tích mối nguy Q1-Q4 và giám sát đo đạc thời gian thực."
+        title={t("pages.haccp.title")}
+        description={t("pages.haccp.description")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -2590,7 +2608,7 @@ function HACCPModule() {
                 }
                 setShowPrintPlanModal(true);
               }}
-              className="text-xs border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 font-semibold shadow-sm transition-all duration-150"
+              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" />{" "}
               {selectedPlanId !== "ALL"
@@ -2604,7 +2622,7 @@ function HACCPModule() {
                 setLogFilterPlanId(selectedPlanId !== "ALL" ? selectedPlanId : "ALL");
                 setShowPrintLogModal(true);
               }}
-              className="text-xs border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 font-semibold shadow-sm transition-all duration-150"
+              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> Xuất PDF Nhật Ký Đo Đạc
             </Button>
@@ -2922,18 +2940,18 @@ function HACCPModule() {
                       size="sm"
                       variant="outline"
                       onClick={() => handleOpenEditPlan(currentPlan)}
-                      className="border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+                      className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-slate-500 group-hover:text-white transition-colors" />
+                      <Pencil className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
                       Sửa Hồ Sơ Kế Hoạch
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={handlePrintHaccpPlan}
-                      className="border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+                      className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
-                      <FileDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-white transition-colors" />
+                      <FileDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
                       Xuất PDF Kế Hoạch
                     </Button>
                     <Button
@@ -4141,9 +4159,68 @@ function HACCPModule() {
                 <option value="WARNING">Cảnh báo sát ngưỡng (WARNING)</option>
                 <option value="CRITICAL">Vi phạm giới hạn (CRITICAL)</option>
               </select>
+
+              {/* Bộ lọc nhóm mối nguy Thuyết minh An Giang */}
+              <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setLogHazardGroupFilter("ALL")}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    logHazardGroupFilter === "ALL"
+                      ? "bg-white text-slate-900 shadow-sm font-bold"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Tất cả nhóm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogHazardGroupFilter("PHYSICAL")}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    logHazardGroupFilter === "PHYSICAL"
+                      ? "bg-white text-blue-700 shadow-sm font-bold"
+                      : "text-slate-600 hover:text-blue-700"
+                  }`}
+                >
+                  🔬 Vật Lý
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogHazardGroupFilter("CHEMICAL")}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    logHazardGroupFilter === "CHEMICAL"
+                      ? "bg-white text-amber-700 shadow-sm font-bold"
+                      : "text-slate-600 hover:text-amber-700"
+                  }`}
+                >
+                  🧪 Hóa Học
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogHazardGroupFilter("BIOLOGICAL")}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    logHazardGroupFilter === "BIOLOGICAL"
+                      ? "bg-white text-purple-700 shadow-sm font-bold"
+                      : "text-slate-600 hover:text-purple-700"
+                  }`}
+                >
+                  🧫 Vi Sinh
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleSeedScenarios}
+                className="border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150"
+                title="Nạp chuỗi dữ liệu giả định 3 nhóm chỉ số CCP (Vật lý, Hóa học, Vi sinh) phục vụ chuẩn bị huấn luyện mô hình ML"
+              >
+                <Database className="w-3.5 h-3.5" />
+                Nạp Kịch Bản Giả Định An Giang
+              </Button>
+
               <Button
                 size="sm"
                 variant="outline"
@@ -4181,6 +4258,7 @@ function HACCPModule() {
                   <thead className="bg-slate-50 text-slate-700 uppercase font-bold border-b border-slate-200">
                     <tr>
                       <th className="p-3.5">Mã CCP</th>
+                      <th className="p-3.5">Phân Nhóm & Chỉ Tiêu</th>
                       <th className="p-3.5">Mã Lô Hàng</th>
                       <th className="p-3.5">Thời Gian Đo</th>
                       <th className="p-3.5">Giá Trị Đo Thực Tế</th>
@@ -4196,6 +4274,24 @@ function HACCPModule() {
                         <td className="p-3.5">
                           <span className="font-bold text-rose-700">{l.ccp_code}</span>
                           <div className="text-[11px] text-slate-500">{l.ccp_name}</div>
+                        </td>
+                        <td className="p-3.5">
+                          {l.hazard_group === "CHEMICAL" ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              🧪 HÓA HỌC
+                            </span>
+                          ) : l.hazard_group === "BIOLOGICAL" ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              🧫 VI SINH
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              🔬 VẬT LÝ
+                            </span>
+                          )}
+                          <div className="text-xs font-semibold text-slate-800 mt-1">
+                            {l.parameter_name || "Thông số đo đạc"}
+                          </div>
                         </td>
                         <td className="p-3.5 font-mono font-bold text-slate-900">
                           {l.batch_number}
@@ -6260,7 +6356,7 @@ function HACCPModule() {
                       steps: stepPayload,
                     });
                   } else {
-                    await api.post("/builders/workflows", normalizeWorkflowForSave(wf));
+                    throw new Error("Vui lòng chọn Kế hoạch HACCP trước khi lưu lưu đồ công đoạn.");
                   }
 
                   toast.success("Đã lưu lưu đồ và đồng bộ danh mục công đoạn HACCP thành công!");
@@ -6661,6 +6757,51 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
+                <Label className="text-slate-700 font-bold">Phân Nhóm Mối Nguy (Thuyết minh An Giang) *</Label>
+                <select
+                  value={logForm.hazard_group}
+                  onChange={(e) => {
+                    const group = e.target.value;
+                    let defaultParam = logForm.parameter_name;
+                    let defaultUnit = logForm.unit;
+                    if (group === "PHYSICAL") {
+                      defaultParam = "Nhiệt độ cấp đông tâm IQF";
+                      defaultUnit = "°C";
+                    } else if (group === "CHEMICAL") {
+                      defaultParam = "Nồng độ Chlorine tự do khử trùng";
+                      defaultUnit = "ppm";
+                    } else if (group === "BIOLOGICAL") {
+                      defaultParam = "Tổng vi khuẩn hiếu khí (TPC)";
+                      defaultUnit = "CFU/g";
+                    }
+                    setLogForm({
+                      ...logForm,
+                      hazard_group: group,
+                      parameter_name: defaultParam,
+                      unit: defaultUnit,
+                    });
+                  }}
+                  className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-bold"
+                >
+                  <option value="PHYSICAL">🔬 Vật lý (Physical)</option>
+                  <option value="CHEMICAL">🧪 Hóa học (Chemical)</option>
+                  <option value="BIOLOGICAL">🧫 Vi sinh (Biological)</option>
+                </select>
+              </div>
+
+              <div>
+                <Label className="text-slate-700 font-bold">Tên Chỉ Tiêu Đo Lường *</Label>
+                <Input
+                  value={logForm.parameter_name}
+                  onChange={(e) => setLogForm({ ...logForm, parameter_name: e.target.value })}
+                  placeholder="Ví dụ: Nhiệt độ tâm, Chlorine, TPC..."
+                  className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-medium"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
                 <Label className="text-slate-700 font-bold">Giá trị đo thực tế *</Label>
                 <Input
                   type="number"
@@ -6671,11 +6812,12 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Đơn vị</Label>
+                <Label className="text-slate-700 font-semibold">Đơn vị đo</Label>
                 <Input
-                  disabled
                   value={logForm.unit}
-                  className="mt-1 text-xs bg-slate-100 border-slate-300 text-slate-600 font-mono font-bold"
+                  onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
+                  placeholder="°C, ppm, CFU/g..."
+                  className="mt-1 text-xs bg-white border-slate-300 text-slate-800 font-mono font-bold"
                 />
               </div>
             </div>
@@ -6749,16 +6891,7 @@ function HACCPModule() {
               }}
               onSubmit={async (formData) => {
                 try {
-                  // 1. Lưu vào Form Builder Submissions
-                  await api.post("/builders/submissions", {
-                    template_id:
-                      formTemplateCCP.template_id || "00000000-0000-0000-0000-000000000000",
-                    submitted_by_name: "Nguyễn Văn An (Trưởng ca Sản xuất & QC)",
-                    form_data: formData,
-                    status: "COMPLETED",
-                  });
-
-                  // 2. Tự động ghi nhận log vào bảng Giám Sát CCP (ccp_monitoring_logs)
+                  // Ghi nhận nguyên tử 1 request vào bảng Giám Sát CCP (có Idempotency-Key & offline fallback)
                   const targetCcp =
                     ccps.find(
                       (c) =>
@@ -6776,23 +6909,41 @@ function HACCPModule() {
                       formData["is_limit_pass"] !== false &&
                       formData["is_pass"] !== false &&
                       String(formData["is_limit_pass"]).toLowerCase() !== "false";
+                    const idempotencyKey = generateIdempotencyKey();
 
                     const logPayload = {
                       ccp_id: targetCcp.ccp_id,
                       batch_number: String(formData["batch_number"] || "LOT-2026-B01").trim(),
                       measured_value: isNaN(tempVal) ? 85.5 : tempVal,
                       unit: "°C",
+                      source:
+                        typeof navigator !== "undefined" && !navigator.onLine ? "OFFLINE" : "MANUAL",
+                      idempotency_key: idempotencyKey,
                       deviation_action: !isPass
                         ? "Biệt trữ lô hàng, tái gia nhiệt lại hoặc xử lý theo quy trình ứng phó sai lệch CCP"
                         : null,
                       notes: String(
                         formData["notes"] ||
                           formData["qc_signature"] ||
-                          `Ghi nhận qua phiếu kiểm soát CCP động ${formTemplateCCP.code}`,
+                          `Ghi nhận qua phiếu kiểm soát CCP ${formTemplateCCP.code}`,
                       ),
                     };
 
-                    const res = await api.post("/haccp/ccp-logs", logPayload);
+                    if (typeof navigator !== "undefined" && !navigator.onLine) {
+                      enqueueOfflineItem({
+                        endpoint: "/haccp/ccp-logs",
+                        payload: logPayload,
+                        idempotencyKey,
+                        label: `Đo CCP ${targetCcp.ccp_code} - ${logPayload.batch_number}`,
+                      });
+                      toast.info("Đang mất mạng: Đã lưu kết quả đo CCP trên thiết bị để đồng bộ sau.");
+                      setShowDynamicFormLog(false);
+                      return;
+                    }
+
+                    const res = await api.post("/haccp/ccp-logs", logPayload, {
+                      headers: { "Idempotency-Key": idempotencyKey },
+                    });
                     const saved = res.data;
                     if (saved.status === "CRITICAL") {
                       toast.error(

@@ -20,6 +20,7 @@ import {
   Pin,
 } from "lucide-react";
 import logoImg from "@/assets/logo.png";
+import api, { extractApiError } from "@/lib/api";
 import { toast } from "sonner";
 
 interface Msg {
@@ -164,7 +165,7 @@ export function AIChatWidget() {
     });
   };
 
-  const send = (q?: string) => {
+  const send = async (q?: string) => {
     const text = (q ?? input).trim();
     if (!text) return;
 
@@ -179,17 +180,41 @@ export function AIChatWidget() {
     setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const aiResponseText = aiMock(text);
-      const aiMsg: Msg = {
-        id: `ai-${Date.now()}`,
-        role: "ai",
-        text: aiResponseText,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-      setMsgs((m) => [...m, aiMsg]);
+    try {
+      const res = await api.post("/ai/suggestions", {
+        prompt: text,
+        task_type: "SOP_QA",
+      });
+      const data = res.data;
+      let answerText = data?.answer || "Chưa có kết quả từ trợ lý AI.";
+      if (Array.isArray(data?.citations) && data.citations.length > 0) {
+        const refs = data.citations
+          .map((c: any) => `• ${c.doc_code} (v${c.version})`)
+          .join("\n");
+        answerText += `\n\nNguồn tham chiếu:\n${refs}`;
+      }
+      setMsgs((m) => [
+        ...m,
+        {
+          id: `ai-${Date.now()}`,
+          role: "ai",
+          text: answerText,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } catch (err: any) {
+      setMsgs((m) => [
+        ...m,
+        {
+          id: `ai-${Date.now()}`,
+          role: "ai",
+          text: extractApiError(err, "Chưa xử lý được bằng AI. Vui lòng thử lại sau."),
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 700);
+    }
   };
 
   const handleCopy = (id: string, text: string) => {

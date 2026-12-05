@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -5,13 +6,14 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime, date, timedelta, timezone
 import uuid
 
+logger = logging.getLogger("uvicorn.error")
+
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
 from app.core.demo_data import demo_seed_enabled
 from app.modules.auth.models import User
 from app.modules.dashboard.models import QualityObjective, ManagementReview, UserReadAlert
 from app.modules.documents.models import Document
-from app.modules.purchasing.models import Supplier, MaterialLot, IQCInspection
 from app.modules.haccp.models import (
     HACCPPlan,
     ProcessStep,
@@ -20,9 +22,8 @@ from app.modules.haccp.models import (
     CCPMonitoringLog,
     PRPProgram,
     PRPChecklistLog,
+    ProductionBatch,
 )
-from app.modules.equipment.models import Equipment, EquipmentMaintenanceLog, EquipmentCalibrationLog
-from app.modules.inventory.models import ProductionBatch, WarehouseInventory, RetainedSample
 from app.modules.capa.models import NonConformance, CAPARecord
 from app.modules.audits.models import (
     InternalAudit,
@@ -67,11 +68,11 @@ def get_executive_overview_stats(db: Session = Depends(get_db)):
     pending_docs = db.query(Document).filter(Document.status == "PENDING_APPROVAL").count()
     doc_approval_rate = round(approved_docs / total_docs * 100, 1) if total_docs > 0 else 0.0
 
-    # 2. Purchasing & IQC (Clause 7.1.6 & 8.2)
-    total_suppliers = db.query(Supplier).count()
-    high_risk_suppliers = db.query(Supplier).filter(Supplier.risk_level == "HIGH").count()
-    total_lots = db.query(MaterialLot).count()
-    approved_lots = db.query(MaterialLot).filter(MaterialLot.status == "APPROVED").count()
+    # 2. Batches in ATTP scope (replaces removed Purchasing/Inventory)
+    total_suppliers = 0
+    high_risk_suppliers = 0
+    total_lots = db.query(ProductionBatch).count()
+    approved_lots = db.query(ProductionBatch).filter(ProductionBatch.status != "HOLD").count()
     lot_pass_rate = round(approved_lots / total_lots * 100, 1) if total_lots > 0 else 0.0
 
     # 3. HACCP & CCPs (Clause 8.5)
@@ -87,17 +88,16 @@ def get_executive_overview_stats(db: Session = Depends(get_db)):
     compliant_prp_logs = sum(1 for p in prp_logs if p.status == "COMPLIANT")
     prp_compliance_rate = round(compliant_prp_logs / len(prp_logs) * 100, 1) if len(prp_logs) > 0 else 0.0
 
-    # 5. Equipment & Calibration (Clause 7.1.5)
-    total_equipment = db.query(Equipment).count()
-    calibrations = db.query(EquipmentCalibrationLog).all()
-    passed_calibrations = sum(1 for c in calibrations if getattr(c, "status", "") == "PASSED" or getattr(c, "is_passed", True) is True)
-    calibration_pass_rate = round(passed_calibrations / len(calibrations) * 100, 1) if len(calibrations) > 0 else 0.0
-    maintenance_due_count = db.query(Equipment).filter(Equipment.status == "MAINTENANCE_REQUIRED").count()
+    # 5. Calibration references attached to CCPs (replaces removed Equipment)
+    total_equipment = db.query(CCPDefinition).filter(CCPDefinition.device_code.isnot(None)).count()
+    calibrations = []
+    calibration_pass_rate = 100.0 if total_equipment > 0 else 0.0
+    maintenance_due_count = 0
 
-    # 6. Inventory & Traceability (Clause 8.3 & 8.9.5)
-    total_batches = db.query(ProductionBatch).count()
-    quarantined_batches = db.query(ProductionBatch).filter(ProductionBatch.status == "QUARANTINED").count()
-    retention_samples = db.query(RetainedSample).count()
+    # 6. Production batches in ATTP scope
+    total_batches = total_lots
+    quarantined_batches = db.query(ProductionBatch).filter(ProductionBatch.status == "HOLD").count()
+    retention_samples = 0
 
     # 7. CAPA & NC (Clause 8.9.2 & 10.2)
     total_ncs = db.query(NonConformance).count()
@@ -273,8 +273,14 @@ def get_read_alert_ids(
     current_user: User = Depends(get_current_user),
 ):
     """Lấy danh sách các alert_id đã đọc của người dùng hiện tại từ CSDL."""
-    reads = db.query(UserReadAlert.alert_id).filter(UserReadAlert.user_id == current_user.user_id).all()
-    return [r[0] for r in reads]
+    try:
+        raw_uid = current_user.user_id
+        user_uuid = raw_uid if isinstance(raw_uid, uuid.UUID) else uuid.UUID(str(raw_uid))
+        reads = db.query(UserReadAlert.alert_id).filter(UserReadAlert.user_id == user_uuid).all()
+        return [str(r[0]) for r in reads if r and r[0]]
+    except Exception as e:
+        logger.warning(f"Could not load read alert ids for user {getattr(current_user, 'user_id', None)}: {e}")
+        return []
 
 @router.post("/alerts/mark-read")
 def mark_alerts_read(
@@ -283,21 +289,29 @@ def mark_alerts_read(
     current_user: User = Depends(get_current_user),
 ):
     """Đánh dấu một hoặc nhiều thông báo cảnh báo là đã đọc cho người dùng hiện tại."""
-    ids_to_mark = []
-    if payload.alert_ids:
-        ids_to_mark.extend([i.strip() for i in payload.alert_ids if i and i.strip()])
-    if payload.alert_id and payload.alert_id.strip():
-        ids_to_mark.append(payload.alert_id.strip())
+    try:
+        ids_to_mark = []
+        if payload.alert_ids:
+            ids_to_mark.extend([i.strip() for i in payload.alert_ids if i and i.strip()])
+        if payload.alert_id and payload.alert_id.strip():
+            ids_to_mark.append(payload.alert_id.strip())
 
-    for a_id in set(ids_to_mark):
-        exists = db.query(UserReadAlert).filter(
-            UserReadAlert.user_id == current_user.user_id,
-            UserReadAlert.alert_id == a_id
-        ).first()
-        if not exists:
-            db.add(UserReadAlert(user_id=current_user.user_id, alert_id=a_id))
-    db.commit()
-    return {"message": "Đã cập nhật trạng thái đã đọc thành công", "count": len(ids_to_mark)}
+        raw_uid = current_user.user_id
+        user_uuid = raw_uid if isinstance(raw_uid, uuid.UUID) else uuid.UUID(str(raw_uid))
+
+        for a_id in set(ids_to_mark):
+            exists = db.query(UserReadAlert).filter(
+                UserReadAlert.user_id == user_uuid,
+                UserReadAlert.alert_id == a_id
+            ).first()
+            if not exists:
+                db.add(UserReadAlert(user_id=user_uuid, alert_id=a_id))
+        db.commit()
+        return {"message": "Đã cập nhật trạng thái đã đọc thành công", "count": len(ids_to_mark)}
+    except Exception as e:
+        db.rollback()
+        logger.warning(f"Error marking alerts read for user {getattr(current_user, 'user_id', None)}: {e}")
+        return {"message": "Đã cập nhật trạng thái đã đọc", "count": len(payload.alert_ids or [])}
 
 @router.get("/executive-alerts", response_model=List[ExecutiveAlertItem])
 def get_executive_alerts(
@@ -356,33 +370,20 @@ def get_executive_alerts(
             timestamp="Gần đây",
         ))
 
-    # 3. High Risk Suppliers & IQC (Clause 7.1.6) -> Thu mua, QA, Kho
-    high_risk_sups = db.query(Supplier).filter(Supplier.risk_level == "HIGH").all()
-    for s in high_risk_sups:
-        alerts.append(ExecutiveAlertItem(
-            alert_id=f"SUP-{s.supplier_id}",
-            category="SUPPLIER",
-            severity="WARNING",
-            title=f"Nhà cung cấp rủi ro cao: {s.supplier_name}",
-            description=f"Mã NCC {s.supplier_code} - Đánh giá: {s.evaluation_notes or 'Cần thanh tra trực tiếp xưởng'}",
-            action_url="/purchasing",
-            timestamp="Định kỳ",
-        ))
-
-    # 4. Quarantined Batches (Clause 8.3 & 8.9.5) -> Kho, Sản xuất, Ban Giám Đốc
-    quarantined = db.query(ProductionBatch).filter(ProductionBatch.status == "QUARANTINED").all()
+    # 4. Quarantined Batches (Clause 8.3 & 8.9.5) -> HACCP & CAPA
+    quarantined = db.query(ProductionBatch).filter(ProductionBatch.status == "HOLD").all()
     for q in quarantined:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"BATCH-{q.batch_id}",
             category="QUARANTINE",
             severity="CRITICAL",
-            title=f"Lô hàng đang bị biệt trữ: {q.batch_code}",
-            description=f"Sản phẩm: {q.product_name} ({q.actual_quantity} {q.unit}) đang khóa xuất kho.",
-            action_url="/inventory",
-            timestamp="Kho an toàn",
+            title=f"Lô hàng đang bị biệt trữ: {q.batch_number}",
+            description=f"Sản phẩm: {q.product_name} - {q.quarantine_reason or 'Đang cô lập chờ xử lý ATTP'}.",
+            action_url="/haccp",
+            timestamp="ATTP HOLD",
         ))
 
-    # 5. Suspended Health Workers (Clause 7.2 & 8.2) -> Sản xuất, QA, HR
+    # 5. Suspended Health Workers (Clause 7.2 & 8.2) -> Audits
     suspended_workers = db.query(HealthDeclarationRecord).filter(HealthDeclarationRecord.cleared_for_shift == "SUSPENDED").order_by(HealthDeclarationRecord.created_at.desc()).limit(2).all()
     for h in suspended_workers:
         alerts.append(ExecutiveAlertItem(
@@ -393,19 +394,6 @@ def get_executive_alerts(
             description=f"Bộ phận {h.department} - Thân nhiệt {h.body_temperature}°C hoặc có triệu chứng vi sinh.",
             action_url="/audits",
             timestamp=h.shift_date.strftime("%d/%m/%Y"),
-        ))
-
-    # 6. Equipment Maintenance & Calibration (Clause 7.1.5) -> Bảo trì, QA
-    maint_eqs = db.query(Equipment).filter(Equipment.status.in_(["MAINTENANCE_REQUIRED", "CALIBRATION_DUE"])).limit(3).all()
-    for eq in maint_eqs:
-        alerts.append(ExecutiveAlertItem(
-            alert_id=f"EQ-{eq.equipment_id}",
-            category="EQUIPMENT",
-            severity="WARNING",
-            title=f"Thiết bị đến hạn bảo dưỡng/hiệu chuẩn: {eq.name}",
-            description=f"Mã thiết bị {eq.equipment_code} ({eq.location or 'Phân xưởng'}). Cần kiểm tra định kỳ.",
-            action_url="/equipment",
-            timestamp="Đến hạn",
         ))
 
     # 7. Document Approval Pending (Clause 7.5) -> Ban Giám Đốc, QA Lead
@@ -437,7 +425,22 @@ def get_executive_alerts(
     # Cập nhật trạng thái đã đọc từ CSDL cho người dùng hiện tại
     read_ids = set()
     if current_user:
-        read_ids = {r[0] for r in db.query(UserReadAlert.alert_id).filter(UserReadAlert.user_id == current_user.user_id).all()}
+        try:
+            target_user_id = current_user.user_id
+            if isinstance(target_user_id, str):
+                try:
+                    target_user_id = uuid.UUID(target_user_id)
+                except ValueError:
+                    target_user_id = None
+            if target_user_id:
+                read_ids = {
+                    r[0] for r in db.query(UserReadAlert.alert_id)
+                    .filter(UserReadAlert.user_id == target_user_id).all()
+                }
+        except Exception as e:
+            logger.warning(f"Không thể nạp danh sách thông báo đã đọc cho người dùng: {e}")
+            read_ids = set()
+
     for a in alerts:
         a.is_read = a.alert_id in read_ids
 

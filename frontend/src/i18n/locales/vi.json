@@ -1,0 +1,146 @@
+{
+  "lang": {
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "short_vi": "VI",
+    "short_en": "EN",
+    "switch_label": "Chuyển đổi ngôn ngữ"
+  },
+  "common": {
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "create": "Tạo mới",
+    "add": "Thêm mới",
+    "edit": "Chỉnh sửa",
+    "delete": "Xóa",
+    "refresh": "Làm mới",
+    "search": "Tìm kiếm...",
+    "close": "Đóng",
+    "confirm": "Xác nhận",
+    "loading": "Đang tải dữ liệu...",
+    "processing": "Đang xử lý...",
+    "logout": "Đăng xuất",
+    "profile": "Hồ sơ cá nhân",
+    "go_home": "Về trang chủ",
+    "try_again": "Thử lại",
+    "page_not_found": "Không tìm thấy trang",
+    "page_not_found_desc": "Trang bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển.",
+    "error_title": "Trang không thể tải",
+    "error_desc": "Đã xảy ra sự cố. Bạn có thể thử tải lại hoặc quay về trang chủ."
+  },
+  "roles": {
+    "platform_admin": "Admin Tổng (Nền tảng)",
+    "tenant_admin": "Admin Doanh nghiệp",
+    "management": "Ban Giám đốc",
+    "qa_lead": "Trưởng đội ATTP (QA Lead)",
+    "qc": "Nhân viên QA/QC",
+    "operator": "Công nhân Vận hành",
+    "internal_auditor": "Đánh giá viên Nội bộ",
+    "trainer": "Phụ trách Đào tạo",
+    "pending_assignment": "Chờ phân quyền"
+  },
+  "auth": {
+    "brand_subtitle": "Hệ Thống Quản Trị An Toàn Thực Phẩm ISO 22000:2018",
+    "badge_iso": "ISO 22000:2018",
+    "badge_haccp": "Tiêu Chuẩn HACCP",
+    "badge_ai": "Trí Tuệ Nhân Tạo AI",
+    "hero_pill": "NỀN TẢNG SỐ HÓA ATTP & TRÍ TUỆ NHÂN TẠO CHUYÊN SÂU",
+    "hero_title_1": "Hệ Thống Quản Lý",
+    "hero_title_highlight": "An Toàn Thực Phẩm",
+    "hero_title_2": "Chuẩn ISO 22000:2018",
+    "hero_desc": "Số hóa toàn diện các phân hệ nghiệp vụ Quản lý chất lượng & ATTP. Tích hợp Trợ lý AI soạn thảo quy trình SOP, phân tích mối nguy HACCP, tự động tìm nguyên nhân gốc rễ 5-Why / Ishikawa và truy xuất nguồn gốc tức thì.",
+    "card1_title": "Giám Sát CCP Trực Tiếp",
+    "card1_desc": "Thiết lập giới hạn tới hạn, cảnh báo vượt ngưỡng thời gian thực.",
+    "card2_title": "Truy Xuất 1-Chạm",
+    "card2_desc": "Liên kết chuỗi cung ứng từ Nhà cung cấp → Sản xuất → Kho FEFO.",
+    "card3_title": "Cố Vấn AI Chuyên Sâu",
+    "card3_desc": "Dự báo sẵn sàng đánh giá, gợi ý mục tiêu chất lượng SMART.",
+    "stat1_value": "100%",
+    "stat1_label": "Chuẩn ISO 22000",
+    "stat2_value": "8",
+    "stat2_label": "Phân Hệ Nghiệp Vụ",
+    "stat3_value": "< 1 Giây",
+    "stat3_label": "Truy Xuất Lô Hàng",
+    "stat4_value": "24/7",
+    "stat4_label": "Cảnh Báo Khẩn Cấp",
+    "login_title": "Đăng nhập hệ thống",
+    "register_title": "Đăng ký tài khoản mới",
+    "login_subtitle": "Vui lòng nhập thông tin xác thực để truy cập phân hệ làm việc.",
+    "register_subtitle": "Điền thông tin và chọn phòng ban để yêu cầu kích hoạt quyền.",
+    "tab_login": "Đăng Nhập",
+    "tab_register": "Đăng Ký Mới",
+    "full_name": "Họ và tên",
+    "full_name_placeholder": "Ví dụ: Nguyễn Văn An",
+    "department": "Phòng ban trực thuộc",
+    "phone": "Số điện thoại liên hệ",
+    "phone_placeholder": "0987 654 321",
+    "email": "Địa chỉ Email",
+    "email_placeholder": "ten.nguyen@company.vn",
+    "username": "Tên đăng nhập",
+    "username_placeholder": "Nhập username (ví dụ: superadmin, admin_dn1, qalead_dn1)",
+    "password": "Mật khẩu bảo mật",
+    "password_placeholder": "Nhập mật khẩu",
+    "submit_loading": "Đang xử lý dữ liệu...",
+    "submit_login": "Đăng Nhập Vào Hệ Thống",
+    "submit_register": "Hoàn Tất Đăng Ký Tài Khoản",
+    "toast_must_change_pw": "Đây là lần đăng nhập đầu tiên với mật khẩu tạm. Vui lòng đổi mật khẩu trong phần Hồ sơ cá nhân.",
+    "toast_login_success": "Đăng nhập thành công! Chào mừng {{name}}",
+    "toast_register_success": "Đăng ký thành công. Vui lòng chờ Quản trị viên phê duyệt.",
+    "error_default": "Đã xảy ra lỗi, vui lòng kiểm tra lại thông tin đăng nhập.",
+    "footer_copyright": "© {{year}} WCERT — Food Safety Management System. Bảo lưu mọi quyền.",
+    "footer_version": "Phiên bản: v2.4.0 (ISO 22000:2018 Standard)"
+  },
+  "nav": {
+    "dashboard": "Dashboard & Cảnh báo",
+    "organization": "Tổ chức & Đội ATTP",
+    "documents": "Tài liệu & Hồ sơ",
+    "prp": "PRP / GMP / SSOP",
+    "haccp": "HACCP & Giám sát CCP",
+    "capa": "NC & CAPA",
+    "audits": "Đánh giá & Đào tạo"
+  },
+  "shell": {
+    "open_menu": "Mở menu điều hướng",
+    "select_tenant": "Chọn doanh nghiệp đang làm việc",
+    "platform_admin_scope": "Quản trị Nền tảng (Toàn hệ thống)",
+    "switch_tenant_error": "Không thể chuyển doanh nghiệp.",
+    "notifications_label": "Thông báo cảnh báo",
+    "notifications_title": "Thông Báo & Cảnh Báo ({{count}})",
+    "no_alerts": "Không có cảnh báo nào.",
+    "quick_links_title": "Lối tắt theo vai trò",
+    "role_label": "Vai trò",
+    "dept_label": "Phòng ban",
+    "access_denied_title": "Bạn không có quyền truy cập phân hệ này",
+    "access_denied_desc": "Vui lòng liên hệ Quản trị viên doanh nghiệp để được cấp quyền phù hợp."
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Dashboard Điều Hành & Cảnh Báo ATTP",
+      "description": "Tổng quan chỉ số KPI, mức độ tuân thủ ISO 22000:2018 và cảnh báo CCP/CAPA theo thời gian thực."
+    },
+    "organization": {
+      "title": "Tổ chức, Bối cảnh & Đội An Toàn Thực Phẩm",
+      "description": "Quản lý chính sách, mục tiêu chất lượng, bối cảnh tổ chức (Điều 4), Đội ATTP (Điều 5.3), nhân sự & doanh nghiệp."
+    },
+    "documents": {
+      "title": "Kiểm Soát Tài Liệu & Hồ Sơ (Điều 7.5)",
+      "description": "Soạn thảo, rà soát, phê duyệt, ban hành SOP/biểu mẫu và kiểm soát phiên bản hiệu lực."
+    },
+    "prp": {
+      "title": "Chương Trình Tiên Quyết (PRP / GMP / SSOP)",
+      "description": "Thiết lập và ghi nhận checklist vệ sinh nhà xưởng, thiết bị, nhân sự hằng ngày theo Điều 8.2."
+    },
+    "haccp": {
+      "title": "Quản Lý Kế Hoạch HACCP, Mối Nguy & Giám Sát CCP",
+      "description": "Xây dựng lưu đồ công đoạn, phân tích mối nguy Q1–Q4, OPRP/CCP và giám sát đo đạc thời gian thực."
+    },
+    "capa": {
+      "title": "Sự Không Phù Hợp (NC) & Hành Động Khắc Phục (CAPA)",
+      "description": "Ghi nhận sự cố, phân tích nguyên nhân gốc rễ, thực hiện khắc phục và thẩm tra hiệu lực độc lập."
+    },
+    "audits": {
+      "title": "Đánh Giá Nội Bộ & Quản Lý Đào Tạo",
+      "description": "Lập kế hoạch đánh giá nội bộ (Điều 9.2), ghi nhận phát hiện và quản lý năng lực đào tạo (Điều 7.2)."
+    }
+  }
+}

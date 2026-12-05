@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,7 +57,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useOrgData } from "@/lib/departments";
 import logoImg from "@/assets/logo.png";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
-import type { FormTemplateData } from "@/components/builder/types";
+import { enqueueOfflineItem, generateIdempotencyKey } from "@/lib/offlineQueue";
+type FormTemplateData = any;
 import { printHtml } from "@/lib/print";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
@@ -211,6 +213,7 @@ const DEFAULT_CHECKLIST_QUESTIONS: Record<string, string[]> = {
 };
 
 function PRPModule() {
+  const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
   const [activeTab, setActiveTab] = useState<
     | "programs"
@@ -1375,34 +1378,28 @@ function PRPModule() {
     }
   };
 
-  // ==================== DYNAMIC GMP FORM HANDLERS ====================
+  // ==================== GMP CHECKLIST HANDLERS (ATOMIC + OFFLINE) ====================
   const handleOpenGmpDynamicForm = async (program?: PRPProgram) => {
     setSelectedProgramForForm(program || null);
-    try {
-      const res = await api.get("/builders/forms");
-      const found = res.data.find((f: any) => f.code === "FORM-GMP-01");
-      if (found) {
-        setGmpFormTemplate(found);
-      } else {
-        setGmpFormTemplate({
-          template_id: "FORM-GMP-01",
-          module: "PRP",
-          code: "FORM-GMP-01",
-          title: "Phiếu Kiểm Tra Vệ Sinh Nhà Xưởng & Thiết Bị (GMP-01)",
-          description:
-            "Giám sát tình trạng vệ sinh bề mặt tiếp xúc thực phẩm, bảo hộ lao động và hệ thống thoát sàn trước ca sản xuất.",
-          version: "1.0",
-          status: "ACTIVE",
-          is_approved: true,
-          fields: [
-            {
-              id: "g_shift",
-              name: "shift_name",
-              label: "Ca Sản Xuất",
-              type: "SELECT",
-              options: ["Ca 1 (06:00 - 14:00)", "Ca 2 (14:00 - 22:00)", "Ca 3 (22:00 - 06:00)"],
-              required: true,
-              default_value: "Ca 1 (06:00 - 14:00)",
+    setGmpFormTemplate({
+      template_id: "FORM-GMP-01",
+      module: "PRP",
+      code: "FORM-GMP-01",
+      title: "Phiếu Kiểm Tra Vệ Sinh Nhà Xưởng & Thiết Bị (GMP-01)",
+      description:
+        "Giám sát tình trạng vệ sinh bề mặt tiếp xúc thực phẩm, bảo hộ lao động và hệ thống thoát sàn trước ca sản xuất.",
+      version: "1.0",
+      status: "ACTIVE",
+      is_approved: true,
+      fields: [
+        {
+          id: "g_shift",
+          name: "shift_name",
+          label: "Ca Sản Xuất",
+          type: "SELECT",
+          options: ["Ca 1 (06:00 - 14:00)", "Ca 2 (14:00 - 22:00)", "Ca 3 (22:00 - 06:00)"],
+          required: true,
+          default_value: "Ca 1 (06:00 - 14:00)",
             },
             {
               id: "g_area",
@@ -1460,65 +1457,77 @@ function PRPModule() {
               required: false,
               default_value: "Mọi tiêu chuẩn vệ sinh đều đạt yêu cầu trước khi bắt đầu ca.",
             },
-          ],
-        });
-      }
-      setShowDynamicGmpModal(true);
-    } catch (err) {
-      toast.error("Không thể tải biểu mẫu GMP");
-    }
+      ],
+    });
+    setShowDynamicGmpModal(true);
   };
 
   const handleSaveGmpDynamicForm = async (vals: Record<string, any>) => {
+    const progId = selectedProgramForForm
+      ? selectedProgramForForm.program_id
+      : programs[0]?.program_id || "PRP-01";
+    const shift = vals["shift_name"] || "Ca 1";
+    const surfacePass = vals["surface_clean"] !== false && vals["surface_clean"] !== "false";
+    const ppePass = vals["ppe_compliance"] !== false && vals["ppe_compliance"] !== "false";
+    const drainPass = vals["drain_clean"] !== false && vals["drain_clean"] !== "false";
+    const pestPass = vals["no_pest_activity"] !== false && vals["no_pest_activity"] !== "false";
+
+    const totalItems = 4;
+    const passedItems = [surfacePass, ppePass, drainPass, pestPass].filter(Boolean).length;
+    const compRate = Math.round((passedItems / totalItems) * 100);
+    const idempotencyKey = generateIdempotencyKey();
+
+    const payload = {
+      program_id: progId,
+      shift_name: shift,
+      check_date: new Date().toISOString().split("T")[0],
+      check_time: new Date().toTimeString().slice(0, 5),
+      template_version: gmpFormTemplate?.version || "1.0",
+      source: typeof navigator !== "undefined" && !navigator.onLine ? "OFFLINE" : "MANUAL",
+      idempotency_key: idempotencyKey,
+      items_checked: [
+        { item: "Vệ sinh bề mặt bàn chế biến & dụng cụ", result: surfacePass ? "Đạt" : "Không đạt" },
+        { item: "Trang phục bảo hộ công nhân", result: ppePass ? "Đạt" : "Không đạt" },
+        { item: "Thoát sàn & rãnh thu gom", result: drainPass ? "Đạt" : "Không đạt" },
+        { item: "Kiểm soát dịch hại & bẫy côn trùng", result: pestPass ? "Đạt" : "Không đạt" },
+      ],
+      compliance_rate: compRate,
+      status: compRate === 100 ? "COMPLIANT" : compRate >= 75 ? "ACTION_REQUIRED" : "NON_COMPLIANT",
+      finding_notes: vals["finding_notes"] || "Kiểm tra theo biểu mẫu GMP-01",
+      corrective_action: compRate < 100 ? "Khắc phục ngay trước khi vận hành" : undefined,
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineItem({
+        endpoint: "/haccp/prp-checklists",
+        payload,
+        idempotencyKey,
+        label: `Checklist PRP ${shift}`,
+      });
+      toast.info("Đang mất mạng: Đã lưu phiếu PRP trên thiết bị để đồng bộ sau.");
+      setShowDynamicGmpModal(false);
+      return;
+    }
+
     try {
-      await api.post("/builders/submissions", {
-        template_id: gmpFormTemplate?.template_id || gmpFormTemplate?.code || "FORM-GMP-01",
-        reference_id: selectedProgramForForm ? selectedProgramForForm.program_id : "PRP-GLOBAL",
-        reference_type: "PRP_PROGRAM",
-        submitted_by_name: "Giám Sát Viên GMP / SSOP",
-        form_data: vals,
-        status: "COMPLETED",
+      await api.post("/haccp/prp-checklists", payload, {
+        headers: { "Idempotency-Key": idempotencyKey },
       });
-
-      // Tạo bản ghi log checklist
-      const progId = selectedProgramForForm
-        ? selectedProgramForForm.program_id
-        : programs[0]?.program_id || "PRP-01";
-      const shift = vals["shift_name"] || "Ca 1";
-      const surfacePass = vals["surface_clean"] !== false && vals["surface_clean"] !== "false";
-      const ppePass = vals["ppe_compliance"] !== false && vals["ppe_compliance"] !== "false";
-      const drainPass = vals["drain_clean"] !== false && vals["drain_clean"] !== "false";
-      const pestPass = vals["no_pest_activity"] !== false && vals["no_pest_activity"] !== "false";
-
-      const totalItems = 4;
-      const passedItems = [surfacePass, ppePass, drainPass, pestPass].filter(Boolean).length;
-      const compRate = Math.round((passedItems / totalItems) * 100);
-
-      await api.post("/haccp/prp-checklists", {
-        program_id: progId,
-        shift_name: shift,
-        check_date: new Date().toISOString().split("T")[0],
-        check_time: new Date().toTimeString().slice(0, 5),
-        items_checked: [
-          {
-            item: "Vệ sinh bề mặt bàn chế biến & dụng cụ",
-            result: surfacePass ? "Đạt" : "Không đạt",
-          },
-          { item: "Trang phục bảo hộ công nhân", result: ppePass ? "Đạt" : "Không đạt" },
-          { item: "Thoát sàn & rãnh thu gom", result: drainPass ? "Đạt" : "Không đạt" },
-          { item: "Kiểm soát dịch hại & bẫy côn trùng", result: pestPass ? "Đạt" : "Không đạt" },
-        ],
-        compliance_rate: compRate,
-        status:
-          compRate === 100 ? "COMPLIANT" : compRate >= 75 ? "ACTION_REQUIRED" : "NON_COMPLIANT",
-        finding_notes: vals["finding_notes"] || "Kiểm tra theo biểu mẫu GMP-01",
-        corrective_action: compRate < 100 ? "Khắc phục ngay trước khi vận hành" : undefined,
-      });
-
-      toast.success("Đã ghi nhận nhật ký checklist GMP bằng Form Động thành công!");
+      toast.success("Đã ghi nhận nhật ký checklist GMP thành công!");
       setShowDynamicGmpModal(false);
       fetchData();
     } catch (err: any) {
+      if (!err?.response) {
+        enqueueOfflineItem({
+          endpoint: "/haccp/prp-checklists",
+          payload: { ...payload, source: "OFFLINE" },
+          idempotencyKey,
+          label: `Checklist PRP ${shift}`,
+        });
+        toast.info("Mất kết nối máy chủ: Đã lưu phiếu PRP trên thiết bị.");
+        setShowDynamicGmpModal(false);
+        return;
+      }
       toast.error("Lỗi khi lưu kết quả: " + (err.response?.data?.detail || err.message));
     }
   };
@@ -1577,8 +1586,8 @@ function PRPModule() {
       {/* ==================== PAGE HEADER ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <PageHeader
-          title="Chương trình Tiên quyết (PRP / GMP / SSOP)"
-          description="Thư viện quy chuẩn thực hành sản xuất tốt (GMP), quy trình vệ sinh chuẩn (SSOP), 5S và giám sát checklist theo ca sản xuất theo ISO 22000:2018."
+          title={t("pages.prp.title")}
+          description={t("pages.prp.description")}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -1605,7 +1614,7 @@ function PRPModule() {
             size="sm"
             onClick={fetchData}
             disabled={loading}
-            className="border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+            className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
           >
             <RefreshCw
               className={`h-4 w-4 mr-1.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
@@ -2329,7 +2338,7 @@ function PRPModule() {
                 variant="outline"
                 size="sm"
                 onClick={handlePrintAllergens}
-                className="gap-2 border border-slate-300 bg-white text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-sm transition-all duration-150"
+                className="gap-2 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
               >
                 <FileDown className="h-4 w-4" />
                 Xuất PDF (BM01-CGDU)
