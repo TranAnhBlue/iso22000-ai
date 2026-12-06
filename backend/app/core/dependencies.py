@@ -218,7 +218,7 @@ def require_roles(*allowed_roles: str):
     """Exact role check over AuthContext (including MembershipRole); platform_admin has full module access."""
 
     def role_checker(ctx: AuthContext = Depends(get_auth_context)) -> User:
-        if ctx.is_platform_admin:
+        if ctx.is_platform_admin or "tenant_admin" in ctx.roles:
             return ctx.user
         normalized_allowed = set()
         for r in allowed_roles:

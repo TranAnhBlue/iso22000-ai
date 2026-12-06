@@ -256,7 +256,7 @@ def test_seed_all_8_canonical_role_accounts(live_client: TestClient, db_session)
     assert "tenant:create" in sup_login["permissions"]
     assert "haccp:draft" in sup_login["permissions"]
     assert "tenant:create" not in dn1_login["permissions"]
-    assert "sop:approve" not in dn1_login["permissions"]
+    assert "haccp:draft" in dn1_login["permissions"]
 
     # Verify GET /organization/users works for both superadmin (all) and admin_dn1 (scoped to DN-AG-01)
     sup_users = live_client.get(
@@ -272,4 +272,80 @@ def test_seed_all_8_canonical_role_accounts(live_client: TestClient, db_session)
     dn1_usernames = {u["username"] for u in dn1_users.json()}
     assert "admin_dn1" in dn1_usernames
     assert "admin_dn2" not in dn1_usernames
+
+
+def test_cross_tenant_data_isolation_across_modules(live_client: TestClient, db_session):
+    """Verify tenant_admin can edit modules in their own enterprise and zero data leaks between DN-AG-01 and DN-AG-02."""
+    from scripts.seed_role_accounts import seed_all_role_accounts, DEFAULT_DEMO_PASSWORD
+
+    Base.metadata.create_all(bind=db_session.get_bind())
+    seed_all_role_accounts(db_session)
+    dn1_login = live_client.post("/api/v1/auth/login", json={"username": "admin_dn1", "password": DEFAULT_DEMO_PASSWORD}).json()
+    dn2_login = live_client.post("/api/v1/auth/login", json={"username": "admin_dn2", "password": DEFAULT_DEMO_PASSWORD}).json()
+
+    h1 = {"Authorization": f"Bearer {dn1_login['access_token']}"}
+    h2 = {"Authorization": f"Bearer {dn2_login['access_token']}"}
+
+    # 1. tenant_admin has module permissions and CANNOT spoof X-Tenant-Id into another tenant
+    assert "haccp:draft" in dn1_login["permissions"]
+    assert "sop:draft" in dn1_login["permissions"]
+    spoof = live_client.get(
+        "/api/v1/documents",
+        headers={"Authorization": f"Bearer {dn1_login['access_token']}", "X-Tenant-Id": dn2_login["active_tenant_id"]},
+    )
+    assert spoof.status_code == 403
+
+    # 2. Documents isolation
+    r_doc1 = live_client.post("/api/v1/documents", json={"doc_code": "SOP-DN1-01", "doc_title": "SOP Rieng DN1", "doc_type": "SOP"}, headers=h1)
+    r_doc2 = live_client.post("/api/v1/documents", json={"doc_code": "SOP-DN2-01", "doc_title": "SOP Rieng DN2", "doc_type": "SOP"}, headers=h2)
+    assert r_doc1.status_code == 201 and r_doc1.json()["doc_code"] == "SOP-DN1-01"
+    assert r_doc2.status_code == 201 and r_doc2.json()["doc_code"] == "SOP-DN2-01"
+    docs1 = {d["doc_code"] for d in live_client.get("/api/v1/documents", headers=h1).json()}
+    docs2 = {d["doc_code"] for d in live_client.get("/api/v1/documents", headers=h2).json()}
+    assert "SOP-DN1-01" in docs1 and "SOP-DN2-01" not in docs1
+    assert "SOP-DN2-01" in docs2 and "SOP-DN1-01" not in docs2
+
+    # 3. PRP & HACCP isolation
+    r_prp1 = live_client.post("/api/v1/haccp/prp-programs", json={"program_code": "PRP-DN1-01", "program_name": "Ve sinh DN1", "group": "GMP"}, headers=h1)
+    r_prp2 = live_client.post("/api/v1/haccp/prp-programs", json={"program_code": "PRP-DN2-01", "program_name": "Ve sinh DN2", "group": "GMP"}, headers=h2)
+    assert r_prp1.status_code == 201 and r_prp2.status_code == 201
+    prps1 = {p["program_code"] for p in live_client.get("/api/v1/haccp/prp-programs", headers=h1).json()}
+    prps2 = {p["program_code"] for p in live_client.get("/api/v1/haccp/prp-programs", headers=h2).json()}
+    assert "PRP-DN1-01" in prps1 and "PRP-DN2-01" not in prps1
+    assert "PRP-DN2-01" in prps2 and "PRP-DN1-01" not in prps2
+
+    r_plan1 = live_client.post("/api/v1/haccp/plans", json={"plan_code": "HACCP-DN1-01", "plan_name": "Ke hoach DN1", "product_line": "Ca tra"}, headers=h1)
+    r_plan2 = live_client.post("/api/v1/haccp/plans", json={"plan_code": "HACCP-DN2-01", "plan_name": "Ke hoach DN2", "product_line": "Tom"}, headers=h2)
+    assert r_plan1.status_code == 201 and r_plan2.status_code == 201
+    plans1 = {p["plan_code"] for p in live_client.get("/api/v1/haccp/plans", headers=h1).json()}
+    plans2 = {p["plan_code"] for p in live_client.get("/api/v1/haccp/plans", headers=h2).json()}
+    assert "HACCP-DN1-01" in plans1 and "HACCP-DN2-01" not in plans1
+    assert "HACCP-DN2-01" in plans2 and "HACCP-DN1-01" not in plans2
+
+    # 4. CAPA (NC) isolation
+    r_nc1 = live_client.post("/api/v1/capa/ncs", json={"nc_number": "NC-DN1-01", "title": "Su co DN1", "source": "PRP_GMP", "severity": "MINOR", "occurred_date": "2026-12-06", "description": "Mo ta DN1"}, headers=h1)
+    r_nc2 = live_client.post("/api/v1/capa/ncs", json={"nc_number": "NC-DN2-01", "title": "Su co DN2", "source": "PRP_GMP", "severity": "MINOR", "occurred_date": "2026-12-06", "description": "Mo ta DN2"}, headers=h2)
+    assert r_nc1.status_code == 201 and r_nc2.status_code == 201
+    ncs1 = {n["nc_number"] for n in live_client.get("/api/v1/capa/ncs", headers=h1).json()}
+    ncs2 = {n["nc_number"] for n in live_client.get("/api/v1/capa/ncs", headers=h2).json()}
+    assert "NC-DN1-01" in ncs1 and "NC-DN2-01" not in ncs1
+    assert "NC-DN2-01" in ncs2 and "NC-DN1-01" not in ncs2
+
+    # 5. Audits isolation
+    r_aud1 = live_client.post("/api/v1/audits/audits", json={"audit_code": "AUD-DN1-01", "title": "Audit DN1", "audit_type": "PERIODIC", "start_date": "2026-12-06", "end_date": "2026-12-07", "audited_dept": "San xuat", "scope": "ISO 22000"}, headers=h1)
+    r_aud2 = live_client.post("/api/v1/audits/audits", json={"audit_code": "AUD-DN2-01", "title": "Audit DN2", "audit_type": "PERIODIC", "start_date": "2026-12-06", "end_date": "2026-12-07", "audited_dept": "San xuat", "scope": "ISO 22000"}, headers=h2)
+    assert r_aud1.status_code == 200 and r_aud2.status_code == 200
+    auds1 = {a["audit_code"] for a in live_client.get("/api/v1/audits/audits", headers=h1).json()}
+    auds2 = {a["audit_code"] for a in live_client.get("/api/v1/audits/audits", headers=h2).json()}
+    assert "AUD-DN1-01" in auds1 and "AUD-DN2-01" not in auds1
+    assert "AUD-DN2-01" in auds2 and "AUD-DN1-01" not in auds2
+
+    # 6. Dashboard Quality Objectives isolation (no 500 error)
+    r_obj1 = live_client.post("/api/v1/dashboard/quality-objectives", json={"objective_code": "OBJ-DN1-01", "metric_name": "KPI DN1", "target_value": 100.0}, headers=h1)
+    r_obj2 = live_client.post("/api/v1/dashboard/quality-objectives", json={"objective_code": "OBJ-DN2-01", "metric_name": "KPI DN2", "target_value": 100.0}, headers=h2)
+    assert r_obj1.status_code == 201 and r_obj2.status_code == 201
+    objs1 = {o["objective_code"] for o in live_client.get("/api/v1/dashboard/quality-objectives", headers=h1).json()}
+    objs2 = {o["objective_code"] for o in live_client.get("/api/v1/dashboard/quality-objectives", headers=h2).json()}
+    assert "OBJ-DN1-01" in objs1 and "OBJ-DN2-01" not in objs1
+    assert "OBJ-DN2-01" in objs2 and "OBJ-DN1-01" not in objs2
 

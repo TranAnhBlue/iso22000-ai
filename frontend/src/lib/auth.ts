@@ -184,12 +184,12 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
   tenant_admin: {
     auth: "edit",
     organization: "edit",
-    documents: "none",
-    prp: "none",
-    haccp: "none",
-    capa: "none",
-    audits: "none",
-    dashboard: "none",
+    documents: "edit",
+    prp: "edit",
+    haccp: "edit",
+    capa: "edit",
+    audits: "edit",
+    dashboard: "edit",
   },
   management: {
     auth: "view",

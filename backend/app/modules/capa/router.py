@@ -203,8 +203,7 @@ def create_non_conformance(
         affected_quantity=payload.affected_quantity.strip() if payload.affected_quantity else None,
         reported_by=payload.reported_by,
         reported_by_name=payload.reported_by_name or "KCS Ca sản xuất",
-        status="DRAFT",
-        review_status="DRAFT",
+        status="NEW",
     )
     db.add(new_nc)
     db.commit()

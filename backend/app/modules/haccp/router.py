@@ -1036,10 +1036,13 @@ def get_haccp_plans(
     q: Optional[str] = None,
     product_line: Optional[str] = None,
     status_filter: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(HACCPPlan).order_by(HACCPPlan.created_at.desc())
+    if ctx.tenant_id:
+        stmt = stmt.where(HACCPPlan.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if q:
         stmt = stmt.where(or_(
             HACCPPlan.plan_code.ilike(f"%{q.strip()}%"),
@@ -1067,12 +1070,14 @@ def create_haccp_plan(
     payload: HACCPPlanCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fs_team_leader", "haccp_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     existing = db.scalar(select(HACCPPlan).where(HACCPPlan.plan_code == payload.plan_code.strip()))
     if existing:
         raise HTTPException(status_code=400, detail=f"Mã kế hoạch HACCP '{payload.plan_code}' đã tồn tại")
 
     plan = HACCPPlan(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         plan_code=payload.plan_code.strip(),
         plan_name=payload.plan_name.strip(),
         product_line=payload.product_line.strip(),
@@ -2095,10 +2100,13 @@ def get_prp_programs(
     group: Optional[str] = None,
     status_filter: Optional[str] = None,
     q: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(PRPProgram).order_by(PRPProgram.program_code.asc())
+    if ctx.tenant_id:
+        stmt = stmt.where(PRPProgram.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if group:
         stmt = stmt.where(PRPProgram.group == group)
     if status_filter:
@@ -2118,12 +2126,14 @@ def create_prp_program(
     payload: PRPProgramCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fs_team_leader", "sanitation")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     dup = db.scalar(select(PRPProgram).where(PRPProgram.program_code == payload.program_code.strip()))
     if dup:
         raise HTTPException(status_code=400, detail=f"Mã chương trình '{payload.program_code}' đã tồn tại")
     
     program = PRPProgram(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         program_code=payload.program_code.strip(),
         program_name=payload.program_name.strip(),
         group=payload.group,
