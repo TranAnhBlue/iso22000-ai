@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useDepartments } from "@/lib/departments";
 import type { WorkflowNodeData, WorkflowEdgeData, WorkflowTemplateData } from "./types";
+import { AN_GIANG_FLOW_PRESETS, buildWorkflowFromPreset } from "./anGiangFlowTemplates";
 
 export type { WorkflowNodeData, WorkflowEdgeData, WorkflowTemplateData };
 
@@ -396,6 +397,36 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({
       <div className="flex-1 grid grid-cols-12 overflow-hidden bg-white">
         {/* Left Column: Metadata & Toolbox (Width: 3 cols) */}
         <div className="col-span-12 md:col-span-3 border-r border-slate-200 p-4 overflow-y-auto space-y-4 bg-slate-50/50">
+          {/* An Giang 4 Enterprises Excel Preset Loader */}
+          <div className="space-y-2 bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+              Lưu Đồ Mẫu 4 DN An Giang
+            </h3>
+            <select
+              defaultValue=""
+              onChange={(e) => {
+                const preset = AN_GIANG_FLOW_PRESETS.find((p) => p.id === e.target.value);
+                if (!preset) return;
+                const built = buildWorkflowFromPreset(preset);
+                setTemplate(built);
+                setSelectedNodeId(built.nodes[0]?.id ?? null);
+                toast.success(`Đã nạp mẫu: ${preset.title}`);
+              }}
+              className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+            >
+              <option value="">-- Chọn lưu đồ từ file Excel (12 mẫu) --</option>
+              {AN_GIANG_FLOW_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  [{p.enterprise.split(".")[0]}] {p.title}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-emerald-800/80 leading-snug">
+              Chọn 1 trong 12 lưu đồ chuẩn (Yến Sào Bảy Núi, Ngọc Tâm, Thái Thủy, Thanh Xuân) để nạp nhanh vào Studio.
+            </p>
+          </div>
+
           {/* Metadata Card */}
           <div className="space-y-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -437,7 +468,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({
                 type="text"
                 value={template.title}
                 onChange={(e) => setTemplate({ ...template, title: e.target.value })}
-                placeholder="VD: Lưu đồ chế biến Cá ngừ"
+                placeholder="VD: Lưu đồ Tôm luộc cấp đông / Yến sào mật hoa thốt nốt"
                 className="w-full mt-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 font-medium focus:border-blue-600 focus:outline-none"
               />
             </div>
