@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { printHtml } from "@/lib/print";
 import { exportHtmlStringToPdf } from "@/lib/pdfExporter";
 import { generateCleanWordDocHtml, cleanTextToHtml } from "@/lib/documentContentHelper";
@@ -83,11 +84,10 @@ import { DocumentRevisionsModal } from "@/components/documents/DocumentRevisions
 export const Route = createFileRoute("/documents")({
   head: () => ({
     meta: [
-      { title: "Tài liệu & SOPs – WCERT ISO 22000" },
+      { title: i18n.t("docs_ext.meta_title") },
       {
         name: "description",
-        content:
-          "Quản lý hệ thống tài liệu ISO 22000:2018 5 cấp: Chính sách, Sổ tay, SOP, Hướng dẫn công việc và Biểu mẫu.",
+        content: i18n.t("docs_ext.meta_description"),
       },
     ],
   }),
@@ -120,7 +120,7 @@ async function openDocumentAttachment(fileUrl: string) {
     }
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   } catch {
-    toast.error("Không thể tải tệp đính kèm. Vui lòng kiểm tra quyền truy cập.");
+    toast.error(i18n.t("docs_ext.toast_attachment_error"));
   }
 }
 
@@ -148,106 +148,38 @@ export type {
 };
 
 // Các mẫu gợi ý AI cho ISO 22000
-const AI_SOP_TEMPLATES = [
+const AI_SOP_TEMPLATE_META = [
   {
-    topic: "Kiểm soát Dị nguyên (Allergen Management)",
+    keyPrefix: "ai_tpl_1",
     code: "SOP-ALLERGEN-01",
-    title: "Quy trình Kiểm soát Chất gây dị ứng và Ngăn ngừa Nhiễm chéo",
     type: "SOP",
     department: "Ban QLCL & ATTP",
     standard: "ISO 22000:2018",
     version: "1.0",
-    summary:
-      "Quy định biện pháp nhận diện 8 nhóm chất gây dị ứng chính, phân luồng sản xuất, vệ sinh làm sạch chuyển đổi dòng và dán nhãn cảnh báo tuân thủ điều khoản 8.2 ISO 22000.",
-    content: `1. MỤC ĐÍCH:
-Ngăn ngừa sự nhiễm chéo chất gây dị ứng vào sản phẩm không chứa dị nguyên trong toàn bộ chuỗi chế biến thực phẩm.
-
-2. PHẠM VI ÁP DỤNG:
-Áp dụng tại kho nguyên liệu, khu vực sơ chế, chế biến, bao gói và vệ sinh máy móc thiết bị.
-
-3. TRÁCH NHIỆM:
-- Đội trưởng ATTP: Thẩm tra và cập nhật ma trận dị nguyên.
-- Trưởng ca sản xuất: Giám sát việc tuân thủ quy định phân luồng nguyên liệu.
-- Nhân viên QC: Kiểm tra test kit dị nguyên sau mỗi lần vệ sinh chuyển line.
-
-4. CÁC BƯỚC THỰC HIỆN:
-4.1 Tiếp nhận & Gắn nhãn: Gắn nhãn màu vàng 'DỊ NGUYÊN' cho bột đậu nành, trứng, sữa, gluten.
-4.2 Lưu trữ: Xếp nguyên liệu dị nguyên ở tầng dưới cùng hoặc khu vực ngăn cách riêng.
-4.3 Lịch sản xuất: Ưu tiên chạy sản phẩm không chứa dị nguyên trước, sản phẩm chứa dị nguyên chạy cuối ca.
-4.4 Vệ sinh chuyển dòng: Thực hiện quy trình CIP/COP triệt để và test nhanh protein bề mặt.
-
-5. BIỂU MẪU LƯU TRỮ:
-- BM-ALLERGEN-01: Ma trận kiểm soát chất gây dị ứng
-- BM-QC-TEST: Biên bản test dị nguyên bề mặt thiết bị`,
   },
   {
-    topic: "Giám sát Thanh trùng CCP (Pasteurization)",
+    keyPrefix: "ai_tpl_2",
     code: "WI-PROD-PASTEUR-02",
-    title: "Hướng dẫn Vận hành và Giám sát Thông số Thanh trùng CCP1",
     type: "WI",
     department: "Phòng Sản xuất",
     standard: "HACCP CCP1",
     version: "2.0",
-    summary:
-      "Hướng dẫn chi tiết cài đặt nhiệt độ ≥ 85°C trong 15 giây, kiểm tra cảm biến định kỳ và hành động xử lý khi nhiệt độ giảm dưới ngưỡng tới hạn.",
-    content: `1. MỤC TIÊU CCP1:
-Tiêu diệt vi sinh vật gây bệnh (Salmonella, Listeria monocytogenes) trong dung dịch sữa/nước sốt.
-
-2. GIỚI HẠN TỚI HẠN (CL):
-Nhiệt độ tâm sản phẩm ≥ 85.0°C. Thời gian lưu giữ ≥ 15 giây.
-
-3. GIÁM SÁT ĐỊNH KỲ:
-- Tự động: Hệ thống SCADA ghi nhận liên tục mỗi 5 giây.
-- Thủ công: Kiểm tra hiển thị nhiệt kế mỗi 30 phút/lần và ghi nhận vào sổ nhật ký.
-
-4. HÀNH ĐỘNG KHẮC PHỤC KHI LỆCH NGƯỠNG:
-- Van hồi lưu tự động kích hoạt đẩy sản phẩm chưa đạt về bồn chờ.
-- Dừng đóng gói, khoanh vùng lô sản phẩm trong 15 phút gần nhất để tái thanh trùng.
-- Báo cáo ngay cho Đội trưởng ATTP và lập biên bản sự cố.`,
   },
   {
-    topic: "Truy xuất Nguồn gốc & Thu hồi (Traceability & Recall)",
+    keyPrefix: "ai_tpl_3",
     code: "SOP-TRACE-01",
-    title: "Quy trình Truy xuất Nguồn gốc Một bước trước - Một bước sau và Diễn tập Thu hồi",
     type: "SOP",
     department: "Ban QLCL & ATTP",
     standard: "ISO 22000:2018",
     version: "1.2",
-    summary:
-      "Thiết lập quy trình mã hóa lô, tra cứu nguyên liệu đầu vào, thành phẩm phân phối và kịch bản diễn tập thu hồi trong vòng 4 giờ theo ISO 22000.",
-    content: `1. NGUYÊN TẮC TRUY XUẤT:
-Đảm bảo truy xuất 'Một bước trước - Một bước sau' trong vòng tối đa 04 giờ từ khi nhận cảnh báo.
-
-2. QUY TẮC ĐÁNH MÃ LÔ:
-- Nguyên liệu: [Mã NCC] - [Ngày nhập] - [Số thứ tự lô]
-- Thành phẩm: [Mã SP] - [Ngày SX] - [Ca SX] - [Hạn SD]
-
-3. KỊCH BẢN THU HỒI KHẨN CẤP:
-- Cấp 1: Thu hồi nghiêm trọng (nguy cơ ảnh hưởng trực tiếp sức khỏe người tiêu dùng).
-- Cấp 2: Thu hồi kỹ thuật / nhãn mác.
-- Đội thu hồi do Giám đốc làm Trưởng ban, liên hệ khách hàng và cơ quan quản lý an toàn thực phẩm.`,
   },
   {
-    topic: "Kiểm soát Vệ sinh Nhà xưởng SSOP",
+    keyPrefix: "ai_tpl_4",
     code: "SOP-SSOP-03",
-    title: "Quy trình Vệ sinh, Khử trùng Nhà xưởng và Môi trường Sản xuất (SSOP)",
     type: "SOP",
     department: "Phòng Sản xuất",
     standard: "PRP / SSOP",
     version: "1.0",
-    summary:
-      "Tiêu chuẩn 8 lĩnh vực SSOP cốt lõi: nguồn nước, bề mặt tiếp xúc, nhiễm chéo, vệ sinh cá nhân, hóa chất, động vật gây hại và chất thải.",
-    content: `1. PHẠM VI SSOP:
-Bao gồm 8 chuyên đề vệ sinh chuẩn hóa theo tiêu chuẩn ISO 22000:2018.
-
-2. HÓA CHẤT & NỒNG ĐỘ:
-- Tẩy rửa ban đầu: Xà phòng thực phẩm 1 - 2%.
-- Khử trùng bề mặt: Dung dịch Clo hoạt tính 100 - 150 ppm (ngâm 10 phút) hoặc cồn 70 độ.
-
-3. TẦN SUẤT KIỂM TRA:
-- Trước ca: Kiểm tra cảm quan & test ATP bề mặt.
-- Trong ca: Lau dọn liên tục rác thải và sàn ướt.
-- Cuối ca: Tổng vệ sinh toàn bộ line sản xuất.`,
   },
 ];
 
@@ -377,7 +309,24 @@ function DocumentsPage() {
   const [revisionsDoc, setRevisionsDoc] = useState<DocumentItem | null>(null);
   const [revisionInitialCR, setRevisionInitialCR] = useState<DocumentChangeRequest | null>(null);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
-  const [selectedAITemplate, setSelectedAITemplate] = useState(AI_SOP_TEMPLATES[0]);
+  const AI_SOP_TEMPLATES = useMemo(
+    () =>
+      AI_SOP_TEMPLATE_META.map((m) => ({
+        ...m,
+        topic: t(`docs_ext.${m.keyPrefix}_topic`),
+        title: t(`docs_ext.${m.keyPrefix}_title`),
+        summary: t(`docs_ext.${m.keyPrefix}_summary`),
+        content: t(`docs_ext.${m.keyPrefix}_content`),
+      })),
+    [t],
+  );
+  const [selectedAITemplateCode, setSelectedAITemplateCode] = useState(
+    AI_SOP_TEMPLATE_META[0].code,
+  );
+  const selectedAITemplate = useMemo(
+    () => AI_SOP_TEMPLATES.find((tpl) => tpl.code === selectedAITemplateCode) || AI_SOP_TEMPLATES[0],
+    [AI_SOP_TEMPLATES, selectedAITemplateCode],
+  );
   const [isCopiedUrl, setIsCopiedUrl] = useState(false);
   const [isCopiedAI, setIsCopiedAI] = useState(false);
 
@@ -556,7 +505,7 @@ function DocumentsPage() {
 
         const res = await api.post("/documents", {
           doc_code: targetCode,
-          doc_title: formData.doc_title || "Tài liệu ISO 22000",
+          doc_title: formData.doc_title || t("docs_ext.default_doc_title"),
           doc_type: formData.doc_type || "SOP",
           department: formData.department,
           standard: formData.standard,
@@ -568,12 +517,12 @@ function DocumentsPage() {
         });
         const created = { ...res.data, id: res.data.document_id };
         setDocuments((prev) => [created, ...prev]);
-        toast.success(`Đã tạo tài liệu mới "${targetCode}" thành công!`);
+        toast.success(t("docs_ext.toast_create_success", { code: targetCode }));
       }
       setIsCreateOpen(false);
       setEditingDoc(null);
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể lưu thông tin tài liệu");
+      toast.error(err.response?.data?.detail || t("docs_ext.toast_save_error"));
     }
   };
 
@@ -582,9 +531,9 @@ function DocumentsPage() {
     try {
       await api.delete(`/documents/${id}`);
       setDocuments((prev) => prev.filter((d) => d.document_id !== id));
-      toast.success(`Đã xoá tài liệu [${code}] thành công!`);
+      toast.success(t("docs_ext.toast_delete_success", { code }));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xoá tài liệu");
+      toast.error(err.response?.data?.detail || t("docs_ext.toast_delete_error"));
     }
   };
 
@@ -597,9 +546,9 @@ function DocumentsPage() {
       });
       const updated = { ...res.data, id: res.data.document_id };
       setDocuments((prev) => prev.map((d) => (d.document_id === doc.document_id ? updated : d)));
-      toast.success(`Đã phê duyệt hiệu lực cho tài liệu [${doc.doc_code}]!`);
+      toast.success(t("docs_ext.toast_approve_success", { code: doc.doc_code }));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể phê duyệt tài liệu");
+      toast.error(err.response?.data?.detail || t("docs_ext.toast_approve_error"));
     }
   };
 
@@ -608,9 +557,8 @@ function DocumentsPage() {
     setSopWorkflowTemplate({
       module: "DOCUMENTS",
       code: "WF-SOP-APPROVAL",
-      title: "Quy Trình Soạn Thảo & Phê Duyệt Tài Liệu / SOP Đa Cấp",
-      description:
-        "Quy trình chuẩn ISO 22000: Soạn thảo (DRAFT) -> Soát xét (UNDER_REVIEW) -> Phê duyệt ban hành độc lập (EFFECTIVE) -> Bản cũ chuyển SUPERSEDED.",
+      title: t("docs_ext.wf_modal_title"),
+      description: t("docs_ext.wf_modal_desc"),
       version: "1.0",
     });
     setShowSopWorkflowModal(true);
@@ -650,70 +598,25 @@ function DocumentsPage() {
   // Lấy nội dung văn bản chuẩn ISO 22000 phục vụ in/xuất PDF
   const getDocumentContent = (doc: DocumentItem): string => {
     if (doc.content && doc.content.trim()) return doc.content;
-    const matched = AI_SOP_TEMPLATES.find((t) => t.code === doc.doc_code);
+    const matched = AI_SOP_TEMPLATES.find((tpl) => tpl.code === doc.doc_code);
     if (matched) return matched.content;
 
     if (doc.doc_type === "POLICY") {
-      return `1. CAM KẾT CỦA BAN LÃNH ĐẠO:
-Ban Tổng Giám đốc cam kết thiết lập, duy trì và cải tiến liên tục Hệ thống Quản lý An toàn Thực phẩm theo tiêu chuẩn Quốc tế ISO 22000:2018.
-
-2. MỤC TIÊU AN TOÀN THỰC PHẨM CỐT LÕI:
-- 100% sản phẩm sản xuất và phân phối đạt yêu cầu nghiêm ngặt về an toàn vi sinh, hóa học và vật lý.
-- 100% nhân sự được đào tạo, sát hạch định kỳ về kiến thức ATTP, HACCP và vệ sinh thực hành tốt.
-- Không để xảy ra bất kỳ sự cố ngộ độc thực phẩm hay thu hồi sản phẩm loại 1 nào.
-
-3. TRUYỀN THÔNG VÀ THẨM TRA HIỆU LỰC:
-Chính sách này được niêm yết công khai tại tất cả các khu vực sản xuất, được truyền đạt tới từng nhân viên và định kỳ đánh giá tính phù hợp trong các cuộc họp Xem xét của Lãnh đạo (MRM).`;
+      return t("docs_ext.tpl_policy_content");
     }
 
     if (doc.doc_type === "MANUAL") {
-      return `1. GIỚI THIỆU HỆ THỐNG FSMS:
-Sổ tay này mô tả cơ chế vận hành, cơ cấu tổ chức và các biện pháp kiểm soát mối nguy toàn diện theo tiêu chuẩn ISO 22000:2018.
-
-2. PHẠM VI ÁP DỤNG & CÁC BÊN LIÊN QUAN:
-- Phạm vi: Toàn bộ quá trình tiếp nhận nguyên liệu, bảo quản kho, sơ chế, chế biến, bao gói và giao hàng.
-- Bối cảnh: Đảm bảo tuân thủ Luật An toàn Thực phẩm, quy chuẩn kỹ thuật quốc gia và yêu cầu từ đối tác quốc tế.
-
-3. CHU TRÌNH PDCA & KIỂM SOÁT MỐI NGUY:
-- Plan (Lập kế hoạch): Phân tích mối nguy, xác định CCP/oPRP và giới hạn tới hạn.
-- Do (Thực hiện): Vận hành nghiêm ngặt quy trình và ghi chép nhật ký giám sát.
-- Check (Kiểm tra): Đánh giá nội bộ định kỳ và thẩm tra xác nhận giá trị sử dụng.
-- Act (Cải tiến): Thực hiện hành động khắc phục CAPA và nâng cao hiệu suất hệ thống.`;
+      return t("docs_ext.tpl_manual_content");
     }
 
     if (doc.doc_type === "FORM" || doc.doc_type === "RECORD") {
-      return `1. MỤC ĐÍCH BIỂU MẪU:
-Ghi nhận và lưu trữ chính xác thông số vận hành thực tế tại các công đoạn kiểm soát nhằm phục vụ công tác thẩm tra và truy xuất nguồn gốc một chạm.
-
-2. QUY ĐỊNH GHI CHÉP & LƯU HỒ SƠ:
-- Người trực tiếp thực hiện phải ghi chép ngay tại thời điểm giám sát/kiểm tra.
-- Không tẩy xóa; trường hợp có sai sót phải gạch ngang, ký nháy xác nhận và ghi lại số liệu đúng.
-- Hồ sơ được lưu trữ an toàn tại phòng ban phụ trách tối thiểu 02 năm kể từ ngày phát sinh.
-
-3. NỘI DUNG THEO DÕI & ĐỐI SOÁT:
-[STT] | [Thời gian] | [Mã Lô/Vị trí] | [Thông số đo thực tế] | [Ngưỡng tới hạn (CL)] | [Đánh giá Đạt/Không đạt] | [Chữ ký KTV]`;
+      return t("docs_ext.tpl_form_content");
     }
 
-    return `1. MỤC ĐÍCH:
-Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}, nhằm bảo đảm an toàn vệ sinh thực phẩm và tuân thủ yêu cầu của Điều khoản 7.5 & 8.2 ISO 22000:2018.
-
-2. PHẠM VI ÁP DỤNG:
-Áp dụng cho toàn thể cán bộ, nhân viên thuộc ${doc.department || "Ban QLCL & ATTP"} và các bộ phận vận hành liên quan.
-
-3. TRÁCH NHIỆM THỰC HIỆN:
-- Ban Giám đốc: Phê duyệt quy trình và đảm bảo cung cấp đầy đủ nguồn lực triển khai.
-- Trưởng bộ phận: Phổ biến, hướng dẫn và giám sát việc thực hiện đúng quy trình.
-- Nhân viên thực hiện: Tuân thủ nghiêm ngặt các bước hướng dẫn và ghi chép biểu mẫu đầy đủ.
-
-4. NỘI DUNG THỰC HIỆN CHI TIẾT:
-4.1 Chuẩn bị: Kiểm tra tình trạng vệ sinh trang thiết bị, phương tiện đo và bảo hộ lao động.
-4.2 Thao tác chuẩn: Tiến hành theo đúng trình tự kỹ thuật và thông số quy định.
-4.3 Giám sát & Ghi nhận: Theo dõi liên tục các chỉ số kiểm soát và đối chiếu tiêu chuẩn.
-4.4 Xử lý bất thường: Khi phát hiện sai lệch, lập tức cô lập sản phẩm và báo cáo Đội trưởng ATTP/QC.
-
-5. BIỂU MẪU & HỒ SƠ LƯU KÈM:
-- Biểu mẫu kiểm soát thông số công đoạn
-- Báo cáo sự không phù hợp & phiếu CAPA (khi có phát sinh sự cố)`;
+    return t("docs_ext.tpl_default_content", {
+      title: doc.doc_title,
+      department: doc.department || "Ban QLCL & ATTP",
+    });
   };
 
   // Mở Trình Soạn thảo Văn bản Trực tiếp Chuẩn Word / Google Docs Clone (ISO 22000)
@@ -752,9 +655,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
         }));
         setExportingDoc({ ...updatedDoc, content: cleanContent });
         setExportContent(cleanContent);
-        toast.success(
-          "Đã đồng bộ toàn bộ tài liệu (mã số, tiêu đề, phòng ban, toàn văn sạch) vào biểu mẫu!",
-        );
+        toast.success(t("docs_ext.toast_sync_form_success"));
       }
 
       // 2. Nếu là tài liệu đã lưu trên hệ thống (có UUID thực tế)
@@ -797,11 +698,11 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
         setExportingDoc({ ...updatedDoc, content: cleanContent });
         setExportContent(cleanContent);
 
-        toast.success("Đã lưu toàn bộ thông tin và nội dung tài liệu thành công vào hệ thống!");
+        toast.success(t("docs_ext.toast_save_system_success"));
       }
     } catch (err: any) {
       console.error("Lỗi khi lưu tài liệu:", err);
-      toast.error(err?.response?.data?.detail || "Không thể lưu thông tin tài liệu");
+      toast.error(err?.response?.data?.detail || t("docs_ext.toast_save_error"));
     }
   };
 
@@ -809,9 +710,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
   const handleExportPDFFromEditor = async (updatedDoc: DocumentItem, cleanHtml: string) => {
     try {
       const filename = `${updatedDoc.doc_code || "TAI-LIEU"}_${(updatedDoc.doc_title || "ISO22000").replace(/[/\\?%*:|"<>]/g, "_")}.pdf`;
-      toast.info("Đang tạo và tải tệp PDF...");
+      toast.info(t("docs_ext.toast_pdf_generating"));
       await exportHtmlStringToPdf(cleanHtml, filename);
-      toast.success(`Đã tải xuống file ${filename}!`);
+      toast.success(t("docs_ext.toast_pdf_downloaded", { filename }));
     } catch (e) {
       console.error(e);
       printHtml(cleanHtml);
@@ -977,55 +878,55 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             </td>
             <td class="title-box">
               <div style="font-size: 9.5px; font-weight: bold; color: #475569; text-transform: uppercase;">
-                HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM
+                ${t("docs_ext.print_fsms_header")}
               </div>
               <div class="title-main">${exportingDoc.doc_title}</div>
             </td>
             <td class="meta-box">
-              <div><b>Mã số:</b> ${exportingDoc.doc_code}</div>
-              <div><b>Phân cấp:</b> ${DOC_TYPES[exportingDoc.doc_type]?.label || exportingDoc.doc_type}</div>
-              <div><b>Lần ban hành:</b> v${exportingDoc.current_version}</div>
-              <div><b>Ngày hiệu lực:</b> ${exportingDoc.effective_date || "2026-08-25"}</div>
-              <div><b>Trang:</b> 1 / 1</div>
+              <div><b>${t("docs_ext.print_code")}</b> ${exportingDoc.doc_code}</div>
+              <div><b>${t("docs_ext.print_tier")}</b> ${t(`docs_ext.type_${exportingDoc.doc_type}`, { defaultValue: DOC_TYPES[exportingDoc.doc_type]?.label || exportingDoc.doc_type })}</div>
+              <div><b>${t("docs_ext.print_version")}</b> v${exportingDoc.current_version}</div>
+              <div><b>${t("docs_ext.print_effective_date")}</b> ${exportingDoc.effective_date || "2026-08-25"}</div>
+              <div><b>${t("docs_ext.print_page")}</b> 1 / 1</div>
             </td>
           </tr>
         </table>
 
         <div class="meta-grid">
-          <div><b>Đơn vị chủ quản:</b> ${exportingDoc.department || "Ban QLCL & ATTP"}</div>
-          <div><b>Tiêu chuẩn áp dụng:</b> ${exportingDoc.standard || "ISO 22000:2018"}</div>
+          <div><b>${t("docs_ext.print_owner_dept")}</b> ${exportingDoc.department || "Ban QLCL & ATTP"}</div>
+          <div><b>${t("docs_ext.print_standard")}</b> ${exportingDoc.standard || "ISO 22000:2018"}</div>
         </div>
 
         <div class="content-body">${exportContent.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
 
         <div class="signatures-container">
-          <div class="sig-header">TRÁCH NHIỆM PHÊ DUYỆT THÔNG TIN DẠNG VĂN BẢN</div>
+          <div class="sig-header">${t("docs_ext.print_sig_header")}</div>
           <table class="sig-table">
             <tr>
               <td class="sig-col">
-                <div class="sig-title">NGƯỜI SOẠN THẢO</div>
-                <div class="sig-sub">(Ký & ghi rõ họ tên)</div>
+                <div class="sig-title">${t("docs_ext.print_sig_drafter")}</div>
+                <div class="sig-sub">${t("docs_ext.print_sig_drafter_sub")}</div>
                 <div class="sig-space"></div>
-                <div class="sig-name">Cán bộ ISO / QA</div>
+                <div class="sig-name">${t("docs_ext.print_sig_drafter_role")}</div>
               </td>
               <td class="sig-col">
-                <div class="sig-title">NGƯỜI THẨM TRA</div>
-                <div class="sig-sub">(Trưởng Ban ATTP)</div>
+                <div class="sig-title">${t("docs_ext.print_sig_reviewer")}</div>
+                <div class="sig-sub">${t("docs_ext.print_sig_reviewer_sub")}</div>
                 <div class="sig-space"></div>
-                <div class="sig-name">Trưởng ban QLCL & ATTP</div>
+                <div class="sig-name">${t("docs_ext.print_sig_reviewer_role")}</div>
               </td>
               <td class="sig-col">
-                <div class="sig-title">NGƯỜI PHÊ DUYỆT</div>
-                <div class="sig-sub">(Tổng Giám đốc)</div>
+                <div class="sig-title">${t("docs_ext.print_sig_approver")}</div>
+                <div class="sig-sub">${t("docs_ext.print_sig_approver_sub")}</div>
                 <div class="sig-space"></div>
-                <div class="sig-name approved-stamp">${exportingDoc.status === "APPROVED" ? "ĐÃ PHÊ DUYỆT (BGĐ)" : "BẢN THẢO (DRAFT)"}</div>
+                <div class="sig-name approved-stamp">${exportingDoc.status === "APPROVED" ? t("docs_ext.print_sig_approved_stamp") : t("docs_ext.print_sig_draft_stamp")}</div>
               </td>
             </tr>
           </table>
 
           <div class="footer-cert">
             <div><b>WCERT FSMS CERTIFIED</b> • ISO 22000:2018 SYSTEM COMPLIANT</div>
-            <div>Mã xác thực tài liệu điện tử: FSMS-${exportingDoc.doc_code}-2026</div>
+            <div>${t("docs_ext.print_auth_code")} FSMS-${exportingDoc.doc_code}-2026</div>
           </div>
         </div>
       </body>
@@ -1034,9 +935,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
     const filename = `${exportingDoc.doc_code}_${(exportingDoc.doc_title || "ISO22000").replace(/[/\\?%*:|"<>]/g, "_")}.pdf`;
     try {
-      toast.info("Đang tạo và tải tệp PDF...");
+      toast.info(t("docs_ext.toast_pdf_generating"));
       exportHtmlStringToPdf(htmlContent, filename);
-      toast.success(`Đã tải xuống file ${filename}!`);
+      toast.success(t("docs_ext.toast_pdf_downloaded", { filename }));
     } catch (err) {
       console.error(err);
       printHtml(htmlContent);
@@ -1059,7 +960,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success("Đã tải tệp tài liệu Word (.doc) thành công!");
+    toast.success(t("docs_ext.toast_doc_downloaded"));
   };
 
   // Thống kê nhanh theo cấp
@@ -1081,48 +982,52 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
   const evaluateCompliance = (doc: DocumentItem) => {
     const checks = [
       {
-        title: "Nhận diện & Tiêu đề",
-        clause: "Mục 7.5.2a",
+        title: t("docs_ext.comp_id_title"),
+        clause: t("docs_ext.comp_clause_752a"),
         passed: Boolean(doc.doc_code && doc.doc_title),
         desc:
           doc.doc_code && doc.doc_title
-            ? `Mã [${doc.doc_code}] & tiêu đề rõ ràng`
-            : "Thiếu mã hiệu hoặc tiêu đề",
+            ? t("docs_ext.comp_id_pass", { code: doc.doc_code })
+            : t("docs_ext.comp_id_fail"),
       },
       {
-        title: "Phòng ban phụ trách",
-        clause: "Mục 7.5.2a",
+        title: t("docs_ext.comp_dept_title"),
+        clause: t("docs_ext.comp_clause_752a"),
         passed: Boolean(doc.department),
-        desc: doc.department ? doc.department : "Chưa phân bổ phòng ban",
+        desc: doc.department ? doc.department : t("docs_ext.comp_dept_fail"),
       },
       {
-        title: "Phiên bản hiện hành",
-        clause: "Mục 7.5.2b",
+        title: t("docs_ext.comp_ver_title"),
+        clause: t("docs_ext.comp_clause_752b"),
         passed: Boolean(doc.current_version),
-        desc: `Phiên bản v${doc.current_version || "1.0"}`,
+        desc: t("docs_ext.comp_ver_desc", { version: doc.current_version || "1.0" }),
       },
       {
-        title: "Xem xét & Phê duyệt",
-        clause: "Mục 7.5.2c",
+        title: t("docs_ext.comp_approve_title"),
+        clause: t("docs_ext.comp_clause_752c"),
         passed: doc.status === "APPROVED",
         desc:
           doc.status === "APPROVED"
-            ? `Đã phê duyệt (${doc.approver_name || "Ban ATTP"})`
+            ? t("docs_ext.comp_approve_pass", {
+                approver: doc.approver_name || t("docs_ext.comp_default_approver"),
+              })
             : doc.status === "PENDING_APPROVAL"
-              ? "Đang chờ ký duyệt"
-              : "Bản thảo chưa duyệt",
+              ? t("docs_ext.comp_approve_pending")
+              : t("docs_ext.comp_approve_draft"),
       },
       {
-        title: "Ngày có hiệu lực",
-        clause: "Mục 7.5.3",
+        title: t("docs_ext.comp_eff_title"),
+        clause: t("docs_ext.comp_clause_753"),
         passed: Boolean(doc.effective_date),
-        desc: doc.effective_date ? `Áp dụng: ${doc.effective_date}` : "Chưa đặt ngày hiệu lực",
+        desc: doc.effective_date
+          ? t("docs_ext.comp_eff_pass", { date: doc.effective_date })
+          : t("docs_ext.comp_eff_fail"),
       },
       {
-        title: "Tệp văn bản đính kèm",
-        clause: "Mục 7.5.3",
+        title: t("docs_ext.comp_file_title"),
+        clause: t("docs_ext.comp_clause_753"),
         passed: Boolean(doc.file_url && doc.file_url.trim().length > 0),
-        desc: doc.file_url ? "Đã liên kết tệp số hóa" : "Chưa đính kèm tệp gốc",
+        desc: doc.file_url ? t("docs_ext.comp_file_pass") : t("docs_ext.comp_file_fail"),
       },
     ];
 
@@ -1155,7 +1060,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               className="gap-1.5 border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-xs font-bold shadow-sm transition-all duration-150"
             >
               <BookOpen className="h-3.5 w-3.5 transition-colors" />
-              Hướng Dẫn Nghiệp Vụ
+              {t("docs_ext.btn_guide")}
             </Button>
 
             <Button
@@ -1165,7 +1070,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               className="gap-1.5 border border-purple-400/80 bg-purple-50 text-purple-800 hover:bg-purple-600 hover:text-white hover:border-purple-600 text-xs font-bold shadow-sm transition-all duration-150"
             >
               <GitFork className="h-3.5 w-3.5 transition-colors" />
-              Lưu Đồ Phê Duyệt SOP
+              {t("docs_ext.btn_sop_workflow")}
             </Button>
 
             <Button
@@ -1175,7 +1080,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5 transition-colors" />
-              Xuất file PDF Sổ BM03-KSTL
+              {t("docs_ext.btn_export_master_pdf")}
             </Button>
 
             <Button
@@ -1188,7 +1093,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               <RefreshCw
                 className={`h-3.5 w-3.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
               />
-              Làm mới
+              {t("docs_ext.btn_refresh")}
             </Button>
 
             {canEdit && (
@@ -1199,7 +1104,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 className="gap-1.5 border border-emerald-500/50 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-600 dark:hover:text-white text-xs font-bold shadow-sm transition-all duration-150"
               >
                 <Sparkles className="h-3.5 w-3.5 transition-colors" />
-                Trợ lý AI
+                {t("docs_ext.btn_ai_assistant")}
               </Button>
             )}
 
@@ -1210,7 +1115,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 className="gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150"
               >
                 <Plus className="h-4 w-4" />
-                Tạo tài liệu mới
+                {t("docs_ext.btn_create_doc")}
               </Button>
             )}
           </div>
@@ -1222,13 +1127,13 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
         {[
           {
             id: "INTERNAL_DOCS",
-            label: "Tài liệu nội bộ (BM03-KSTL)",
+            label: t("docs_ext.tab_internal_docs"),
             icon: FileText,
             badge: documents.length,
           },
           {
             id: "CHANGE_REQUESTS",
-            label: "Yêu cầu xem xét (BM01-KSTL)",
+            label: t("docs_ext.tab_change_requests"),
             icon: History,
             badge:
               changeRequests.filter((c) => c.status !== "APPROVED" && c.status !== "REJECTED")
@@ -1236,19 +1141,19 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           },
           {
             id: "DISTRIBUTIONS",
-            label: "Sổ phân phối & Thu hồi (BM02-KSTL)",
+            label: t("docs_ext.tab_distributions"),
             icon: Share2,
             badge: distributions.filter((d) => !d.acknowledged).length || undefined,
           },
           {
             id: "EXTERNAL_DOCS",
-            label: "Tài liệu bên ngoài (BM04-KSTL)",
+            label: t("docs_ext.tab_external_docs"),
             icon: Globe,
             badge: externalDocs.length || undefined,
           },
           {
             id: "PERIODIC_REVIEWS",
-            label: "Soát xét định kỳ (BM05-KSTL)",
+            label: t("docs_ext.tab_periodic_reviews"),
             icon: Clock,
             badge:
               periodicReviews.filter(
@@ -1257,7 +1162,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           },
           {
             id: "RETENTION_RECORDS",
-            label: "Hồ sơ lưu trữ (BM01/BM02-KSHS)",
+            label: t("docs_ext.tab_retention_records"),
             icon: Archive,
             badge: retentionRecords.length || undefined,
           },
@@ -1296,8 +1201,8 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             {[
               {
-                level: "Cấp 1",
-                title: "Chính sách",
+                level: t("docs_ext.kpi_level_1"),
+                title: t("docs_ext.kpi_title_policy"),
                 count: counts.policy,
 
                 code: "POLICY",
@@ -1305,40 +1210,40 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 badge: "bg-purple-500/10 text-purple-700",
               },
               {
-                level: "Cấp 2",
-                title: "Sổ tay FSMS",
+                level: t("docs_ext.kpi_level_2"),
+                title: t("docs_ext.kpi_title_manual"),
                 count: counts.manual,
                 code: "MANUAL",
                 tone: "border-blue-200 bg-blue-500/5 text-blue-700 dark:text-blue-300",
                 badge: "bg-blue-500/10 text-blue-700",
               },
               {
-                level: "Cấp 3",
-                title: "Quy trình (SOP)",
+                level: t("docs_ext.kpi_level_3"),
+                title: t("docs_ext.kpi_title_sop"),
                 count: counts.sop,
                 code: "SOP",
                 tone: "border-emerald-200 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300",
                 badge: "bg-emerald-500/10 text-emerald-700",
               },
               {
-                level: "Cấp 4",
-                title: "Hướng dẫn (WI)",
+                level: t("docs_ext.kpi_level_4"),
+                title: t("docs_ext.kpi_title_wi"),
                 count: counts.wi,
                 code: "WI",
                 tone: "border-amber-200 bg-amber-500/5 text-amber-700 dark:text-amber-300",
                 badge: "bg-amber-500/10 text-amber-700",
               },
               {
-                level: "Cấp 5",
-                title: "Biểu mẫu (FORM)",
+                level: t("docs_ext.kpi_level_5"),
+                title: t("docs_ext.kpi_title_form"),
                 count: counts.form,
                 code: "FORM",
                 tone: "border-sky-200 bg-sky-500/5 text-sky-700 dark:text-sky-300",
                 badge: "bg-sky-500/10 text-sky-700",
               },
               {
-                level: "Tổng hợp",
-                title: "Đã phê duyệt",
+                level: t("docs_ext.kpi_level_summary"),
+                title: t("docs_ext.kpi_title_approved"),
                 count: `${counts.approved}/${counts.total}`,
                 code: "APPROVED",
                 tone: "border-emerald-200 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200",
@@ -1380,13 +1285,13 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             {/* Hàng 1: Tabs phân loại cấp */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
               {[
-                { id: "ALL", label: "Tất cả Cấp" },
-                { id: "POLICY", label: "Chính sách (Cấp 1)" },
-                { id: "MANUAL", label: "Sổ tay (Cấp 2)" },
-                { id: "SOP", label: "Quy trình SOP (Cấp 3)" },
-                { id: "WI", label: "Hướng dẫn WI (Cấp 4)" },
-                { id: "FORM", label: "Biểu mẫu (Cấp 5)" },
-                { id: "RECORD", label: "Hồ sơ" },
+                { id: "ALL", label: t("docs_ext.tab_all") },
+                { id: "POLICY", label: t("docs_ext.filter_tier_policy") },
+                { id: "MANUAL", label: t("docs_ext.filter_tier_manual") },
+                { id: "SOP", label: t("docs_ext.filter_tier_sop") },
+                { id: "WI", label: t("docs_ext.filter_tier_wi") },
+                { id: "FORM", label: t("docs_ext.filter_tier_form") },
+                { id: "RECORD", label: t("docs_ext.filter_tier_record") },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -1413,7 +1318,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                     onChange={(e) => setSelectedDept(e.target.value)}
                     className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                   >
-                    <option value="ALL">Tất cả Phòng ban</option>
+                    <option value="ALL">{t("docs_ext.filter_all_depts")}</option>
                     {departments.map((d) => (
                       <option key={d} value={d}>
                         {d}
@@ -1428,11 +1333,11 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 >
-                  <option value="ALL">Mọi trạng thái</option>
-                  <option value="APPROVED">Đã phê duyệt</option>
-                  <option value="PENDING_APPROVAL">Chờ phê duyệt</option>
-                  <option value="DRAFT">Bản thảo</option>
-                  <option value="OBSOLETE">Hết hiệu lực</option>
+                  <option value="ALL">{t("docs_ext.filter_all_statuses")}</option>
+                  <option value="APPROVED">{t("docs_ext.status_approved")}</option>
+                  <option value="PENDING_APPROVAL">{t("docs_ext.status_pending")}</option>
+                  <option value="DRAFT">{t("docs_ext.status_draft")}</option>
+                  <option value="OBSOLETE">{t("docs_ext.status_obsolete")}</option>
                 </select>
               </div>
 
@@ -1442,7 +1347,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Mã, tên tài liệu, phòng ban..."
+                  placeholder={t("docs_ext.search_placeholder")}
                   className="h-8 pl-8 text-xs"
                 />
               </form>
@@ -1453,9 +1358,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           {!loading && documents.length === 0 ? (
             <EmptyState
               icon={FileText}
-              title="Chưa có tài liệu hoặc quy trình (SOP) nào"
-              description="Khởi tạo hệ thống tài liệu 5 cấp: Chính sách, Sổ tay ATTP, Quy trình chuẩn (SOP), Hướng dẫn công việc và Biểu mẫu."
-              actionLabel="+ Tạo Tài Liệu Mới"
+              title={t("docs_ext.empty_title")}
+              description={t("docs_ext.empty_desc")}
+              actionLabel={t("docs_ext.empty_action")}
               onAction={handleOpenCreate}
               onGuide={() => setShowGuide(true)}
             />
@@ -1465,15 +1370,15 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 <table className="w-full text-left text-xs">
                   <thead className="border-b bg-muted/40 font-semibold text-muted-foreground">
                     <tr>
-                      <th className="w-12 px-4 py-3 text-center">STT</th>
-                      <th className="w-32 px-4 py-3">Mã tài liệu</th>
-                      <th className="px-4 py-3">Tên tài liệu</th>
-                      <th className="w-28 px-4 py-3">Phân cấp</th>
-                      <th className="w-36 px-4 py-3">Phòng ban</th>
-                      <th className="w-20 px-4 py-3 text-center">Phiên bản</th>
-                      <th className="w-32 px-4 py-3">Trạng thái</th>
-                      <th className="w-28 px-4 py-3">Ngày hiệu lực</th>
-                      <th className="w-36 px-4 py-3 text-right">Thao tác</th>
+                      <th className="w-12 px-4 py-3 text-center">{t("docs_ext.col_no")}</th>
+                      <th className="w-32 px-4 py-3">{t("docs_ext.col_code")}</th>
+                      <th className="px-4 py-3">{t("docs_ext.col_title")}</th>
+                      <th className="w-28 px-4 py-3">{t("docs_ext.col_tier")}</th>
+                      <th className="w-36 px-4 py-3">{t("docs_ext.col_dept")}</th>
+                      <th className="w-20 px-4 py-3 text-center">{t("docs_ext.col_version")}</th>
+                      <th className="w-32 px-4 py-3">{t("docs_ext.col_status")}</th>
+                      <th className="w-28 px-4 py-3">{t("docs_ext.col_effective_date")}</th>
+                      <th className="w-36 px-4 py-3 text-right">{t("docs_ext.col_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -1482,7 +1387,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         <td colSpan={9} className="py-12 text-center text-muted-foreground">
                           <div className="inline-flex items-center gap-2">
                             <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-                            <span>Đang tải dữ liệu tài liệu từ máy chủ...</span>
+                            <span>{t("docs_ext.loading_docs")}</span>
                           </div>
                         </td>
                       </tr>
@@ -1491,17 +1396,15 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         <td colSpan={9} className="py-12 text-center text-muted-foreground">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <FileText className="h-8 w-8 text-muted-foreground/50" />
-                            <p className="font-medium">Không tìm thấy tài liệu phù hợp</p>
-                            <p className="text-[11px]">
-                              Hãy thử tìm kiếm với từ khóa khác hoặc tạo tài liệu mới.
-                            </p>
+                            <p className="font-medium">{t("docs_ext.no_match_title")}</p>
+                            <p className="text-[11px]">{t("docs_ext.no_match_desc")}</p>
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={handleOpenCreate}
                               className="mt-2 gap-1.5 text-xs"
                             >
-                              <Plus className="h-3.5 w-3.5" /> Tạo tài liệu ngay
+                              <Plus className="h-3.5 w-3.5" /> {t("docs_ext.btn_create_now")}
                             </Button>
                           </div>
                         </td>
@@ -1519,10 +1422,10 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                             </td>
                             <td className="px-4 py-3 font-semibold text-primary">
                               <div className="flex items-center gap-1.5">
-                                <button
+                                  <button
                                   onClick={() => handleOpenExportPDF(doc)}
                                   className="font-mono font-bold text-primary hover:underline hover:text-primary/80 transition text-left"
-                                  title="Xem văn bản & Xuất PDF"
+                                  title={t("docs_ext.tooltip_view_pdf")}
                                 >
                                   {doc.doc_code}
                                 </button>
@@ -1539,8 +1442,8 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                   }}
                                   title={
                                     doc.file_url
-                                      ? "Mở tệp đính kèm / Xem văn bản"
-                                      : "Xem văn bản chuẩn ISO"
+                                      ? t("docs_ext.tooltip_open_attachment")
+                                      : t("docs_ext.tooltip_view_iso")
                                   }
                                   className="text-muted-foreground hover:text-primary transition p-0.5 rounded"
                                 >
@@ -1552,13 +1455,13 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                               <button
                                 onClick={() => handleOpenExportPDF(doc)}
                                 className="font-medium text-foreground hover:text-primary transition text-left block"
-                                title="Xem văn bản & Xuất PDF"
+                                title={t("docs_ext.tooltip_view_pdf")}
                               >
                                 {doc.doc_title}
                               </button>
                               {doc.standard && (
                                 <div className="text-[10px] text-muted-foreground">
-                                  Tiêu chuẩn:{" "}
+                                  {t("docs_ext.label_standard")}{" "}
                                   <span className="font-medium text-foreground/80">
                                     {doc.standard}
                                   </span>
@@ -1569,7 +1472,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                               <span
                                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${typeCfg.bg} ${typeCfg.color}`}
                               >
-                                {typeCfg.label}
+                                {t(`docs_ext.type_${doc.doc_type}`, { defaultValue: typeCfg.label })}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-muted-foreground font-medium">
@@ -1583,7 +1486,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusCfg.bg} ${statusCfg.color}`}
                               >
                                 <StatusIcon className="h-3 w-3" />
-                                {statusCfg.label}
+                                {t(`docs_ext.status_${doc.status}`, {
+                                  defaultValue: statusCfg.label,
+                                })}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-muted-foreground">
@@ -1601,7 +1506,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 {/* Nút Xuất PDF / In văn bản */}
                                 <button
                                   onClick={() => handleOpenExportPDF(doc)}
-                                  title="Xuất file PDF / Xem văn bản chuẩn ISO"
+                                  title={t("docs_ext.tooltip_export_pdf")}
                                   className="rounded p-1.5 text-primary hover:bg-primary/10 transition"
                                 >
                                   <FileDown className="h-3.5 w-3.5" />
@@ -1610,7 +1515,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 {/* Nút Xem chi tiết */}
                                 <button
                                   onClick={() => setViewingDoc(doc)}
-                                  title="Xem chi tiết & Đánh giá tuân thủ"
+                                  title={t("docs_ext.tooltip_view_detail")}
                                   className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition"
                                 >
                                   <Eye className="h-3.5 w-3.5" />
@@ -1622,7 +1527,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                     setRevisionsDoc(doc);
                                     setRevisionInitialCR(null);
                                   }}
-                                  title="Lịch sử phiên bản & Bản sửa đổi (ISO 22000 Cl. 7.5)"
+                                  title={t("docs_ext.tooltip_revisions")}
                                   className="rounded p-1.5 text-blue-600 hover:bg-blue-500/10 dark:text-blue-400 transition"
                                 >
                                   <GitFork className="h-3.5 w-3.5" />
@@ -1632,7 +1537,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 {doc.status !== "APPROVED" && (isManagement || isAdmin) && (
                                   <button
                                     onClick={() => handleQuickApprove(doc)}
-                                    title="Phê duyệt nhanh tài liệu (Ban Giám Đốc)"
+                                    title={t("docs_ext.tooltip_quick_approve")}
                                     className="rounded p-1.5 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400 transition"
                                   >
                                     <Check className="h-3.5 w-3.5" />
@@ -1643,7 +1548,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 {canEdit && (
                                   <button
                                     onClick={() => handleOpenEdit(doc)}
-                                    title="Chỉnh sửa tài liệu"
+                                    title={t("docs_ext.tooltip_edit")}
                                     className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
@@ -1660,7 +1565,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                         title: doc.doc_title,
                                       })
                                     }
-                                    title="Xóa tài liệu"
+                                    title={t("docs_ext.tooltip_delete")}
                                     className="rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -1679,11 +1584,10 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               {/* Footer bảng */}
               <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
                 <div>
-                  Hiển thị <b>{documents.length}</b> tài liệu
+                  {t("docs_ext.footer_showing")} <b>{documents.length}</b>{" "}
+                  {t("docs_ext.footer_docs")}
                 </div>
-                <div className="text-[11px]">
-                  Hệ thống quản lý thông tin dạng văn bản theo ISO 22000:2018
-                </div>
+                <div className="text-[11px]">{t("docs_ext.footer_iso_note")}</div>
               </div>
             </div>
           )}
@@ -1710,7 +1614,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               setRevisionInitialCR(cr);
             } else {
               toast.error(
-                `Không tìm thấy tài liệu gốc tương ứng với mã "${cr.doc_code || "liên quan"}".`,
+                t("docs_ext.toast_cr_doc_not_found", {
+                  code: cr.doc_code || t("docs_ext.cr_related_fallback"),
+                }),
               );
             }
           }}
@@ -1777,8 +1683,8 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
           <DialogHeader>
             <DialogTitle className="text-base font-bold">
               {editingDoc
-                ? `Chỉnh sửa tài liệu: ${editingDoc.doc_code}`
-                : "Tạo mới tài liệu ISO 22000"}
+                ? t("docs_ext.modal_edit_title", { code: editingDoc.doc_code })
+                : t("docs_ext.modal_create_title")}
             </DialogTitle>
           </DialogHeader>
 
@@ -1786,11 +1692,11 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className="text-xs">
-                  Mã tài liệu <span className="text-destructive">*</span>
+                  {t("docs_ext.form_doc_code")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   required
-                  placeholder="Ví dụ: SOP-HACCP-01"
+                  placeholder={t("docs_ext.form_doc_code_placeholder")}
                   value={formData.doc_code}
                   onChange={(e) => setFormData({ ...formData, doc_code: e.target.value })}
                   className="h-9 text-xs font-medium uppercase"
@@ -1799,7 +1705,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
               <div className="space-y-1.5">
                 <Label className="text-xs">
-                  Phân cấp tài liệu <span className="text-destructive">*</span>
+                  {t("docs_ext.form_doc_tier")} <span className="text-destructive">*</span>
                 </Label>
                 <select
                   value={formData.doc_type}
@@ -1828,22 +1734,22 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   }}
                   className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 >
-                  <option value="POLICY">Cấp 1 — Chính sách (POLICY)</option>
-                  <option value="MANUAL">Cấp 2 — Sổ tay (MANUAL)</option>
-                  <option value="SOP">Cấp 3 — Quy trình (SOP)</option>
-                  <option value="WI">Cấp 4 — Hướng dẫn công việc (WI)</option>
-                  <option value="FORM">Cấp 5 — Biểu mẫu (FORM)</option>
-                  <option value="RECORD">Hồ sơ ghi chép (RECORD)</option>
+                  <option value="POLICY">{t("docs_ext.opt_policy")}</option>
+                  <option value="MANUAL">{t("docs_ext.opt_manual")}</option>
+                  <option value="SOP">{t("docs_ext.opt_sop")}</option>
+                  <option value="WI">{t("docs_ext.opt_wi")}</option>
+                  <option value="FORM">{t("docs_ext.opt_form")}</option>
+                  <option value="RECORD">{t("docs_ext.opt_record")}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
                 <Label className="text-xs">
-                  Tên tài liệu <span className="text-destructive">*</span>
+                  {t("docs_ext.form_doc_title")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   required
-                  placeholder="Ví dụ: Quy trình Phân tích mối nguy & Thiết lập Điểm kiểm soát tới hạn (CCP)"
+                  placeholder={t("docs_ext.form_doc_title_placeholder")}
                   value={formData.doc_title}
                   onChange={(e) => setFormData({ ...formData, doc_title: e.target.value })}
                   className="h-9 text-xs"
@@ -1852,7 +1758,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
               <div className="space-y-1.5">
                 <Label className="text-xs">
-                  Phòng ban phụ trách <span className="text-destructive">*</span>
+                  {t("docs_ext.form_dept")} <span className="text-destructive">*</span>
                 </Label>
                 <select
                   value={formData.department}
@@ -1868,7 +1774,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Tiêu chuẩn áp dụng</Label>
+                <Label className="text-xs">{t("docs_ext.form_standard")}</Label>
                 <select
                   value={formData.standard}
                   onChange={(e) => setFormData({ ...formData, standard: e.target.value })}
@@ -1883,7 +1789,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Phiên bản</Label>
+                <Label className="text-xs">{t("docs_ext.form_version")}</Label>
                 <Input
                   placeholder="1.0"
                   value={formData.current_version}
@@ -1893,21 +1799,21 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Trạng thái phê duyệt</Label>
+                <Label className="text-xs">{t("docs_ext.form_status")}</Label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 >
-                  <option value="DRAFT">Bản thảo (DRAFT)</option>
-                  <option value="PENDING_APPROVAL">Chờ phê duyệt (PENDING_APPROVAL)</option>
-                  <option value="APPROVED">Đã phê duyệt (APPROVED)</option>
-                  <option value="OBSOLETE">Hết hiệu lực (OBSOLETE)</option>
+                  <option value="DRAFT">{t("docs_ext.opt_status_draft")}</option>
+                  <option value="PENDING_APPROVAL">{t("docs_ext.opt_status_pending")}</option>
+                  <option value="APPROVED">{t("docs_ext.opt_status_approved")}</option>
+                  <option value="OBSOLETE">{t("docs_ext.opt_status_obsolete")}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Ngày có hiệu lực</Label>
+                <Label className="text-xs">{t("docs_ext.form_effective_date")}</Label>
                 <Input
                   type="date"
                   value={formData.effective_date}
@@ -1921,7 +1827,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold flex items-center gap-1.5 text-primary">
                     <LinkIcon className="h-3.5 w-3.5" />
-                    Đường dẫn tài liệu điện tử (Link Docs / PDF)
+                    {t("docs_ext.form_file_url")}
                   </Label>
                   <button
                     type="button"
@@ -1930,7 +1836,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         {
                           document_id: editingDoc?.document_id || "preview",
                           doc_code: formData.doc_code || "SOP-FSMS-01",
-                          doc_title: formData.doc_title || "Tài liệu ISO 22000",
+                          doc_title: formData.doc_title || t("docs_ext.default_doc_title"),
                           doc_type: formData.doc_type,
                           department: formData.department,
                           standard: formData.standard,
@@ -1944,7 +1850,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-800 transition"
                   >
                     <ExternalLink className="h-3 w-3" />
-                    Soạn thảo văn bản trực tiếp (Word / Docs)
+                    {t("docs_ext.btn_word_editor")}
                   </button>
                 </div>
                 <Input
@@ -1954,8 +1860,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   className="h-9 text-xs font-mono bg-muted/20"
                 />
                 <p className="text-[10.5px] text-muted-foreground">
-                  🔗 Link truy cập nhanh trực tiếp vào giao diện Form văn bản chuẩn ISO 22000 & Xuất
-                  file PDF.
+                  {t("docs_ext.form_file_url_hint")}
                 </p>
               </div>
 
@@ -1963,20 +1868,23 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               <div className="space-y-1.5 sm:col-span-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold">
-                    Nội dung văn bản gốc (Toàn văn Quy trình / SOP){" "}
-                    <span className="text-primary font-normal">• Nguồn dữ liệu xuất PDF</span>
+                    {t("docs_ext.form_content_label")}{" "}
+                    <span className="text-primary font-normal">
+                      {t("docs_ext.form_content_badge")}
+                    </span>
                   </Label>
                 </div>
                 <textarea
                   rows={8}
-                  placeholder="Nhập hoặc chỉnh sửa toàn văn quy trình (Mục đích, Phạm vi, Trách nhiệm, Nội dung thực hiện, Biểu mẫu lưu kèm)..."
+                  placeholder={t("docs_ext.form_content_placeholder")}
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                   className="w-full rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  💡 Mọi thay đổi nội dung ở đây sẽ được đồng bộ ngay lập tức khi mở{" "}
-                  <b>Link Docs ở trên</b> hoặc xuất file PDF.
+                  {t("docs_ext.form_content_hint_prefix")}{" "}
+                  <b>{t("docs_ext.form_content_hint_bold")}</b>{" "}
+                  {t("docs_ext.form_content_hint_suffix")}
                 </p>
               </div>
             </div>
@@ -1988,10 +1896,10 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 size="sm"
                 onClick={() => setIsCreateOpen(false)}
               >
-                Hủy
+                {t("docs_ext.btn_cancel")}
               </Button>
               <Button type="submit" size="sm">
-                {editingDoc ? "Lưu thay đổi" : "Tạo tài liệu"}
+                {editingDoc ? t("docs_ext.btn_save_changes") : t("docs_ext.btn_create_submit")}
               </Button>
             </DialogFooter>
           </form>
@@ -2016,7 +1924,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         <span
                           className={`rounded border px-2 py-0.5 text-xs font-semibold ${typeInfo.bg} ${typeInfo.color}`}
                         >
-                          {typeInfo.label}
+                          {t(`docs_ext.type_${viewingDoc.doc_type}`, {
+                            defaultValue: typeInfo.label,
+                          })}
                         </span>
                         <DialogTitle className="text-base font-bold text-foreground">
                           {viewingDoc.doc_code}
@@ -2028,7 +1938,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   {/* Tiêu đề & Thông tin cơ bản */}
                   <div className="rounded-xl border bg-muted/20 p-3 space-y-1.5">
                     <div className="text-[11px] font-medium text-muted-foreground">
-                      Tên tài liệu:
+                      {t("docs_ext.view_doc_title_label")}
                     </div>
                     <div className="text-sm font-bold text-foreground leading-snug">
                       {viewingDoc.doc_title}
@@ -2036,14 +1946,14 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <span className="inline-flex items-center gap-1 rounded bg-background px-2 py-0.5 text-[11px] font-medium border text-muted-foreground">
                         <Building2 className="h-3 w-3 text-primary" />
-                        Phòng ban:{" "}
+                        {t("docs_ext.view_dept_label")}{" "}
                         <b className="text-foreground">
                           {viewingDoc.department || "Ban QLCL & ATTP"}
                         </b>
                       </span>
                       <span className="inline-flex items-center gap-1 rounded bg-background px-2 py-0.5 text-[11px] font-medium border text-muted-foreground">
                         <Award className="h-3 w-3 text-primary" />
-                        Tiêu chuẩn:{" "}
+                        {t("docs_ext.view_standard_label")}{" "}
                         <b className="text-foreground">{viewingDoc.standard || "ISO 22000:2018"}</b>
                       </span>
                     </div>
@@ -2052,7 +1962,9 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   {/* Bảng Metadata 4 ô */}
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-lg border bg-card p-2">
-                      <div className="text-[10.5px] text-muted-foreground">Phiên bản hiện tại</div>
+                      <div className="text-[10.5px] text-muted-foreground">
+                        {t("docs_ext.view_current_version")}
+                      </div>
                       <div className="mt-0.5 font-bold text-foreground">
                         v{viewingDoc.current_version}
                       </div>
@@ -2060,29 +1972,35 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
                     <div className="rounded-lg border bg-card p-2">
                       <div className="text-[10.5px] text-muted-foreground">
-                        Trạng thái phê duyệt
+                        {t("docs_ext.view_approval_status")}
                       </div>
                       <div className="mt-0.5 font-bold">
                         <span
                           className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${statusInfo.bg} ${statusInfo.color}`}
                         >
                           <StatusIcon className="h-3 w-3" />
-                          {statusInfo.label}
+                          {t(`docs_ext.status_${viewingDoc.status}`, {
+                            defaultValue: statusInfo.label,
+                          })}
                         </span>
                       </div>
                     </div>
 
                     <div className="rounded-lg border bg-card p-2">
-                      <div className="text-[10.5px] text-muted-foreground">Ngày có hiệu lực</div>
+                      <div className="text-[10.5px] text-muted-foreground">
+                        {t("docs_ext.view_effective_date")}
+                      </div>
                       <div className="mt-0.5 font-semibold text-foreground">
-                        {viewingDoc.effective_date || "Chưa thiết lập"}
+                        {viewingDoc.effective_date || t("docs_ext.view_not_set")}
                       </div>
                     </div>
 
                     <div className="rounded-lg border bg-card p-2">
-                      <div className="text-[10.5px] text-muted-foreground">Người phê duyệt</div>
+                      <div className="text-[10.5px] text-muted-foreground">
+                        {t("docs_ext.view_approver")}
+                      </div>
                       <div className="mt-0.5 font-semibold text-foreground">
-                        {viewingDoc.approver_name || "Quản trị viên FSMS"}
+                        {viewingDoc.approver_name || t("docs_ext.view_default_approver")}
                       </div>
                     </div>
                   </div>
@@ -2092,7 +2010,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                     <div className="flex items-center justify-between text-xs font-semibold text-primary">
                       <span className="flex items-center gap-1.5">
                         <FolderOpen className="h-3.5 w-3.5" />
-                        Văn bản điện tử & Tệp đính kèm
+                        {t("docs_ext.view_attachments_title")}
                       </span>
                       <Button
                         size="sm"
@@ -2103,7 +2021,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         className="gap-1 h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
                       >
                         <FileDown className="h-3.5 w-3.5" />
-                        Xem Văn bản & Xuất PDF
+                        {t("docs_ext.btn_view_export_pdf")}
                       </Button>
                     </div>
 
@@ -2128,7 +2046,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                                 setTimeout(() => setIsCopiedUrl(false), 2000);
                               }
                             }}
-                            title="Copy đường dẫn tệp"
+                            title={t("docs_ext.tooltip_copy_url")}
                             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition"
                           >
                             {isCopiedUrl ? (
@@ -2142,14 +2060,14 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                             onClick={() => void openDocumentAttachment(viewingDoc.file_url!)}
                             className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 transition"
                           >
-                            <span>Mở tệp ngoài</span>
+                            <span>{t("docs_ext.btn_open_external")}</span>
                             <ExternalLink className="h-3 w-3" />
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div className="rounded-lg border border-dashed p-2 text-center text-xs text-muted-foreground">
-                        Tài liệu đã được tích hợp toàn văn và sẵn sàng xuất bản in chuẩn ISO 22000.
+                        {t("docs_ext.view_integrated_text")}
                       </div>
                     )}
                   </div>
@@ -2159,11 +2077,15 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                     <div className="flex items-center justify-between border-b pb-1.5">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                         <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                        <span>Kiểm tra Tuân thủ ISO 22000:2018 (Mục 7.5)</span>
+                        <span>{t("docs_ext.comp_header")}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="text-xs font-bold text-foreground">
-                          {comp.passedCount}/{comp.total} Đạt ({comp.percentage}%)
+                          {t("docs_ext.comp_passed_summary", {
+                            passed: comp.passedCount,
+                            total: comp.total,
+                            percentage: comp.percentage,
+                          })}
                         </span>
                       </div>
                     </div>
@@ -2206,7 +2128,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
                   <DialogFooter className="gap-2 pt-1 flex-wrap sm:flex-nowrap">
                     <Button size="sm" variant="outline" onClick={() => setViewingDoc(null)}>
-                      Đóng
+                      {t("docs_ext.btn_close")}
                     </Button>
                     <Button
                       size="sm"
@@ -2218,7 +2140,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                       className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                     >
                       <FileDown className="h-3.5 w-3.5" />
-                      Xuất file PDF
+                      {t("docs_ext.btn_export_pdf")}
                     </Button>
                     <Button
                       size="sm"
@@ -2232,7 +2154,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                       className="gap-1.5 border border-blue-300 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-900/40 text-xs font-semibold shadow-sm"
                     >
                       <GitFork className="h-3.5 w-3.5" />
-                      Lịch sử & Sửa đổi (ISO 7.5)
+                      {t("docs_ext.btn_revisions_iso")}
                     </Button>
                     <Button
                       size="sm"
@@ -2242,7 +2164,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                         handleOpenEdit(docToEdit);
                       }}
                     >
-                      Chỉnh sửa tài liệu
+                      {t("docs_ext.btn_edit_doc")}
                     </Button>
                   </DialogFooter>
                 </div>
@@ -2260,7 +2182,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                 <Sparkles className="h-4 w-4" />
               </div>
               <DialogTitle className="text-base font-bold">
-                Trợ lý AI Soạn thảo SOP & Tài liệu Chuẩn ISO 22000
+                {t("docs_ext.ai_modal_title")}
               </DialogTitle>
             </div>
           </DialogHeader>
@@ -2269,13 +2191,13 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             {/* Lựa chọn mẫu nhanh */}
             <div>
               <Label className="text-xs font-semibold">
-                Chọn chủ đề mẫu theo tiêu chuẩn ISO 22000 / HACCP:
+                {t("docs_ext.ai_select_topic")}
               </Label>
               <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {AI_SOP_TEMPLATES.map((tpl) => (
                   <button
                     key={tpl.code}
-                    onClick={() => setSelectedAITemplate(tpl)}
+                    onClick={() => setSelectedAITemplateCode(tpl.code)}
                     className={`rounded-lg border p-2 text-left transition ${
                       selectedAITemplate.code === tpl.code
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
@@ -2311,12 +2233,12 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
                   {isCopiedAI ? (
                     <>
                       <Check className="h-3 w-3 text-emerald-600" />
-                      <span className="text-emerald-600">Đã copy</span>
+                      <span className="text-emerald-600">{t("docs_ext.btn_copied")}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3 w-3" />
-                      <span>Copy nội dung</span>
+                      <span>{t("docs_ext.btn_copy_content")}</span>
                     </>
                   )}
                 </button>
@@ -2334,7 +2256,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
 
           <DialogFooter className="gap-2 flex-wrap sm:flex-nowrap">
             <Button variant="outline" size="sm" onClick={() => setIsAIAssistantOpen(false)}>
-              Đóng
+              {t("docs_ext.btn_close")}
             </Button>
             <Button
               size="sm"
@@ -2358,7 +2280,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5" />
-              Xuất file PDF Bản thảo
+              {t("docs_ext.btn_export_draft_pdf")}
             </Button>
             <Button
               size="sm"
@@ -2366,7 +2288,7 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
               className="gap-1.5"
             >
               <FileCheck className="h-3.5 w-3.5" />
-              Điền vào Form tạo tài liệu
+              {t("docs_ext.btn_apply_to_form")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2443,13 +2365,15 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             <h3 className="text-lg font-bold text-slate-900">{sopWorkflowTemplate.title}</h3>
             <p className="text-sm text-slate-600">{sopWorkflowTemplate.description}</p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-medium">
-              <div className="rounded-lg border p-3 bg-slate-50">1. Soạn thảo (DRAFT)</div>
-              <div className="rounded-lg border p-3 bg-amber-50">2. Soát xét QA (UNDER_REVIEW)</div>
-              <div className="rounded-lg border p-3 bg-emerald-50">3. Ban hành độc lập (EFFECTIVE)</div>
-              <div className="rounded-lg border p-3 bg-slate-100">4. Bản cũ (SUPERSEDED)</div>
+              <div className="rounded-lg border p-3 bg-slate-50">{t("docs_ext.wf_step_1")}</div>
+              <div className="rounded-lg border p-3 bg-amber-50">{t("docs_ext.wf_step_2")}</div>
+              <div className="rounded-lg border p-3 bg-emerald-50">{t("docs_ext.wf_step_3")}</div>
+              <div className="rounded-lg border p-3 bg-slate-100">{t("docs_ext.wf_step_4")}</div>
             </div>
             <div className="flex justify-end">
-              <Button onClick={() => setShowSopWorkflowModal(false)}>Đóng</Button>
+              <Button onClick={() => setShowSopWorkflowModal(false)}>
+                {t("docs_ext.btn_close")}
+              </Button>
             </div>
           </div>
         </div>
@@ -2464,9 +2388,12 @@ Quy định trình tự và các bước thao tác chuẩn cho: ${doc.doc_title}
             setDeletingDocItem(null);
           }
         }}
-        title="Xác nhận xóa tài liệu"
-        description={`Bạn có chắc chắn muốn xoá tài liệu [${deletingDocItem?.code}] - "${deletingDocItem?.title}" không? Hành động này sẽ loại bỏ tài liệu khỏi hệ thống FSMS và không thể hoàn tác.`}
-        confirmLabel="Xóa tài liệu"
+        title={t("docs_ext.delete_confirm_title")}
+        description={t("docs_ext.delete_confirm_desc", {
+          code: deletingDocItem?.code || "",
+          title: deletingDocItem?.title || "",
+        })}
+        confirmLabel={t("docs_ext.delete_confirm_btn")}
         variant="destructive"
       />
 

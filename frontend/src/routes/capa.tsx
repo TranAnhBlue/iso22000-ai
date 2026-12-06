@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,17 +49,15 @@ import { LOGO_BASE64 } from "@/assets/logoBase64";
 export const Route = createFileRoute("/capa")({
   head: () => ({
     meta: [
-      { title: "CAPA & Xử Lý Sự Không Phù Hợp – WCERT FSMS" },
+      { title: i18n.t("capa_ext.meta.title") },
       {
         name: "description",
-        content:
-          "Hệ thống quản lý sự không phù hợp (NC), phân tích 5-Why, sơ đồ xương cá Ishikawa và thẩm tra hiệu lực CAPA.",
+        content: i18n.t("capa_ext.meta.description"),
       },
-      { property: "og:title", content: "CAPA & Xử Lý Sự Không Phù Hợp – WCERT ISO 22000:2018" },
+      { property: "og:title", content: i18n.t("capa_ext.meta.ogTitle") },
       {
         property: "og:description",
-        content:
-          "Quy trình CAPA theo ISO 22000: phân tích nguyên nhân, xem xét, phê duyệt, thực hiện và thẩm tra hiệu lực.",
+        content: i18n.t("capa_ext.meta.ogDescription"),
       },
     ],
   }),
@@ -245,9 +244,9 @@ function CAPAManagementPage() {
       setNcs(ncsRes.data);
       setCapas(capasRes.data);
     } catch (err: any) {
-      console.error("Lỗi khi tải dữ liệu CAPA:", err);
+      console.error("Error loading CAPA data:", err);
       toast.error(
-        "Không thể tải danh sách sự cố & CAPA: " + (err.response?.data?.detail || err.message),
+        t("capa_ext.toast.loadError", { error: err.response?.data?.detail || err.message }),
       );
     } finally {
       setLoading(false);
@@ -293,109 +292,109 @@ function CAPAManagementPage() {
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <img src="${LOGO_BASE64}" style="height: 44px; width: auto; object-fit: contain;" alt="Logo" />
                   <div>
-                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
-                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Ban Quản lý CL & ATTP (FSMS)</div>
+                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">${t("capa_ext.printModal.companyName")}</div>
+                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">${t("capa_ext.printModal.deptName")}</div>
                   </div>
                 </div>
               </td>
               <td style="width: 48%; text-align: center;">
-                <div class="title">PHIẾU XỬ LÝ SỰ KHÔNG PHÙ HỢP & CAPA</div>
-                <div class="sub">(Hệ Thống Quản Lý An Toàn Thực Phẩm - ISO 22000:2018)</div>
+                <div class="title">${t("capa_ext.printModal.formTitle")}</div>
+                <div class="sub">${t("capa_ext.printModal.formSubtitle")}</div>
               </td>
               <td style="width: 24%; font-size: 8.5pt; text-align: left; padding-left: 10px;">
-                <div><b>Mã BM:</b> BM-CAPA-01</div>
-                <div><b>Tiêu chuẩn:</b> ISO 22000:2018</div>
-                <div><b>Lần BH:</b> 02/2026</div>
-                <div><b>Mã Phiếu:</b> <strong style="color: #b91c1c;">${capa.capa_number}</strong></div>
+                <div><b>${t("capa_ext.printModal.formCodeLabel")}</b> BM-CAPA-01</div>
+                <div><b>${t("capa_ext.printModal.standardLabel")}</b> ISO 22000:2018</div>
+                <div><b>${t("capa_ext.printModal.issueLabel")}</b> 02/2026</div>
+                <div><b>${t("capa_ext.printModal.docNoLabel")}</b> <strong style="color: #b91c1c;">${capa.capa_number}</strong></div>
               </td>
             </tr>
           </table>
         </div>
 
         <div class="sec-box">
-          <div class="sec-hdr">I. THÔNG TIN SỰ KHÔNG PHÙ HỢP (NON-CONFORMANCE DETAILS)</div>
+          <div class="sec-hdr">${t("capa_ext.printModal.sec1Title")}</div>
           <div class="sec-body">
             <div class="grid-2">
               <div class="col">
-                <div><b>Tiêu đề sự cố:</b> ${capa.title}</div>
-                <div><b>Mã sự cố NC:</b> ${capa.nc_number || "NC-2026"}</div>
+                <div><b>${t("capa_ext.printModal.ncTitleLabel")}</b> ${capa.title}</div>
+                <div><b>${t("capa_ext.printModal.ncCodeLabel")}</b> ${capa.nc_number || "NC-2026"}</div>
               </div>
               <div class="col">
-                <div><b>Bộ phận chịu trách nhiệm:</b> ${capa.assigned_dept}</div>
-                <div><b>Người phụ trách:</b> ${capa.assigned_to_name}</div>
+                <div><b>${t("capa_ext.printModal.deptRespLabel")}</b> ${capa.assigned_dept}</div>
+                <div><b>${t("capa_ext.printModal.picLabel")}</b> ${capa.assigned_to_name}</div>
               </div>
             </div>
           </div>
         </div>
 
         <div class="sec-box">
-          <div class="sec-hdr">II. PHÂN TÍCH NGUYÊN NHÂN GỐC RỄ (ROOT CAUSE ANALYSIS - ĐIỀU KHOẢN 8.9.3)</div>
+          <div class="sec-hdr">${t("capa_ext.printModal.sec2Title")}</div>
           <div class="sec-body">
-            <div><b>Phương pháp áp dụng:</b> ${capa.root_cause_method === "5_WHYS" ? "5-Why Analysis" : "Ishikawa Fishbone Diagram 5M"}</div>
-            <div style="margin-top: 4px;"><b>Kết luận nguyên nhân cốt lõi:</b></div>
-            <div class="content-p">${capa.root_cause_summary || "Đã phân tích và xác định điểm nghẽn quy trình."}</div>
+            <div><b>${t("capa_ext.printModal.methodAppliedLabel")}</b> ${capa.root_cause_method === "5_WHYS" ? "5-Why Analysis" : "Ishikawa Fishbone Diagram 5M"}</div>
+            <div style="margin-top: 4px;"><b>${t("capa_ext.printModal.rootCauseConclusionLabel")}</b></div>
+            <div class="content-p">${capa.root_cause_summary || t("capa_ext.printModal.defaultRootCause")}</div>
           </div>
         </div>
 
         <div class="sec-box">
-          <div class="sec-hdr">III. KẾ HOẠCH KHẮC PHỤC & PHÒNG NGỪA (CORRECTIVE & PREVENTIVE ACTIONS)</div>
+          <div class="sec-hdr">${t("capa_ext.printModal.sec3Title")}</div>
           <div class="sec-body">
-            <div><b>1. Hành động khắc phục nguyên nhân (Corrective Action):</b></div>
+            <div><b>${t("capa_ext.printModal.correctiveActionLabel")}</b></div>
             <div class="content-p">${capa.corrective_action}</div>
             ${
               capa.preventive_action
                 ? `
-              <div><b>2. Biện pháp phòng ngừa tái diễn (Preventive Action):</b></div>
+              <div><b>${t("capa_ext.printModal.preventiveActionLabel")}</b></div>
               <div class="content-p">${capa.preventive_action}</div>
             `
                 : ""
             }
             <div class="grid-2" style="margin-top: 6px; font-weight: bold;">
-              <div class="col">Hạn hoàn thành: ${capa.target_date}</div>
-              <div class="col">Ngày thực tế hoàn tất: ${capa.completed_date || "Đang thực hiện"}</div>
+              <div class="col">${t("capa_ext.printModal.targetDateLabel")} ${capa.target_date}</div>
+              <div class="col">${t("capa_ext.printModal.actualDateLabel")} ${capa.completed_date || t("capa_ext.printModal.inProgress")}</div>
             </div>
           </div>
         </div>
 
         <div class="sec-box">
-          <div class="sec-hdr">IV. THẨM TRA HIỆU LỰC & KẾT LUẬN ĐÓNG PHIẾU (VERIFICATION)</div>
+          <div class="sec-hdr">${t("capa_ext.printModal.sec4Title")}</div>
           <div class="sec-body">
             <div class="grid-2">
-              <div class="col"><b>Người thẩm tra:</b> ${capa.verified_by_name || "Chưa xác định"}</div>
-              <div class="col"><b>Ngày thẩm tra:</b> ${capa.verification_date || "Theo kế hoạch thẩm tra"}</div>
+              <div class="col"><b>${t("capa_ext.printModal.verifierLabel")}</b> ${capa.verified_by_name || t("capa_ext.printModal.unspecified")}</div>
+              <div class="col"><b>${t("capa_ext.printModal.verifyDateLabel")}</b> ${capa.verification_date || t("capa_ext.printModal.verifyDateFallback")}</div>
             </div>
             <div style="margin-top: 4px;">
-              <b>Kết luận hiệu lực: </b>
+              <b>${t("capa_ext.printModal.effectivenessConclusionLabel")} </b>
               <strong style="color: ${capa.verification_status === "EFFECTIVE" ? "#047857" : "#d97706"};">
-                ${capa.verification_status === "EFFECTIVE" ? "✓ ĐẠT HIỆU LỰC (EFFECTIVE) — ĐỒNG Ý ĐÓNG PHIẾU" : "⏳ ĐANG CHỜ THẨM TRA HIỆU LỰC"}
+                ${capa.verification_status === "EFFECTIVE" ? t("capa_ext.printModal.effectiveFull") : t("capa_ext.printModal.pendingVerifyText")}
               </strong>
             </div>
-            <div class="content-p">${capa.verification_result || "Chưa có kết luận thẩm tra hiệu lực."}</div>
+            <div class="content-p">${capa.verification_result || t("capa_ext.printModal.noVerifyResult")}</div>
           </div>
         </div>
 
         <table class="sig-tbl">
           <tr>
             <td>
-              <strong>NGƯỜI LẬP BÁO CÁO</strong><br/>
-              <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
-              <strong>${capa.assigned_to_name || "Chưa xác định"}</strong>
+              <strong>${t("capa_ext.printModal.sigReporter")}</strong><br/>
+              <i>${t("capa_ext.printModal.sigReporterSub")}</i><br/><br/><br/><br/>
+              <strong>${capa.assigned_to_name || t("capa_ext.printModal.unspecified")}</strong>
             </td>
             <td>
-              <strong>TRƯỞNG BỘ PHẬN PHỤ TRÁCH</strong><br/>
-              <i>(Ký duyệt hành động)</i><br/><br/><br/><br/>
+              <strong>${t("capa_ext.printModal.sigDeptHead")}</strong><br/>
+              <i>${t("capa_ext.printModal.sigDeptHeadSub")}</i><br/><br/><br/><br/>
               <strong>Nguyễn Văn Hùng</strong>
             </td>
             <td>
-              <strong>TRƯỞNG BAN QLCL / ĐDLĐ</strong><br/>
-              <i>(Thẩm định & Phê duyệt đóng CAPA)</i><br/><br/><br/><br/>
+              <strong>${t("capa_ext.printModal.sigQaHead")}</strong><br/>
+              <i>${t("capa_ext.printModal.sigQaHeadSub")}</i><br/><br/><br/><br/>
               <strong>Phạm Quốc Bảo</strong>
             </td>
           </tr>
         </table>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018
+          ${t("capa_ext.printModal.footerNote")}
         </div>
       </body>
       </html>
@@ -422,9 +421,8 @@ function CAPAManagementPage() {
     setWorkflowTemplate({
       module: "CAPA",
       code: "WF-CAPA-5STEPS",
-      title: "Quy Trình Xử Lý Sự Không Phù Hợp & Khắc Phục CAPA",
-      description:
-        "Chu trình chuẩn ISO 22000: Tiếp nhận NC -> Hành động tức thời -> Điều tra & Soát xét QA -> Phê duyệt Lãnh đạo -> Thẩm tra độc lập & Đóng/Mở lại.",
+      title: t("capa_ext.workflow.title"),
+      description: t("capa_ext.workflow.description"),
       version: "1.0",
     });
     setShowWorkflowModal(true);
@@ -446,7 +444,7 @@ function CAPAManagementPage() {
     }
 
     if (!targetTitle) {
-      toast.error("Vui lòng chọn 1 Sự cố NC hoặc nhập tiêu đề sự cố");
+      toast.error(t("capa_ext.toast.aiSelectOrTitle"));
       return;
     }
 
@@ -473,9 +471,9 @@ function CAPAManagementPage() {
         root_cause: targetTitle,
       });
       setAiSuggestResult(actRes.data);
-      toast.success("Trợ lý AI đã hoàn tất phân tích nguyên nhân gốc rễ!");
+      toast.success(t("capa_ext.toast.aiSuccess"));
     } catch (err: any) {
-      toast.error("Lỗi phân tích AI: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.aiError", { error: err.response?.data?.detail || err.message }));
     } finally {
       setAiLoading(false);
     }
@@ -503,16 +501,16 @@ function CAPAManagementPage() {
     try {
       if (editingNC) {
         await api.put(`/capa/ncs/${editingNC.nc_id}`, payload);
-        toast.success("Đã cập nhật sự không phù hợp thành công!");
+        toast.success(t("capa_ext.toast.ncUpdated"));
       } else {
         await api.post("/capa/ncs", payload);
-        toast.success("Đã ghi nhận sự không phù hợp mới thành công!");
+        toast.success(t("capa_ext.toast.ncCreated"));
       }
       setShowNCModal(false);
       setEditingNC(null);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi khi lưu NC: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.ncSaveError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
@@ -543,41 +541,41 @@ function CAPAManagementPage() {
     try {
       if (editingCAPA) {
         await api.put(`/capa/records/${editingCAPA.capa_id}`, payload);
-        toast.success("Đã cập nhật kế hoạch CAPA thành công!");
+        toast.success(t("capa_ext.toast.capaUpdated"));
       } else {
         await api.post("/capa/records", payload);
-        toast.success("Đã khởi tạo kế hoạch CAPA thành công!");
+        toast.success(t("capa_ext.toast.capaCreated"));
       }
       setShowCAPAModal(false);
       setEditingCAPA(null);
       setSelectedNCForCAPA(null);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi khi lưu CAPA: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.capaSaveError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
   const submitForReview = async (capa: CAPARecord) => {
     try {
       await api.post(`/capa/records/${capa.capa_id}/submit-review`);
-      toast.success("Đã gửi kế hoạch CAPA để Trưởng ban QLCL/ATTP xem xét.");
+      toast.success(t("capa_ext.toast.reviewSubmitted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể gửi xem xét: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.reviewSubmitError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
   const handleCAPAAction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!capaAction || capaActionComments.trim().length < 3) {
-      toast.error("Vui lòng nhập ý kiến tối thiểu 3 ký tự.");
+      toast.error(t("capa_ext.toast.commentMinLength"));
       return;
     }
     const { capa, type } = capaAction;
     try {
       if (type === "review") {
         await api.post(`/capa/records/${capa.capa_id}/review`, { comments: capaActionComments });
-        toast.success("Đã ghi nhận xem xét và chuyển lãnh đạo phê duyệt.");
+        toast.success(t("capa_ext.toast.reviewedSuccess"));
       } else {
         await api.post(`/capa/records/${capa.capa_id}/approve`, {
           approved: type === "approve",
@@ -585,25 +583,25 @@ function CAPAManagementPage() {
         });
         toast.success(
           type === "approve"
-            ? "CAPA đã được phê duyệt để triển khai."
-            : "CAPA đã bị từ chối và trả về dự thảo.",
+            ? t("capa_ext.toast.approvedSuccess")
+            : t("capa_ext.toast.rejectedSuccess"),
         );
       }
       setCapaAction(null);
       setCapaActionComments("");
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể cập nhật CAPA: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.capaUpdateError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
   const submitForVerification = async (capa: CAPARecord) => {
     try {
       await api.post(`/capa/records/${capa.capa_id}/submit-verification`);
-      toast.success("Đã gửi bằng chứng để thẩm tra hiệu lực.");
+      toast.success(t("capa_ext.toast.verifySubmitted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể gửi thẩm tra: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.verifySubmitError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
@@ -615,16 +613,16 @@ function CAPAManagementPage() {
       .map((url) => url.trim())
       .filter(Boolean);
     if (!evidence_urls.length) {
-      toast.error("Nhập ít nhất một liên kết bằng chứng.");
+      toast.error(t("capa_ext.toast.evidenceRequired"));
       return;
     }
     try {
       await api.put(`/capa/records/${evidenceCAPA.capa_id}/evidence`, { evidence_urls });
-      toast.success("Đã cập nhật bằng chứng thực hiện.");
+      toast.success(t("capa_ext.toast.evidenceSaved"));
       setEvidenceCAPA(null);
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể cập nhật bằng chứng: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.evidenceSaveError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
@@ -634,7 +632,7 @@ function CAPAManagementPage() {
     if (!verifyingCAPA) return;
 
     if (!verificationForm.verification_result.trim()) {
-      toast.error("Vui lòng nhập nội dung kết luận thẩm tra hiệu lực");
+      toast.error(t("capa_ext.toast.verifyResultRequired"));
       return;
     }
 
@@ -642,14 +640,14 @@ function CAPAManagementPage() {
       await api.post(`/capa/records/${verifyingCAPA.capa_id}/verify`, verificationForm);
       toast.success(
         verificationForm.verification_status === "EFFECTIVE"
-          ? "Đã thẩm tra đạt hiệu lực và đóng hồ sơ thành công!"
-          : "Đã ghi nhận không hiệu lực, tái mở yêu cầu khắc phục!",
+          ? t("capa_ext.toast.verifyEffective")
+          : t("capa_ext.toast.verifyIneffective"),
       );
       setShowVerifyModal(false);
       setVerifyingCAPA(null);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi thẩm tra CAPA: " + (err.response?.data?.detail || err.message));
+      toast.error(t("capa_ext.toast.verifyError", { error: err.response?.data?.detail || err.message }));
     }
   };
 
@@ -660,21 +658,21 @@ function CAPAManagementPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-xs">
             <Flame className="h-3.5 w-3.5 text-rose-600 shrink-0" />
-            Nghiêm Trọng (Critical)
+            {t("capa_ext.severity.CRITICAL")}
           </span>
         );
       case "MAJOR":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs">
             <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-            Nặng (Major)
+            {t("capa_ext.severity.MAJOR")}
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300 shadow-xs">
             <ShieldAlert className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-            Nhẹ (Minor)
+            {t("capa_ext.severity.MINOR")}
           </span>
         );
     }
@@ -685,37 +683,37 @@ function CAPAManagementPage() {
       case "NEW":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">
-            Mới Phát Hiện
+            {t("capa_ext.status.NEW")}
           </span>
         );
       case "ACTION_REQUIRED":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-            Cần Khắc Phục
+            {t("capa_ext.status.ACTION_REQUIRED")}
           </span>
         );
       case "INVESTIGATING":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300">
-            Đang Điều Tra
+            {t("capa_ext.status.INVESTIGATING")}
           </span>
         );
       case "UNDER_REVIEW":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">
-            Đang Thẩm Định
+            {t("capa_ext.status.UNDER_REVIEW")}
           </span>
         );
       case "CLOSED":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-            Đã Đóng Hồ Sơ
+            {t("capa_ext.status.CLOSED")}
           </span>
         );
       case "REJECTED":
         return (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300">
-            Từ Chối
+            {t("capa_ext.status.REJECTED")}
           </span>
         );
       default:
@@ -730,17 +728,17 @@ function CAPAManagementPage() {
   const getSourceLabel = (src: string) => {
     switch (src) {
       case "HACCP_CCP":
-        return "Điểm tới hạn HACCP/CCP";
+        return t("capa_ext.source.HACCP_CCP");
       case "PRP_GMP":
-        return "Chương trình Tiên quyết PRP/GMP";
+        return t("capa_ext.source.PRP_GMP");
       case "IQC_INCOMING":
-        return "Kiểm tra nguyên liệu IQC";
+        return t("capa_ext.source.IQC_INCOMING");
       case "INTERNAL_AUDIT":
-        return "Đánh giá nội bộ kỳ 1";
+        return t("capa_ext.source.INTERNAL_AUDIT");
       case "CUSTOMER_COMPLAINT":
-        return "Khiếu nại khách hàng";
+        return t("capa_ext.source.CUSTOMER_COMPLAINT");
       case "EQUIPMENT_FAIL":
-        return "Sự cố thiết bị";
+        return t("capa_ext.source.EQUIPMENT_FAIL");
       default:
         return src;
     }
@@ -772,7 +770,7 @@ function CAPAManagementPage() {
             className="border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 flex items-center gap-1.5 text-sm h-10 px-3.5 shadow-xs font-bold transition-all duration-150"
           >
             <BookOpen className="h-4 w-4 transition-colors" />
-            <span>Hướng Dẫn Nghiệp Vụ</span>
+            <span>{t("capa_ext.header.guideBtn")}</span>
           </Button>
 
           <Button
@@ -782,7 +780,7 @@ function CAPAManagementPage() {
             className="border border-purple-400/80 bg-purple-50 text-purple-800 hover:bg-purple-600 hover:text-white hover:border-purple-600 flex items-center gap-2 font-bold text-sm h-10 px-4 shadow-xs transition-all duration-150"
           >
             <GitFork className="h-4 w-4 transition-colors" />
-            <span>Lưu Đồ Quy Trình CAPA</span>
+            <span>{t("capa_ext.header.workflowBtn")}</span>
           </Button>
 
           <Button
@@ -794,15 +792,15 @@ function CAPAManagementPage() {
             className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 font-bold text-sm h-10 px-4 shadow-md transition-all"
           >
             <Plus className="h-4 w-4" />
-            <span>Báo Cáo Sự Cố (NC Mới)</span>
+            <span>{t("capa_ext.header.reportNcBtn")}</span>
           </Button>
         </div>
       </div>
 
       <AIBadge>
-        <b>Trợ lý AI CAPA Studio:</b> Tự động truy vết nguyên nhân gốc rễ bằng phương pháp{" "}
-        <b>5-Why</b> hoặc <b>Sơ đồ xương cá Ishikawa 5M+1E</b> · Đề xuất hành động khắc phục tức
-        thì, ngăn ngừa tái diễn và thiết lập cơ chế thẩm tra theo kỳ hạn đã phê duyệt.
+        <b>{t("capa_ext.header.aiBadgeTitle")}</b> {t("capa_ext.header.aiBadgePrefix")}{" "}
+        <b>{t("capa_ext.header.aiBadgeFiveWhy")}</b> {t("capa_ext.header.aiBadgeOr")}{" "}
+        <b>{t("capa_ext.header.aiBadgeFishbone")}</b> {t("capa_ext.header.aiBadgeSuffix")}
       </AIBadge>
 
       {/* ==================== 4 KPI STATS CARDS ==================== */}
@@ -811,16 +809,16 @@ function CAPAManagementPage() {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Tổng Sự Cố Không Phù Hợp
+              {t("capa_ext.kpi.totalNcs")}
             </p>
             <h3 className="text-3xl font-black text-slate-900 mt-1">{stats.total_ncs}</h3>
             <div className="flex items-center gap-2 mt-2 text-xs font-medium">
               <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                {stats.open_ncs} Đang mở
+                {t("capa_ext.kpi.openCount", { count: stats.open_ncs })}
               </span>
               <span className="text-slate-300">•</span>
               <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                {stats.closed_ncs} Đã đóng
+                {t("capa_ext.kpi.closedCount", { count: stats.closed_ncs })}
               </span>
             </div>
           </div>
@@ -833,12 +831,12 @@ function CAPAManagementPage() {
         <div className="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Sự Cố Nghiêm Trọng (CCP)
+              {t("capa_ext.kpi.criticalNcs")}
             </p>
             <h3 className="text-3xl font-black text-rose-600 mt-1">{stats.critical_ncs}</h3>
             <div className="flex items-center gap-1.5 mt-2 text-xs text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
               <Flame className="h-3.5 w-3.5 text-rose-600" />
-              <span>Yêu cầu cô lập & báo cáo khẩn</span>
+              <span>{t("capa_ext.kpi.criticalHint")}</span>
             </div>
           </div>
           <div className="p-3.5 bg-rose-50 text-rose-600 rounded-2xl border border-rose-100">
@@ -850,13 +848,13 @@ function CAPAManagementPage() {
         <div className="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Kế Hoạch CAPA Đang Xử Lý
+              {t("capa_ext.kpi.inProgressCapas")}
             </p>
             <h3 className="text-3xl font-black text-amber-600 mt-1">
               {stats.in_progress_capas + stats.pending_verify_capas}
             </h3>
             <div className="flex items-center gap-2 mt-2 text-xs font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-              <span>{stats.pending_verify_capas} Chờ thẩm tra</span>
+              <span>{t("capa_ext.kpi.pendingVerifyCount", { count: stats.pending_verify_capas })}</span>
             </div>
           </div>
           <div className="p-3.5 bg-amber-50 text-amber-600 rounded-2xl border border-amber-100">
@@ -868,14 +866,14 @@ function CAPAManagementPage() {
         <div className="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Tỷ Lệ Thẩm Tra Đạt Hiệu Lực
+              {t("capa_ext.kpi.effectivenessRate")}
             </p>
             <h3 className="text-3xl font-black text-emerald-600 mt-1">
               {stats.effectiveness_rate}%
             </h3>
             <div className="flex items-center gap-1.5 mt-2 text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
               <TrendingUp className="h-3.5 w-3.5" />
-              <span>{stats.completed_capas} Kế hoạch hoàn tất đóng NC</span>
+              <span>{t("capa_ext.kpi.completedCapasCount", { count: stats.completed_capas })}</span>
             </div>
           </div>
           <div className="p-3.5 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100">
@@ -895,7 +893,7 @@ function CAPAManagementPage() {
           }`}
         >
           <AlertTriangle className="h-4 w-4 text-amber-500" />
-          <span>1. Danh Sách Sự Cố NC ({ncs.length})</span>
+          <span>{t("capa_ext.tabs.ncs", { count: ncs.length })}</span>
         </button>
 
         <button
@@ -907,7 +905,7 @@ function CAPAManagementPage() {
           }`}
         >
           <FileText className="h-4 w-4 text-blue-500" />
-          <span>2. Quản Lý Kế Hoạch CAPA ({capas.length})</span>
+          <span>{t("capa_ext.tabs.capas", { count: capas.length })}</span>
         </button>
 
         <button
@@ -919,7 +917,7 @@ function CAPAManagementPage() {
           }`}
         >
           <BrainCircuit className="h-4 w-4 text-purple-600" />
-          <span>3. Trợ Lý AI Phân Tích Nguyên Nhân Gốc (5-Why & Fishbone)</span>
+          <span>{t("capa_ext.tabs.aiStudio")}</span>
           <span className="px-2 py-0.5 text-[10px] font-extrabold bg-purple-200 text-purple-800 rounded-full">
             AI
           </span>
@@ -935,8 +933,9 @@ function CAPAManagementPage() {
         >
           <ShieldCheck className="h-4 w-4 text-emerald-600" />
           <span>
-            4. Thẩm Tra Hiệu Lực & Đóng Hồ Sơ (
-            {capas.filter((c) => c.status === "PENDING_VERIFICATION").length})
+            {t("capa_ext.tabs.verification", {
+              count: capas.filter((c) => c.status === "PENDING_VERIFICATION").length,
+            })}
           </span>
         </button>
       </div>
@@ -949,7 +948,7 @@ function CAPAManagementPage() {
             <div className="relative w-full lg:w-96">
               <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm mã NC, tiêu đề sự cố, số lô hàng..."
+                placeholder={t("capa_ext.ncTab.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 bg-white text-sm h-10 border-slate-300 font-medium"
@@ -962,13 +961,13 @@ function CAPAManagementPage() {
                 onChange={(e) => setSourceFilter(e.target.value)}
                 className="h-10 px-3.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="ALL">Tất cả nguồn phát sinh</option>
-                <option value="HACCP_CCP">Điểm tới hạn CCP</option>
-                <option value="PRP_GMP">Chương trình PRP/GMP</option>
-                <option value="IQC_INCOMING">Nguyên liệu đầu vào IQC</option>
-                <option value="INTERNAL_AUDIT">Đánh giá nội bộ</option>
-                <option value="CUSTOMER_COMPLAINT">Khiếu nại khách hàng</option>
-                <option value="EQUIPMENT_FAIL">Sự cố thiết bị</option>
+                <option value="ALL">{t("capa_ext.ncTab.allSources")}</option>
+                <option value="HACCP_CCP">{t("capa_ext.ncTab.sourceCcp")}</option>
+                <option value="PRP_GMP">{t("capa_ext.ncTab.sourcePrp")}</option>
+                <option value="IQC_INCOMING">{t("capa_ext.ncTab.sourceIqc")}</option>
+                <option value="INTERNAL_AUDIT">{t("capa_ext.ncTab.sourceAudit")}</option>
+                <option value="CUSTOMER_COMPLAINT">{t("capa_ext.ncTab.sourceComplaint")}</option>
+                <option value="EQUIPMENT_FAIL">{t("capa_ext.ncTab.sourceEquipment")}</option>
               </select>
 
               <select
@@ -976,10 +975,10 @@ function CAPAManagementPage() {
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 className="h-10 px-3.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="ALL">Tất cả mức độ</option>
-                <option value="CRITICAL">Nghiêm trọng (Critical)</option>
-                <option value="MAJOR">Nặng (Major)</option>
-                <option value="MINOR">Nhẹ (Minor)</option>
+                <option value="ALL">{t("capa_ext.ncTab.allSeverities")}</option>
+                <option value="CRITICAL">{t("capa_ext.ncTab.sevCritical")}</option>
+                <option value="MAJOR">{t("capa_ext.ncTab.sevMajor")}</option>
+                <option value="MINOR">{t("capa_ext.ncTab.sevMinor")}</option>
               </select>
 
               <select
@@ -987,11 +986,11 @@ function CAPAManagementPage() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-10 px-3.5 text-sm font-medium bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="NEW">Mới phát hiện</option>
-                <option value="ACTION_REQUIRED">Cần khắc phục</option>
-                <option value="INVESTIGATING">Đang điều tra</option>
-                <option value="CLOSED">Đã đóng hồ sơ</option>
+                <option value="ALL">{t("capa_ext.ncTab.allStatuses")}</option>
+                <option value="NEW">{t("capa_ext.ncTab.statusNew")}</option>
+                <option value="ACTION_REQUIRED">{t("capa_ext.ncTab.statusActionRequired")}</option>
+                <option value="INVESTIGATING">{t("capa_ext.ncTab.statusInvestigating")}</option>
+                <option value="CLOSED">{t("capa_ext.ncTab.statusClosed")}</option>
               </select>
             </div>
           </div>
@@ -999,14 +998,14 @@ function CAPAManagementPage() {
           {/* NC Table */}
           {loading && ncs.length === 0 ? (
             <div className="text-center py-16 text-slate-500 text-sm font-medium">
-              Đang tải danh sách sự không phù hợp...
+              {t("capa_ext.ncTab.loading")}
             </div>
           ) : ncs.length === 0 ? (
             <EmptyState
               icon={AlertTriangle}
-              title="Chưa có dữ liệu sự không phù hợp (NC)"
-              description="Khi phát sinh sự cố tại hiện trường sản xuất, kho bãi hoặc kết quả kiểm nghiệm không đạt, hãy tạo phiếu ghi nhận NC mới để tiến hành cô lập lô hàng và khắc phục tức thì."
-              actionLabel="+ Báo cáo sự cố NC mới"
+              title={t("capa_ext.ncTab.emptyTitle")}
+              description={t("capa_ext.ncTab.emptyDesc")}
+              actionLabel={t("capa_ext.ncTab.emptyAction")}
               onAction={() => {
                 setEditingNC(null);
                 setShowNCModal(true);
@@ -1017,10 +1016,10 @@ function CAPAManagementPage() {
             <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
               <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-2.5 opacity-60" />
               <p className="text-slate-800 font-bold text-base">
-                Không tìm thấy sự không phù hợp nào
+                {t("capa_ext.ncTab.noMatchTitle")}
               </p>
               <p className="text-slate-500 text-sm mt-1">
-                Không có sự cố nào phù hợp với bộ lọc tìm kiếm hiện tại.
+                {t("capa_ext.ncTab.noMatchDesc")}
               </p>
             </div>
           ) : (
@@ -1028,14 +1027,14 @@ function CAPAManagementPage() {
               <table className="w-full text-left text-sm border-collapse min-w-[1300px]">
                 <thead className="bg-slate-100 text-slate-800 font-bold text-xs uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th className="py-4 px-4 min-w-[140px]">Mã Phiếu NC</th>
-                    <th className="py-4 px-4 min-w-[280px]">Tiêu Đề & Vị Trí Xảy Ra</th>
-                    <th className="py-4 px-4 min-w-[200px]">Nguồn Phát Sinh</th>
-                    <th className="py-4 px-4 min-w-[170px]">Mức Độ Rủi Ro</th>
-                    <th className="py-4 px-4 min-w-[340px]">Khắc Phục Tức Thì</th>
-                    <th className="py-4 px-4 min-w-[180px]">Lô Hàng Ảnh Hưởng</th>
-                    <th className="py-4 px-4 min-w-[150px]">Trạng Thái</th>
-                    <th className="py-4 px-4 text-right min-w-[220px]">Thao Tác</th>
+                    <th className="py-4 px-4 min-w-[140px]">{t("capa_ext.ncTab.colNcNumber")}</th>
+                    <th className="py-4 px-4 min-w-[280px]">{t("capa_ext.ncTab.colTitleLocation")}</th>
+                    <th className="py-4 px-4 min-w-[200px]">{t("capa_ext.ncTab.colSource")}</th>
+                    <th className="py-4 px-4 min-w-[170px]">{t("capa_ext.ncTab.colSeverity")}</th>
+                    <th className="py-4 px-4 min-w-[340px]">{t("capa_ext.ncTab.colImmediateAction")}</th>
+                    <th className="py-4 px-4 min-w-[180px]">{t("capa_ext.ncTab.colAffectedLot")}</th>
+                    <th className="py-4 px-4 min-w-[150px]">{t("capa_ext.ncTab.colStatus")}</th>
+                    <th className="py-4 px-4 text-right min-w-[220px]">{t("capa_ext.ncTab.colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
@@ -1069,7 +1068,7 @@ function CAPAManagementPage() {
                           {getSourceLabel(nc.source)}
                         </span>
                         <div className="text-xs text-slate-500 mt-1">
-                          Bởi:{" "}
+                          {t("capa_ext.ncTab.byLabel")}{" "}
                           <span className="font-semibold text-slate-700">
                             {nc.reported_by_name}
                           </span>
@@ -1084,7 +1083,7 @@ function CAPAManagementPage() {
                       {/* Khắc phục tức thì (Full text, không bị cắt chữ) */}
                       <td className="py-4 px-4 align-top">
                         <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-3 text-xs text-slate-800 leading-relaxed font-medium shadow-2xs">
-                          {nc.immediate_action || "Chưa ghi nhận biện pháp tức thì"}
+                          {nc.immediate_action || t("capa_ext.ncTab.noImmediateAction")}
                         </div>
                       </td>
 
@@ -1102,7 +1101,7 @@ function CAPAManagementPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-xs italic">Không có</span>
+                          <span className="text-slate-400 text-xs italic">{t("capa_ext.ncTab.none")}</span>
                         )}
                       </td>
 
@@ -1125,7 +1124,7 @@ function CAPAManagementPage() {
                             className="h-8 text-xs px-2.5 text-blue-800 border border-blue-400/80 bg-blue-50 hover:bg-blue-600 hover:text-white hover:border-blue-600 font-bold flex items-center gap-1 shadow-xs transition-all duration-150 group"
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>Tạo CAPA</span>
+                            <span>{t("capa_ext.ncTab.createCapaBtn")}</span>
                           </Button>
 
                           <Button
@@ -1136,10 +1135,10 @@ function CAPAManagementPage() {
                               setActiveTab("ai_studio");
                             }}
                             className="h-8 text-xs px-2.5 text-purple-700 hover:bg-purple-100 font-bold flex items-center gap-1"
-                            title="Phân tích AI 5-Why"
+                            title={t("capa_ext.ncTab.aiAnalyzeTitle")}
                           >
                             <BrainCircuit className="h-3.5 w-3.5" />
-                            <span>Phân Tích AI</span>
+                            <span>{t("capa_ext.ncTab.aiAnalyzeBtn")}</span>
                           </Button>
 
                           <Button
@@ -1151,7 +1150,7 @@ function CAPAManagementPage() {
                             }}
                             className="h-8 text-xs px-2 text-slate-700 hover:bg-slate-200 font-semibold"
                           >
-                            Sửa
+                            {t("capa_ext.ncTab.editBtn")}
                           </Button>
                         </div>
                       </td>
@@ -1169,10 +1168,10 @@ function CAPAManagementPage() {
         <div className="bg-white rounded-b-2xl border border-slate-200 border-t-0 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-slate-900 text-base">
-              Hồ Sơ Hành Động Khắc Phục & Phòng Ngừa (CAPA Records)
+              {t("capa_ext.capaTab.title")}
             </h3>
             <span className="text-xs font-semibold text-slate-500">
-              Tổng cộng {capas.length} kế hoạch CAPA
+              {t("capa_ext.capaTab.totalCount", { count: capas.length })}
             </span>
           </div>
 
@@ -1180,9 +1179,9 @@ function CAPAManagementPage() {
             <EmptyState
               loading={loading && capas.length === 0}
               icon={FileText}
-              title="Chưa có hồ sơ kế hoạch CAPA"
-              description="Sau khi nhận diện sự không phù hợp, hãy lập kế hoạch hành động khắc phục & phòng ngừa (CAPA) tương ứng để phân tích nguyên nhân gốc rễ và chỉ định nhân sự phụ trách."
-              actionLabel="+ Lập kế hoạch CAPA mới"
+              title={t("capa_ext.capaTab.emptyTitle")}
+              description={t("capa_ext.capaTab.emptyDesc")}
+              actionLabel={t("capa_ext.capaTab.emptyAction")}
               onAction={() => {
                 setSelectedNCForCAPA(null);
                 setEditingCAPA(null);
@@ -1209,7 +1208,7 @@ function CAPAManagementPage() {
                           </span>
                           {c.verification_status === "EFFECTIVE" && (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Đạt Hiệu Lực
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {t("capa_ext.capaTab.effectiveBadge")}
                             </span>
                           )}
                         </div>
@@ -1227,10 +1226,10 @@ function CAPAManagementPage() {
                         }`}
                       >
                         {c.status === "COMPLETED"
-                          ? "Hoàn Thành"
+                          ? t("capa_ext.capaTab.statusCompleted")
                           : c.status === "PENDING_VERIFICATION"
-                            ? "Chờ Thẩm Tra"
-                            : "Đang Triển Khai"}
+                            ? t("capa_ext.capaTab.statusPendingVerify")
+                            : t("capa_ext.capaTab.statusInProgress")}
                       </span>
                     </div>
 
@@ -1239,12 +1238,13 @@ function CAPAManagementPage() {
                       <div className="flex items-center justify-between text-slate-600 font-bold">
                         <span className="flex items-center gap-1.5">
                           <BrainCircuit className="h-4 w-4 text-purple-600" />
-                          Nguyên nhân cốt lõi (
-                          {c.root_cause_method === "5_WHYS" ? "5-Why" : "Ishikawa 5M"}):
+                          {t("capa_ext.capaTab.rootCauseLabel", {
+                            method: c.root_cause_method === "5_WHYS" ? "5-Why" : "Ishikawa 5M",
+                          })}
                         </span>
                       </div>
                       <p className="text-slate-900 font-medium leading-relaxed">
-                        {c.root_cause_summary || "Đang phân tích"}
+                        {c.root_cause_summary || t("capa_ext.capaTab.analyzing")}
                       </p>
                     </div>
 
@@ -1253,7 +1253,7 @@ function CAPAManagementPage() {
                       <div>
                         <span className="font-bold text-emerald-800 flex items-center gap-1.5 text-xs uppercase tracking-wide">
                           <Check className="h-4 w-4 text-emerald-600" />
-                          Hành động khắc phục (Corrective Action):
+                          {t("capa_ext.capaTab.correctiveLabel")}
                         </span>
                         <p className="text-slate-800 mt-1 pl-5 text-xs leading-relaxed font-medium bg-emerald-50/50 p-2.5 rounded-lg border border-emerald-100">
                           {c.corrective_action}
@@ -1264,7 +1264,7 @@ function CAPAManagementPage() {
                         <div>
                           <span className="font-bold text-blue-800 flex items-center gap-1.5 text-xs uppercase tracking-wide">
                             <ShieldCheck className="h-4 w-4 text-blue-600" />
-                            Biện pháp phòng ngừa (Preventive Action):
+                            {t("capa_ext.capaTab.preventiveLabel")}
                           </span>
                           <p className="text-slate-800 mt-1 pl-5 text-xs leading-relaxed font-medium bg-blue-50/50 p-2.5 rounded-lg border border-blue-100">
                             {c.preventive_action}
@@ -1283,7 +1283,7 @@ function CAPAManagementPage() {
                       </span>
                       <span className="flex items-center gap-1 text-slate-700 font-bold">
                         <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                        Hạn: {c.target_date}
+                        {t("capa_ext.capaTab.dueLabel")} {c.target_date}
                       </span>
                     </div>
 
@@ -1294,7 +1294,7 @@ function CAPAManagementPage() {
                           onClick={() => submitForReview(c)}
                           className="h-8 text-xs px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
                         >
-                          Gửi xem xét
+                          {t("capa_ext.capaTab.submitReviewBtn")}
                         </Button>
                       )}
                       {c.review_status === "PENDING_REVIEW" && (
@@ -1306,7 +1306,7 @@ function CAPAManagementPage() {
                           }}
                           className="h-8 text-xs px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold"
                         >
-                          Xem xét kế hoạch
+                          {t("capa_ext.capaTab.reviewBtn")}
                         </Button>
                       )}
                       {c.review_status === "REVIEWED" && (
@@ -1319,7 +1319,7 @@ function CAPAManagementPage() {
                             }}
                             className="h-8 text-xs px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                           >
-                            Phê duyệt
+                            {t("capa_ext.capaTab.approveBtn")}
                           </Button>
                           <Button
                             variant="outline"
@@ -1330,7 +1330,7 @@ function CAPAManagementPage() {
                             }}
                             className="h-8 text-xs px-3 text-rose-700 border border-rose-300 bg-white hover:bg-rose-600 hover:text-white hover:border-rose-600 font-bold transition-all duration-150"
                           >
-                            Từ chối
+                            {t("capa_ext.capaTab.rejectBtn")}
                           </Button>
                         </>
                       )}
@@ -1345,14 +1345,14 @@ function CAPAManagementPage() {
                             }}
                             className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-semibold transition-all duration-150"
                           >
-                            Bằng chứng
+                            {t("capa_ext.capaTab.evidenceBtn")}
                           </Button>
                           <Button
                             size="sm"
                             onClick={() => submitForVerification(c)}
                             className="h-8 text-xs px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold"
                           >
-                            Gửi thẩm tra
+                            {t("capa_ext.capaTab.submitVerifyBtn")}
                           </Button>
                         </>
                       )}
@@ -1366,7 +1366,7 @@ function CAPAManagementPage() {
                         className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                       >
                         <FileDown className="h-3.5 w-3.5 text-slate-500 group-hover:text-slate-900 transition-colors" />
-                        <span>Xuất PDF BM-CAPA-01</span>
+                        <span>{t("capa_ext.capaTab.exportPdfBtn")}</span>
                       </Button>
 
                       {["DRAFT", "REJECTED"].includes(c.review_status || "DRAFT") && (
@@ -1379,7 +1379,7 @@ function CAPAManagementPage() {
                           }}
                           className="h-8 text-xs px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 font-medium transition-all duration-150"
                         >
-                          Sửa
+                          {t("capa_ext.capaTab.editBtn")}
                         </Button>
                       )}
                     </div>
@@ -1401,11 +1401,10 @@ function CAPAManagementPage() {
               </div>
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">
-                  Trợ Lý AI Phân Tích Nguyên Nhân Gốc Rễ (Root Cause Studio)
+                  {t("capa_ext.aiTab.title")}
                 </h3>
                 <p className="text-slate-600 text-sm mt-0.5">
-                  Áp dụng các kỹ thuật chất lượng ISO 22000: 5-Whys liên hoàn & Sơ đồ xương cá
-                  Ishikawa 5M+1E để tìm điểm nghẽn hệ thống.
+                  {t("capa_ext.aiTab.subtitle")}
                 </p>
               </div>
             </div>
@@ -1414,7 +1413,7 @@ function CAPAManagementPage() {
               {/* Chọn NC có sẵn */}
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                  1. Chọn Sự Cố Không Phù Hợp (NC):
+                  {t("capa_ext.aiTab.selectNcLabel")}
                 </label>
                 <select
                   value={aiSelectedNCId}
@@ -1428,7 +1427,7 @@ function CAPAManagementPage() {
                   }}
                   className="w-full text-xs h-10 bg-white border border-purple-300 rounded-lg px-3 text-slate-800 font-medium focus:ring-2 focus:ring-purple-500"
                 >
-                  <option value="">-- Chọn sự cố từ danh sách --</option>
+                  <option value="">{t("capa_ext.aiTab.selectNcPlaceholder")}</option>
                   {ncs.map((n) => (
                     <option key={n.nc_id} value={n.nc_id}>
                       [{n.nc_number}] {n.title.substring(0, 45)}...
@@ -1440,10 +1439,10 @@ function CAPAManagementPage() {
               {/* Hoặc nhập tiêu đề */}
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                  Hoặc Nhập Tiêu Đề Sự Cố Tùy Chỉnh:
+                  {t("capa_ext.aiTab.customTitleLabel")}
                 </label>
                 <Input
-                  placeholder="Ví dụ: Nhiệt độ nồi hấp thanh trùng bị tụt..."
+                  placeholder={t("capa_ext.aiTab.customTitlePlaceholder")}
                   value={aiCustomTitle}
                   onChange={(e) => {
                     setAiCustomTitle(e.target.value);
@@ -1456,7 +1455,7 @@ function CAPAManagementPage() {
               {/* Chọn phương pháp */}
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                  2. Phương Pháp Phân Tích:
+                  {t("capa_ext.aiTab.methodLabel")}
                 </label>
                 <div className="flex items-center gap-2">
                   <select
@@ -1464,8 +1463,8 @@ function CAPAManagementPage() {
                     onChange={(e) => setAiMethod(e.target.value as any)}
                     className="w-full text-xs h-10 bg-white border border-purple-300 rounded-lg px-3 text-slate-800 font-bold focus:ring-2 focus:ring-purple-500"
                   >
-                    <option value="5_WHYS">5-Why Analysis (Truy vết 5 bước)</option>
-                    <option value="FISHBONE_5M">Sơ đồ xương cá Ishikawa (5M+1E)</option>
+                    <option value="5_WHYS">{t("capa_ext.aiTab.method5Why")}</option>
+                    <option value="FISHBONE_5M">{t("capa_ext.aiTab.methodFishbone")}</option>
                   </select>
 
                   <Button
@@ -1478,7 +1477,7 @@ function CAPAManagementPage() {
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
-                    <span>{aiLoading ? "Đang Phân Tích..." : "Chạy AI"}</span>
+                    <span>{aiLoading ? t("capa_ext.aiTab.runningBtn") : t("capa_ext.aiTab.runBtn")}</span>
                   </Button>
                 </div>
               </div>
@@ -1492,10 +1491,10 @@ function CAPAManagementPage() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
                     <BrainCircuit className="h-5 w-5 text-purple-600" />
-                    Chuỗi Phân Tích 5-Why (Truy vết nguyên nhân sâu xa)
+                    {t("capa_ext.aiTab.fiveWhyTitle")}
                   </h4>
                   <span className="text-xs text-purple-800 font-bold bg-purple-100 px-3 py-1 rounded-full border border-purple-300">
-                    5 Cấp Độ Câu Hỏi
+                    {t("capa_ext.aiTab.fiveWhyBadge")}
                   </span>
                 </div>
 
@@ -1522,7 +1521,7 @@ function CAPAManagementPage() {
                 <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 space-y-2">
                   <h5 className="font-bold text-purple-900 text-xs uppercase tracking-wide flex items-center gap-1.5">
                     <Award className="h-4 w-4 text-purple-700" />
-                    Kết Luận Nguyên Nhân Cốt Lõi (Root Cause):
+                    {t("capa_ext.aiTab.rootCauseConclusion")}
                   </h5>
                   <p className="text-sm font-bold text-purple-950 leading-relaxed">
                     {ai5WhyResult.root_cause_conclusion}
@@ -1539,14 +1538,14 @@ function CAPAManagementPage() {
                 <div>
                   <h4 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
                     <Layers className="h-5 w-5 text-indigo-600" />
-                    Sơ Đồ Xương Cá Ishikawa 5M+1E (Cause and Effect Diagram)
+                    {t("capa_ext.aiTab.fishboneTitle")}
                   </h4>
                   <p className="text-xs text-slate-500 mt-1 font-medium">
-                    Vấn đề: {aiFishboneResult.problem_statement}
+                    {t("capa_ext.aiTab.problemLabel")} {aiFishboneResult.problem_statement}
                   </p>
                 </div>
                 <span className="text-xs text-indigo-800 font-bold bg-indigo-100 px-3 py-1 rounded-full border border-indigo-300">
-                  6 Chi Nhánh Đa Chiều
+                  {t("capa_ext.aiTab.fishboneBadge")}
                 </span>
               </div>
 
@@ -1555,7 +1554,7 @@ function CAPAManagementPage() {
                 {/* 1. Man */}
                 <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-2 text-xs">
                   <span className="font-bold text-rose-800 flex items-center gap-1.5 text-sm">
-                    <User className="h-4 w-4 text-rose-600" /> 1. Con người (Man)
+                    <User className="h-4 w-4 text-rose-600" /> {t("capa_ext.aiTab.man")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.man.map((item: string, idx: number) => (
@@ -1567,7 +1566,7 @@ function CAPAManagementPage() {
                 {/* 2. Machine */}
                 <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2 text-xs">
                   <span className="font-bold text-blue-800 flex items-center gap-1.5 text-sm">
-                    <Building2 className="h-4 w-4 text-blue-600" /> 2. Máy móc (Machine)
+                    <Building2 className="h-4 w-4 text-blue-600" /> {t("capa_ext.aiTab.machine")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.machine.map((item: string, idx: number) => (
@@ -1579,7 +1578,7 @@ function CAPAManagementPage() {
                 {/* 3. Material */}
                 <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2 text-xs">
                   <span className="font-bold text-amber-800 flex items-center gap-1.5 text-sm">
-                    <FileText className="h-4 w-4 text-amber-600" /> 3. Nguyên vật liệu (Material)
+                    <FileText className="h-4 w-4 text-amber-600" /> {t("capa_ext.aiTab.material")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.material.map((item: string, idx: number) => (
@@ -1591,7 +1590,7 @@ function CAPAManagementPage() {
                 {/* 4. Method */}
                 <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/50 space-y-2 text-xs">
                   <span className="font-bold text-purple-800 flex items-center gap-1.5 text-sm">
-                    <BrainCircuit className="h-4 w-4 text-purple-600" /> 4. Phương pháp (Method)
+                    <BrainCircuit className="h-4 w-4 text-purple-600" /> {t("capa_ext.aiTab.method")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.method.map((item: string, idx: number) => (
@@ -1603,7 +1602,7 @@ function CAPAManagementPage() {
                 {/* 5. Measurement */}
                 <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/50 space-y-2 text-xs">
                   <span className="font-bold text-teal-800 flex items-center gap-1.5 text-sm">
-                    <TrendingUp className="h-4 w-4 text-teal-600" /> 5. Đo lường (Measurement)
+                    <TrendingUp className="h-4 w-4 text-teal-600" /> {t("capa_ext.aiTab.measurement")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.measurement.map((item: string, idx: number) => (
@@ -1615,7 +1614,7 @@ function CAPAManagementPage() {
                 {/* 6. Environment */}
                 <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2 text-xs">
                   <span className="font-bold text-emerald-800 flex items-center gap-1.5 text-sm">
-                    <ShieldCheck className="h-4 w-4 text-emerald-600" /> 6. Môi trường (Environment)
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("capa_ext.aiTab.environment")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiFishboneResult.environment.map((item: string, idx: number) => (
@@ -1627,7 +1626,7 @@ function CAPAManagementPage() {
 
               <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1.5">
                 <h5 className="font-bold text-indigo-900 text-xs uppercase tracking-wide">
-                  Nguyên nhân cốt lõi xác định & Đề xuất CAPA:
+                  {t("capa_ext.aiTab.fishboneSummaryLabel")}
                 </h5>
                 <p className="text-sm font-bold text-indigo-950">
                   {aiFishboneResult.primary_root_cause}
@@ -1644,14 +1643,14 @@ function CAPAManagementPage() {
             <div className="border border-emerald-200 rounded-2xl bg-white p-6 space-y-4 shadow-sm">
               <h4 className="font-extrabold text-emerald-900 text-base flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-emerald-600" />
-                Đề Xuất Hành Động Khắc Phục & Phòng Ngừa Chuẩn ISO 22000:2018
+                {t("capa_ext.aiTab.suggestTitle")}
               </h4>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 {/* 1. Containment */}
                 <div className="bg-amber-50/80 p-4 rounded-xl border border-amber-200 space-y-2">
                   <span className="font-bold text-amber-900 text-sm flex items-center gap-1.5">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" /> Khắc phục tức thì
+                    <AlertTriangle className="h-4 w-4 text-amber-600" /> {t("capa_ext.aiTab.containmentTitle")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiSuggestResult.immediate_containment.map((act: string, idx: number) => (
@@ -1663,7 +1662,7 @@ function CAPAManagementPage() {
                 {/* 2. Corrective */}
                 <div className="bg-emerald-50/80 p-4 rounded-xl border border-emerald-200 space-y-2">
                   <span className="font-bold text-emerald-900 text-sm flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Hành động khắc phục
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t("capa_ext.aiTab.correctiveTitle")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiSuggestResult.corrective_actions.map((act: string, idx: number) => (
@@ -1675,7 +1674,7 @@ function CAPAManagementPage() {
                 {/* 3. Preventive */}
                 <div className="bg-blue-50/80 p-4 rounded-xl border border-blue-200 space-y-2">
                   <span className="font-bold text-blue-900 text-sm flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-blue-600" /> Phòng ngừa tái diễn
+                    <ShieldCheck className="h-4 w-4 text-blue-600" /> {t("capa_ext.aiTab.preventiveTitle")}
                   </span>
                   <ul className="list-disc pl-4 space-y-1.5 text-slate-800 font-medium">
                     {aiSuggestResult.preventive_actions.map((act: string, idx: number) => (
@@ -1687,7 +1686,7 @@ function CAPAManagementPage() {
 
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-slate-800">Kế hoạch thẩm tra hiệu lực: </span>
+                  <span className="font-bold text-slate-800">{t("capa_ext.aiTab.verifyPlanLabel")} </span>
                   <span className="text-slate-600 font-medium">
                     {aiSuggestResult.verification_method_30days}
                   </span>
@@ -1704,11 +1703,10 @@ function CAPAManagementPage() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-extrabold text-slate-900 text-base">
-                Thẩm Tra Hiệu Lực & Đóng Hồ Sơ NC
+                {t("capa_ext.verifyTab.title")}
               </h3>
               <p className="text-slate-600 text-sm mt-0.5">
-                Xem xét và thẩm tra bằng chứng thực tế xác nhận sự cố không còn tái diễn trước khi
-                chính thức đóng phiếu.
+                {t("capa_ext.verifyTab.subtitle")}
               </p>
             </div>
           </div>
@@ -1718,9 +1716,9 @@ function CAPAManagementPage() {
             <EmptyState
               loading={loading && capas.length === 0}
               icon={ShieldCheck}
-              title="Chưa có hồ sơ CAPA chờ thẩm tra"
-              description="Các hành động khắc phục sau khi triển khai hoàn tất và có bằng chứng sẽ được chuyển sang danh sách chờ thẩm tra hiệu lực trước khi chính thức đóng hồ sơ NC."
-              actionLabel="+ Lập kế hoạch CAPA mới"
+              title={t("capa_ext.verifyTab.emptyTitle")}
+              description={t("capa_ext.verifyTab.emptyDesc")}
+              actionLabel={t("capa_ext.verifyTab.emptyAction")}
               onAction={() => {
                 setSelectedNCForCAPA(null);
                 setEditingCAPA(null);
@@ -1745,16 +1743,16 @@ function CAPAManagementPage() {
                         <span className="font-bold text-slate-900 text-sm">{c.title}</span>
                       </div>
                       <p className="text-slate-800 text-xs font-medium leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                        <b>Hành động khắc phục:</b> {c.corrective_action}
+                        <b>{t("capa_ext.verifyTab.correctiveLabel")}</b> {c.corrective_action}
                       </p>
                       <div className="flex items-center gap-3 text-slate-500 text-xs font-medium">
                         <span>
-                          Người phụ trách: <b className="text-slate-700">{c.assigned_to_name}</b>
+                          {t("capa_ext.verifyTab.assigneeLabel")} <b className="text-slate-700">{c.assigned_to_name}</b>
                         </span>
                         <span>•</span>
                         <span>
-                          Ngày hoàn tất:{" "}
-                          <b className="text-slate-700">{c.completed_date || "Đang thực hiện"}</b>
+                          {t("capa_ext.verifyTab.completedDateLabel")}{" "}
+                          <b className="text-slate-700">{c.completed_date || t("capa_ext.verifyTab.inProgress")}</b>
                         </span>
                       </div>
                     </div>
@@ -1763,11 +1761,13 @@ function CAPAManagementPage() {
                       {c.verification_status === "EFFECTIVE" ? (
                         <div className="text-right text-xs">
                           <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-300">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Đã Thẩm Tra Đạt
-                            Hiệu Lực
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t("capa_ext.verifyTab.verifiedEffectiveBadge")}
                           </span>
                           <div className="text-xs text-slate-500 mt-1 font-medium">
-                            Bởi: {c.verified_by_name} ({c.verification_date})
+                            {t("capa_ext.verifyTab.verifiedBy", {
+                              name: c.verified_by_name,
+                              date: c.verification_date,
+                            })}
                           </div>
                         </div>
                       ) : (
@@ -1785,7 +1785,7 @@ function CAPAManagementPage() {
                           className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-9 px-4 font-bold flex items-center gap-1.5 shadow-sm"
                         >
                           <ShieldCheck className="h-4 w-4" />
-                          <span>Thẩm tra hiệu lực & Đóng NC</span>
+                          <span>{t("capa_ext.verifyTab.verifyBtn")}</span>
                         </Button>
                       )}
                     </div>
@@ -1806,10 +1806,10 @@ function CAPAManagementPage() {
               <div>
                 <h3 className="font-bold text-slate-900">
                   {capaAction.type === "review"
-                    ? "Xem xét kế hoạch CAPA"
+                    ? t("capa_ext.actionModal.reviewTitle")
                     : capaAction.type === "approve"
-                      ? "Phê duyệt kế hoạch CAPA"
-                      : "Từ chối kế hoạch CAPA"}
+                      ? t("capa_ext.actionModal.approveTitle")
+                      : t("capa_ext.actionModal.rejectTitle")}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
                   {capaAction.capa.capa_number} — {capaAction.capa.title}
@@ -1824,22 +1824,24 @@ function CAPAManagementPage() {
               </button>
             </div>
             <div className="p-5 space-y-3">
-              <label className="block text-sm font-semibold text-slate-700">Ý kiến *</label>
+              <label className="block text-sm font-semibold text-slate-700">
+                {t("capa_ext.actionModal.commentsLabel")}
+              </label>
               <Textarea
                 value={capaActionComments}
                 onChange={(e) => setCapaActionComments(e.target.value)}
                 rows={4}
                 required
                 minLength={3}
-                placeholder="Ghi rõ nhận xét, điều kiện phê duyệt hoặc lý do từ chối..."
+                placeholder={t("capa_ext.actionModal.commentsPlaceholder")}
               />
               <p className="text-xs text-slate-500">
-                Ý kiến được lưu trong lịch sử CAPA để phục vụ truy xuất và đánh giá.
+                {t("capa_ext.actionModal.commentsHint")}
               </p>
             </div>
             <div className="p-4 bg-slate-50 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCapaAction(null)}>
-                Hủy
+                {t("capa_ext.actionModal.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -1850,10 +1852,10 @@ function CAPAManagementPage() {
                 }
               >
                 {capaAction.type === "review"
-                  ? "Xác nhận xem xét"
+                  ? t("capa_ext.actionModal.confirmReview")
                   : capaAction.type === "approve"
-                    ? "Xác nhận phê duyệt"
-                    : "Xác nhận từ chối"}
+                    ? t("capa_ext.actionModal.confirmApprove")
+                    : t("capa_ext.actionModal.confirmReject")}
               </Button>
             </div>
           </form>
@@ -1868,7 +1870,7 @@ function CAPAManagementPage() {
           >
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-bold text-slate-900">Cập nhật bằng chứng thực hiện</h3>
+                <h3 className="font-bold text-slate-900">{t("capa_ext.evidenceModal.title")}</h3>
                 <p className="text-xs text-slate-500 mt-1">{evidenceCAPA.capa_number}</p>
               </div>
               <button
@@ -1881,22 +1883,22 @@ function CAPAManagementPage() {
             </div>
             <div className="p-5 space-y-3">
               <label className="block text-sm font-semibold text-slate-700">
-                Liên kết bằng chứng (mỗi dòng một liên kết) *
+                {t("capa_ext.evidenceModal.label")}
               </label>
               <Textarea
                 value={evidenceText}
                 onChange={(e) => setEvidenceText(e.target.value)}
                 rows={5}
                 required
-                placeholder="https://.../bien-ban-thuc-hien.pdf"
+                placeholder={t("capa_ext.evidenceModal.placeholder")}
               />
             </div>
             <div className="p-4 bg-slate-50 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setEvidenceCAPA(null)}>
-                Hủy
+                {t("capa_ext.evidenceModal.cancel")}
               </Button>
               <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700">
-                Lưu bằng chứng
+                {t("capa_ext.evidenceModal.save")}
               </Button>
             </div>
           </form>
@@ -1911,8 +1913,8 @@ function CAPAManagementPage() {
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 {editingNC
-                  ? "Chỉnh Sửa Sự Không Phù Hợp"
-                  : "Báo Cáo Sự Không Phù Hợp Mới (NC Report)"}
+                  ? t("capa_ext.ncModal.editTitle")
+                  : t("capa_ext.ncModal.createTitle")}
               </h3>
               <button
                 onClick={() => setShowNCModal(false)}
@@ -1925,7 +1927,9 @@ function CAPAManagementPage() {
             <form onSubmit={handleSaveNC} className="p-6 space-y-4 overflow-y-auto text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Mã Phiếu NC *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {t("capa_ext.ncModal.ncNumberLabel")}
+                  </label>
                   <Input
                     name="nc_number"
                     defaultValue={
@@ -1938,7 +1942,7 @@ function CAPAManagementPage() {
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Ngày Phát Sinh *
+                    {t("capa_ext.ncModal.occurredDateLabel")}
                   </label>
                   <Input
                     type="date"
@@ -1954,12 +1958,12 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Tiêu Đề Sự Không Phù Hợp *
+                  {t("capa_ext.ncModal.titleLabel")}
                 </label>
                 <Input
                   name="title"
                   defaultValue={editingNC?.title || ""}
-                  placeholder="Ví dụ: Nhiệt độ thanh trùng CCP1 giảm xuống 82.5°C..."
+                  placeholder={t("capa_ext.ncModal.titlePlaceholder")}
                   required
                   className="text-xs h-9"
                 />
@@ -1967,43 +1971,45 @@ function CAPAManagementPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Nguồn Phát Sinh</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {t("capa_ext.ncModal.sourceLabel")}
+                  </label>
                   <select
                     name="source"
                     defaultValue={editingNC?.source || "HACCP_CCP"}
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5"
                   >
-                    <option value="HACCP_CCP">Điểm tới hạn CCP</option>
-                    <option value="PRP_GMP">Chương trình PRP/GMP</option>
-                    <option value="IQC_INCOMING">Nguyên liệu đầu vào IQC</option>
-                    <option value="INTERNAL_AUDIT">Đánh giá nội bộ</option>
-                    <option value="CUSTOMER_COMPLAINT">Khiếu nại khách hàng</option>
-                    <option value="EQUIPMENT_FAIL">Sự cố thiết bị</option>
+                    <option value="HACCP_CCP">{t("capa_ext.ncTab.sourceCcp")}</option>
+                    <option value="PRP_GMP">{t("capa_ext.ncTab.sourcePrp")}</option>
+                    <option value="IQC_INCOMING">{t("capa_ext.ncTab.sourceIqc")}</option>
+                    <option value="INTERNAL_AUDIT">{t("capa_ext.ncTab.sourceAudit")}</option>
+                    <option value="CUSTOMER_COMPLAINT">{t("capa_ext.ncTab.sourceComplaint")}</option>
+                    <option value="EQUIPMENT_FAIL">{t("capa_ext.ncTab.sourceEquipment")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Mức Độ Nghiêm Trọng
+                    {t("capa_ext.ncModal.severityLabel")}
                   </label>
                   <select
                     name="severity"
                     defaultValue={editingNC?.severity || "MAJOR"}
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-bold"
                   >
-                    <option value="CRITICAL">Nghiêm trọng (Critical - Dừng chuyền)</option>
-                    <option value="MAJOR">Nặng (Major)</option>
-                    <option value="MINOR">Nhẹ (Minor)</option>
+                    <option value="CRITICAL">{t("capa_ext.ncModal.sevCriticalOption")}</option>
+                    <option value="MAJOR">{t("capa_ext.ncModal.sevMajorOption")}</option>
+                    <option value="MINOR">{t("capa_ext.ncModal.sevMinorOption")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Vị Trí / Dây Chuyền
+                    {t("capa_ext.ncModal.locationLabel")}
                   </label>
                   <Input
                     name="occurred_location"
-                    defaultValue={editingNC?.occurred_location || "Xưởng Chế Biến 1"}
+                    defaultValue={editingNC?.occurred_location || t("capa_ext.ncModal.defaultLocation")}
                     className="text-xs h-9"
                   />
                 </div>
@@ -2011,13 +2017,13 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Mô Tả Chi Tiết Sự Không Phù Hợp *
+                  {t("capa_ext.ncModal.descLabel")}
                 </label>
                 <Textarea
                   name="description"
                   defaultValue={editingNC?.description || ""}
                   rows={3}
-                  placeholder="Mô tả cụ thể thông số đo, hiện tượng sai khác so với tiêu chuẩn..."
+                  placeholder={t("capa_ext.ncModal.descPlaceholder")}
                   required
                   className="text-xs"
                 />
@@ -2025,13 +2031,13 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Biện Pháp Khắc Phục / Cô Lập Tức Thì *
+                  {t("capa_ext.ncModal.immediateLabel")}
                 </label>
                 <Textarea
                   name="immediate_action"
                   defaultValue={editingNC?.immediate_action || ""}
                   rows={2}
-                  placeholder="Ví dụ: Lập tức dừng chuyền, dán nhãn CÁCH LY BIỆT TRỮ toàn bộ 1.200 kg mẻ sản xuất..."
+                  placeholder={t("capa_ext.ncModal.immediatePlaceholder")}
                   className="text-xs"
                 />
               </div>
@@ -2039,7 +2045,7 @@ function CAPAManagementPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Mã Số Lô Hàng Bị Ảnh Hưởng
+                    {t("capa_ext.ncModal.lotLabel")}
                   </label>
                   <Input
                     name="affected_lot_number"
@@ -2051,12 +2057,12 @@ function CAPAManagementPage() {
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Số Lượng / Khối Lượng Bị Ảnh Hưởng
+                    {t("capa_ext.ncModal.quantityLabel")}
                   </label>
                   <Input
                     name="affected_quantity"
                     defaultValue={editingNC?.affected_quantity || ""}
-                    placeholder="Ví dụ: 1,200 kg (50 thùng)"
+                    placeholder={t("capa_ext.ncModal.quantityPlaceholder")}
                     className="text-xs h-9"
                   />
                 </div>
@@ -2065,14 +2071,14 @@ function CAPAManagementPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Người Báo Cáo / KCS *
+                    {t("capa_ext.ncModal.reporterLabel")}
                   </label>
                   <select
                     name="reported_by_name"
                     defaultValue={editingNC?.reported_by_name || ""}
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   >
-                    <option value="">-- Chọn nhân sự từ CSDL --</option>
+                    <option value="">{t("capa_ext.ncModal.selectStaffPlaceholder")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
@@ -2091,17 +2097,17 @@ function CAPAManagementPage() {
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Trạng Thái Xử Lý
+                    {t("capa_ext.ncModal.statusLabel")}
                   </label>
                   <select
                     name="status"
                     defaultValue={editingNC?.status || "NEW"}
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-semibold"
                   >
-                    <option value="NEW">Mới phát hiện</option>
-                    <option value="ACTION_REQUIRED">Cần khởi tạo CAPA</option>
-                    <option value="INVESTIGATING">Đang điều tra</option>
-                    <option value="CLOSED">Đã đóng hồ sơ</option>
+                    <option value="NEW">{t("capa_ext.ncModal.statusNew")}</option>
+                    <option value="ACTION_REQUIRED">{t("capa_ext.ncModal.statusActionRequired")}</option>
+                    <option value="INVESTIGATING">{t("capa_ext.ncModal.statusInvestigating")}</option>
+                    <option value="CLOSED">{t("capa_ext.ncModal.statusClosed")}</option>
                   </select>
                 </div>
               </div>
@@ -2113,14 +2119,14 @@ function CAPAManagementPage() {
                   size="sm"
                   onClick={() => setShowNCModal(false)}
                 >
-                  Hủy / Đóng
+                  {t("capa_ext.ncModal.cancel")}
                 </Button>
                 <Button
                   type="submit"
                   size="sm"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                 >
-                  {editingNC ? "Lưu Cập Nhật" : "Tạo Báo Cáo NC"}
+                  {editingNC ? t("capa_ext.ncModal.saveEdit") : t("capa_ext.ncModal.saveCreate")}
                 </Button>
               </div>
             </form>
@@ -2136,8 +2142,8 @@ function CAPAManagementPage() {
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <FileText className="h-4 w-4 text-blue-600" />
                 {editingCAPA
-                  ? "Chỉnh Sửa Kế Hoạch CAPA"
-                  : "Khởi Tạo Kế Hoạch Khắc Phục & Phòng Ngừa (CAPA)"}
+                  ? t("capa_ext.capaModal.editTitle")
+                  : t("capa_ext.capaModal.createTitle")}
               </h3>
               <button
                 onClick={() => setShowCAPAModal(false)}
@@ -2150,7 +2156,9 @@ function CAPAManagementPage() {
             <form onSubmit={handleSaveCAPA} className="p-6 space-y-4 overflow-y-auto text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Mã Phiếu CAPA *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {t("capa_ext.capaModal.capaNumberLabel")}
+                  </label>
                   <Input
                     name="capa_number"
                     defaultValue={
@@ -2164,7 +2172,7 @@ function CAPAManagementPage() {
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Sự Cố NC Liên Kết *
+                    {t("capa_ext.capaModal.linkedNcLabel")}
                   </label>
                   <select
                     name="nc_id"
@@ -2184,12 +2192,13 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Tiêu Đề Kế Hoạch CAPA *
+                  {t("capa_ext.capaModal.titleLabel")}
                 </label>
                 <Input
                   name="title"
                   defaultValue={
-                    editingCAPA?.title || `Khắc phục sự cố ${selectedNCForCAPA?.title || ""}`
+                    editingCAPA?.title ||
+                    `${t("capa_ext.capaModal.defaultTitlePrefix")}${selectedNCForCAPA?.title || ""}`
                   }
                   required
                   className="text-xs h-9"
@@ -2199,7 +2208,7 @@ function CAPAManagementPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Phương Pháp Phân Tích Root Cause
+                    {t("capa_ext.capaModal.methodLabel")}
                   </label>
                   <select
                     name="root_cause_method"
@@ -2207,14 +2216,14 @@ function CAPAManagementPage() {
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-semibold"
                   >
                     <option value="5_WHYS">5-Why Analysis</option>
-                    <option value="FISHBONE_5M">Sơ đồ xương cá Ishikawa (5M+1E)</option>
-                    <option value="OTHER">Phương pháp khác</option>
+                    <option value="FISHBONE_5M">{t("capa_ext.aiTab.methodFishbone")}</option>
+                    <option value="OTHER">{t("capa_ext.capaModal.methodOther")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Hạn Chót Hoàn Thành *
+                    {t("capa_ext.capaModal.targetDateLabel")}
                   </label>
                   <Input
                     type="date"
@@ -2228,26 +2237,26 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Tóm Tắt Nguyên Nhân Gốc Rễ Đã Xác Định
+                  {t("capa_ext.capaModal.rootCauseSummaryLabel")}
                 </label>
                 <Textarea
                   name="root_cause_summary"
                   defaultValue={editingCAPA?.root_cause_summary || ""}
                   rows={2}
-                  placeholder="Ghi nhận nguyên nhân sâu xa cốt lõi tìm được từ 5-Why hoặc Fishbone..."
+                  placeholder={t("capa_ext.capaModal.rootCausePlaceholder")}
                   className="text-xs"
                 />
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Hành Động Khắc Phục Nguyên Nhân Cốt Lõi (Corrective Action) *
+                  {t("capa_ext.capaModal.correctiveLabel")}
                 </label>
                 <Textarea
                   name="corrective_action"
                   defaultValue={editingCAPA?.corrective_action || ""}
                   rows={2}
-                  placeholder="Các biện pháp kỹ thuật, sửa chữa, thay thế, điều chỉnh để loại bỏ nguyên nhân..."
+                  placeholder={t("capa_ext.capaModal.correctivePlaceholder")}
                   required
                   className="text-xs"
                 />
@@ -2255,13 +2264,13 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Biện Pháp Phòng Ngừa Tái Diễn (Preventive Action)
+                  {t("capa_ext.capaModal.preventiveLabel")}
                 </label>
                 <Textarea
                   name="preventive_action"
                   defaultValue={editingCAPA?.preventive_action || ""}
                   rows={2}
-                  placeholder="Sửa đổi SOP, lắp đặt thêm bẫy cảnh báo, tái đào tạo định kỳ để không lặp lại..."
+                  placeholder={t("capa_ext.capaModal.preventivePlaceholder")}
                   className="text-xs"
                 />
               </div>
@@ -2269,14 +2278,14 @@ function CAPAManagementPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Người Chịu Trách Nhiệm *
+                    {t("capa_ext.capaModal.assigneeLabel")}
                   </label>
                   <select
                     name="assigned_to_name"
                     defaultValue={editingCAPA?.assigned_to_name || ""}
                     className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   >
-                    <option value="">-- Chọn nhân sự từ CSDL --</option>
+                    <option value="">{t("capa_ext.capaModal.selectStaffPlaceholder")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
@@ -2295,7 +2304,7 @@ function CAPAManagementPage() {
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Phòng Ban Phụ Trách
+                    {t("capa_ext.capaModal.deptLabel")}
                   </label>
                   <select
                     name="assigned_dept"
@@ -2313,17 +2322,17 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Bằng chứng thực hiện (mỗi dòng một liên kết)
+                  {t("capa_ext.capaModal.evidenceLabel")}
                 </label>
                 <Textarea
                   name="evidence_urls"
                   defaultValue={(editingCAPA?.evidence_urls || []).join("\n")}
                   rows={2}
-                  placeholder="https://.../bien-ban-thuc-hien.pdf"
+                  placeholder={t("capa_ext.evidenceModal.placeholder")}
                   className="text-xs"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Bằng chứng là bắt buộc trước khi gửi thẩm tra hiệu lực.
+                  {t("capa_ext.capaModal.evidenceHint")}
                 </p>
               </div>
 
@@ -2334,14 +2343,14 @@ function CAPAManagementPage() {
                   size="sm"
                   onClick={() => setShowCAPAModal(false)}
                 >
-                  Hủy / Đóng
+                  {t("capa_ext.capaModal.cancel")}
                 </Button>
                 <Button
                   type="submit"
                   size="sm"
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold"
                 >
-                  {editingCAPA ? "Lưu Cập Nhật" : "Khởi Tạo CAPA"}
+                  {editingCAPA ? t("capa_ext.capaModal.saveEdit") : t("capa_ext.capaModal.saveCreate")}
                 </Button>
               </div>
             </form>
@@ -2356,7 +2365,7 @@ function CAPAManagementPage() {
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
               <h3 className="font-bold text-emerald-900 text-sm flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                Thẩm Tra Hiệu Lực CAPA
+                {t("capa_ext.verifyModal.title")}
               </h3>
               <button
                 onClick={() => setShowVerifyModal(false)}
@@ -2372,13 +2381,13 @@ function CAPAManagementPage() {
                   {verifyingCAPA.capa_number}: {verifyingCAPA.title}
                 </div>
                 <div className="text-slate-600 font-medium">
-                  Người thực hiện: {verifyingCAPA.assigned_to_name}
+                  {t("capa_ext.verifyModal.assignee", { name: verifyingCAPA.assigned_to_name })}
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-800 mb-1">
-                  Đánh Giá Viên / Người Thẩm Tra *
+                  {t("capa_ext.verifyModal.verifierLabel")}
                 </label>
                 <select
                   value={verificationForm.verified_by_name}
@@ -2388,7 +2397,7 @@ function CAPAManagementPage() {
                   required
                   className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
-                  <option value="">-- Chọn đánh giá viên từ CSDL --</option>
+                  <option value="">{t("capa_ext.verifyModal.selectVerifierPlaceholder")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -2407,7 +2416,7 @@ function CAPAManagementPage() {
 
               <div>
                 <label className="block font-bold text-slate-800 mb-1">
-                  Kết Quả Thẩm Tra Hiệu Lực *
+                  {t("capa_ext.verifyModal.statusLabel")}
                 </label>
                 <select
                   value={verificationForm.verification_status}
@@ -2420,17 +2429,17 @@ function CAPAManagementPage() {
                   className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg px-2.5 font-bold text-emerald-800"
                 >
                   <option value="EFFECTIVE">
-                    ✅ ĐẠT HIỆU LỰC (Sự cố không tái diễn - Đóng NC)
+                    {t("capa_ext.verifyModal.effectiveOption")}
                   </option>
                   <option value="INEFFECTIVE">
-                    ❌ KHÔNG HIỆU LỰC (Còn tái diễn - Yêu cầu phân tích lại)
+                    {t("capa_ext.verifyModal.ineffectiveOption")}
                   </option>
                 </select>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-800 mb-1">
-                  Nội Dung Bằng Chứng Thẩm Tra *
+                  {t("capa_ext.verifyModal.resultLabel")}
                 </label>
                 <Textarea
                   value={verificationForm.verification_result}
@@ -2442,7 +2451,7 @@ function CAPAManagementPage() {
                   }
                   rows={4}
                   required
-                  placeholder="Ghi nhận số liệu kiểm tra ngẫu nhiên, kết quả test vi sinh, phỏng vấn nhân viên..."
+                  placeholder={t("capa_ext.verifyModal.resultPlaceholder")}
                   className="text-xs font-medium"
                 />
               </div>
@@ -2454,14 +2463,14 @@ function CAPAManagementPage() {
                   size="sm"
                   onClick={() => setShowVerifyModal(false)}
                 >
-                  Hủy
+                  {t("capa_ext.verifyModal.cancel")}
                 </Button>
                 <Button
                   type="submit"
                   size="sm"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                 >
-                  Xác Nhận Thẩm Tra & Đóng NC
+                  {t("capa_ext.verifyModal.submit")}
                 </Button>
               </div>
             </form>
@@ -2478,7 +2487,7 @@ function CAPAManagementPage() {
               <div className="flex items-center gap-2">
                 <FileDown className="h-5 w-5 text-emerald-600" />
                 <h3 className="font-bold text-slate-900 text-sm">
-                  Xem Trước Biểu Mẫu Chuẩn ISO: BM-CAPA-01 ({printingCAPA.capa_number})
+                  {t("capa_ext.printModal.previewTitle", { capaNumber: printingCAPA.capa_number })}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -2488,7 +2497,7 @@ function CAPAManagementPage() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 h-8 px-3"
                 >
                   <FileDown className="h-3.5 w-3.5" />
-                  <span>Xuất File PDF</span>
+                  <span>{t("capa_ext.printModal.exportPdfBtn")}</span>
                 </Button>
                 <button
                   onClick={() => setShowPrintModal(false)}
@@ -2511,21 +2520,21 @@ function CAPAManagementPage() {
                     </div>
                     <div className="col-span-2 p-2">
                       <h2 className="font-extrabold text-sm uppercase tracking-wide">
-                        PHIẾU XỬ LÝ SỰ KHÔNG PHÙ HỢP & CAPA
+                        {t("capa_ext.printModal.formTitle")}
                       </h2>
                       <div className="text-[10px] text-slate-600 mt-0.5">
-                        (Hệ Thống Quản Lý An Toàn Thực Phẩm - ISO 22000:2018)
+                        {t("capa_ext.printModal.formSubtitle")}
                       </div>
                     </div>
                     <div className="col-span-1 p-2 text-[10px] text-left space-y-0.5 pl-3">
                       <div>
-                        <b>Mã BM:</b> BM-CAPA-01
+                        <b>{t("capa_ext.printModal.formCodeLabel")}</b> BM-CAPA-01
                       </div>
                       <div>
-                        <b>Lần BH:</b> 02/2026
+                        <b>{t("capa_ext.printModal.issueLabel")}</b> 02/2026
                       </div>
                       <div>
-                        <b>Mã Phiếu:</b> {printingCAPA.capa_number}
+                        <b>{t("capa_ext.printModal.docNoLabel")}</b> {printingCAPA.capa_number}
                       </div>
                     </div>
                   </div>
@@ -2534,20 +2543,20 @@ function CAPAManagementPage() {
                 {/* Section 1: Non-Conformance Info */}
                 <div className="space-y-2 border border-slate-400 p-3.5 rounded">
                   <h4 className="font-bold text-slate-900 uppercase text-[11px] bg-slate-100 p-1.5 -m-3.5 mb-2 border-b border-slate-400">
-                    I. THÔNG TIN SỰ KHÔNG PHÙ HỢP (NON-CONFORMANCE DETAILS)
+                    {t("capa_ext.printModal.sec1Title")}
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div>
-                      <b>Tiêu đề sự cố:</b> {printingCAPA.title}
+                      <b>{t("capa_ext.printModal.ncTitleLabel")}</b> {printingCAPA.title}
                     </div>
                     <div>
-                      <b>Mã sự cố NC:</b> {printingCAPA.nc_number || "NC-2026"}
+                      <b>{t("capa_ext.printModal.ncCodeLabel")}</b> {printingCAPA.nc_number || "NC-2026"}
                     </div>
                     <div>
-                      <b>Bộ phận chịu trách nhiệm:</b> {printingCAPA.assigned_dept}
+                      <b>{t("capa_ext.printModal.deptRespLabel")}</b> {printingCAPA.assigned_dept}
                     </div>
                     <div>
-                      <b>Người phụ trách:</b> {printingCAPA.assigned_to_name}
+                      <b>{t("capa_ext.printModal.picLabel")}</b> {printingCAPA.assigned_to_name}
                     </div>
                   </div>
                 </div>
@@ -2555,20 +2564,20 @@ function CAPAManagementPage() {
                 {/* Section 2: Root Cause Analysis */}
                 <div className="space-y-2 border border-slate-400 p-3.5 rounded">
                   <h4 className="font-bold text-slate-900 uppercase text-[11px] bg-slate-100 p-1.5 -m-3.5 mb-2 border-b border-slate-400">
-                    II. PHÂN TÍCH NGUYÊN NHÂN GỐC RỄ (ROOT CAUSE ANALYSIS - 8.9.3)
+                    {t("capa_ext.printModal.sec2TitleShort")}
                   </h4>
                   <div className="text-[11px] space-y-1.5">
                     <div>
-                      <b>Phương pháp áp dụng:</b>{" "}
+                      <b>{t("capa_ext.printModal.methodAppliedLabel")}</b>{" "}
                       {printingCAPA.root_cause_method === "5_WHYS"
                         ? "5-Why Analysis"
                         : "Ishikawa Fishbone Diagram 5M"}
                     </div>
                     <div>
-                      <b>Kết luận nguyên nhân cốt lõi:</b>
+                      <b>{t("capa_ext.printModal.rootCauseConclusionLabel")}</b>
                       <p className="p-2 bg-slate-50 border border-slate-200 rounded mt-1 text-slate-800 leading-relaxed font-medium">
                         {printingCAPA.root_cause_summary ||
-                          "Đã phân tích và xác định điểm nghẽn quy trình."}
+                          t("capa_ext.printModal.defaultRootCause")}
                       </p>
                     </div>
                   </div>
@@ -2577,27 +2586,30 @@ function CAPAManagementPage() {
                 {/* Section 3: Actions Plan */}
                 <div className="space-y-2 border border-slate-400 p-3.5 rounded">
                   <h4 className="font-bold text-slate-900 uppercase text-[11px] bg-slate-100 p-1.5 -m-3.5 mb-2 border-b border-slate-400">
-                    III. KẾ HOẠCH KHẮC PHỤC & PHÒNG NGỪA (CORRECTIVE & PREVENTIVE ACTIONS)
+                    {t("capa_ext.printModal.sec3Title")}
                   </h4>
                   <div className="text-[11px] space-y-2">
                     <div>
-                      <b>1. Hành động khắc phục nguyên nhân (Corrective Action):</b>
+                      <b>{t("capa_ext.printModal.correctiveActionLabel")}</b>
                       <p className="p-2 bg-slate-50 border border-slate-200 rounded mt-1 leading-relaxed font-medium">
                         {printingCAPA.corrective_action}
                       </p>
                     </div>
                     {printingCAPA.preventive_action && (
                       <div>
-                        <b>2. Biện pháp phòng ngừa tái diễn (Preventive Action):</b>
+                        <b>{t("capa_ext.printModal.preventiveActionLabel")}</b>
                         <p className="p-2 bg-slate-50 border border-slate-200 rounded mt-1 leading-relaxed font-medium">
                           {printingCAPA.preventive_action}
                         </p>
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-2 pt-1 font-semibold">
-                      <div>Hạn hoàn thành: {printingCAPA.target_date}</div>
                       <div>
-                        Ngày thực tế hoàn tất: {printingCAPA.completed_date || "Đang thực hiện"}
+                        {t("capa_ext.printModal.targetDateLabel")} {printingCAPA.target_date}
+                      </div>
+                      <div>
+                        {t("capa_ext.printModal.actualDateLabel")}{" "}
+                        {printingCAPA.completed_date || t("capa_ext.printModal.inProgress")}
                       </div>
                     </div>
                   </div>
@@ -2606,28 +2618,31 @@ function CAPAManagementPage() {
                 {/* Section 4: Verification */}
                 <div className="space-y-2 border border-slate-400 p-3.5 rounded">
                   <h4 className="font-bold text-slate-900 uppercase text-[11px] bg-slate-100 p-1.5 -m-3.5 mb-2 border-b border-slate-400">
-                    IV. THẨM TRA HIỆU LỰC & KẾT LUẬN ĐÓNG PHIẾU (VERIFICATION)
+                    {t("capa_ext.printModal.sec4Title")}
                   </h4>
                   <div className="text-[11px] space-y-1.5">
                     <div className="flex items-center justify-between">
                       <div>
-                        <b>Người thẩm tra:</b> {printingCAPA.verified_by_name || "Chưa xác định"}
+                        <b>{t("capa_ext.printModal.verifierLabel")}</b>{" "}
+                        {printingCAPA.verified_by_name || t("capa_ext.printModal.unspecified")}
                       </div>
                       <div>
-                        <b>Ngày thẩm tra:</b>{" "}
-                        {printingCAPA.verification_date || "Theo kế hoạch thẩm tra"}
+                        <b>{t("capa_ext.printModal.verifyDateLabel")}</b>{" "}
+                        {printingCAPA.verification_date ||
+                          t("capa_ext.printModal.verifyDateFallback")}
                       </div>
                     </div>
                     <div>
-                      <b>Kết luận hiệu lực: </b>
+                      <b>{t("capa_ext.printModal.effectivenessConclusionLabel")} </b>
                       <span className="font-bold text-emerald-700">
                         {printingCAPA.verification_status === "EFFECTIVE"
-                          ? "✅ ĐẠT HIỆU LỰC (EFFECTIVE)"
-                          : "⏳ Đang chờ thẩm tra hiệu lực"}
+                          ? t("capa_ext.printModal.effectiveShort")
+                          : t("capa_ext.printModal.pendingVerifyShort")}
                       </span>
                     </div>
                     <p className="p-2 bg-slate-50 border border-slate-200 rounded text-slate-800 leading-relaxed font-medium">
-                      {printingCAPA.verification_result || "Chưa có kết luận thẩm tra hiệu lực."}
+                      {printingCAPA.verification_result ||
+                        t("capa_ext.printModal.noVerifyResult")}
                     </p>
                   </div>
                 </div>
@@ -2635,19 +2650,21 @@ function CAPAManagementPage() {
                 {/* Section 5: 3 Signatures Block */}
                 <div className="grid grid-cols-3 text-center pt-6 text-[11px]">
                   <div className="space-y-12">
-                    <p className="font-bold uppercase">Người Lập Báo Cáo</p>
+                    <p className="font-bold uppercase">{t("capa_ext.printModal.sigReporter")}</p>
                     <p className="font-semibold text-slate-700">
                       {printingCAPA.assigned_to_name || "Trần Văn An"}
                     </p>
                   </div>
 
                   <div className="space-y-12">
-                    <p className="font-bold uppercase">Trưởng Bộ Phận Phụ Trách</p>
+                    <p className="font-bold uppercase">{t("capa_ext.printModal.sigDeptHead")}</p>
                     <p className="font-semibold text-slate-700">Nguyễn Văn Hùng</p>
                   </div>
 
                   <div className="space-y-12">
-                    <p className="font-bold uppercase text-emerald-800">Trưởng Ban QLCL / ĐDLĐ</p>
+                    <p className="font-bold uppercase text-emerald-800">
+                      {t("capa_ext.printModal.sigQaHead")}
+                    </p>
                     <p className="font-semibold text-emerald-900">Phạm Quốc Bảo</p>
                   </div>
                 </div>
@@ -2664,14 +2681,16 @@ function CAPAManagementPage() {
             <h3 className="text-lg font-bold text-slate-900">{workflowTemplate.title}</h3>
             <p className="text-sm text-slate-600">{workflowTemplate.description}</p>
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs font-medium">
-              <div className="rounded-lg border p-3 bg-rose-50">1. Tiếp nhận NC</div>
-              <div className="rounded-lg border p-3 bg-amber-50">2. Điều tra & Soạn CAPA</div>
-              <div className="rounded-lg border p-3 bg-blue-50">3. Soát xét QA</div>
-              <div className="rounded-lg border p-3 bg-purple-50">4. Phê duyệt Lãnh đạo</div>
-              <div className="rounded-lg border p-3 bg-emerald-50">5. Thẩm tra độc lập</div>
+              <div className="rounded-lg border p-3 bg-rose-50">{t("capa_ext.workflow.step1")}</div>
+              <div className="rounded-lg border p-3 bg-amber-50">{t("capa_ext.workflow.step2")}</div>
+              <div className="rounded-lg border p-3 bg-blue-50">{t("capa_ext.workflow.step3")}</div>
+              <div className="rounded-lg border p-3 bg-purple-50">{t("capa_ext.workflow.step4")}</div>
+              <div className="rounded-lg border p-3 bg-emerald-50">{t("capa_ext.workflow.step5")}</div>
             </div>
             <div className="flex justify-end">
-              <Button onClick={() => setShowWorkflowModal(false)}>Đóng</Button>
+              <Button onClick={() => setShowWorkflowModal(false)}>
+                {t("capa_ext.workflow.close")}
+              </Button>
             </div>
           </div>
         </div>

@@ -25,11 +25,11 @@ export interface CrudField {
 }
 
 const PASSWORD_RULES = [
-  { label: "Tối thiểu 10 ký tự", test: (v: string) => v.length >= 10 },
-  { label: "Ít nhất 1 chữ thường (a-z)", test: (v: string) => /[a-z]/.test(v) },
-  { label: "Ít nhất 1 chữ hoa (A-Z)", test: (v: string) => /[A-Z]/.test(v) },
-  { label: "Ít nhất 1 chữ số (0-9)", test: (v: string) => /[0-9]/.test(v) },
-  { label: "Ít nhất 1 ký tự đặc biệt (!@#$...)", test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
+  { labelKey: "shell_ext.pw_min_length", test: (v: string) => v.length >= 10 },
+  { labelKey: "shell_ext.pw_lowercase", test: (v: string) => /[a-z]/.test(v) },
+  { labelKey: "shell_ext.pw_uppercase", test: (v: string) => /[A-Z]/.test(v) },
+  { labelKey: "shell_ext.pw_digit", test: (v: string) => /[0-9]/.test(v) },
+  { labelKey: "shell_ext.pw_special", test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
 ];
 
 export function Pill({ value, tone }: { value: string; tone?: string }) {
@@ -63,10 +63,11 @@ export function CrudTable({
   onCreate,
   onUpdate,
   onDelete,
-  addLabel = "Thêm bản ghi",
+  addLabel,
   canEdit = true,
 }: CrudTableProps) {
   const { t } = useTranslation();
+  const resolvedAddLabel = addLabel || t("shell_ext.add_record");
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<any | null>(null);
@@ -111,7 +112,7 @@ export function CrudTable({
   const getFieldError = (f: CrudField, data: Record<string, any>): string | null => {
     const val = data[f.key];
     if (f.required && !String(val ?? "").trim()) {
-      return `Vui lòng nhập ${f.label.toLowerCase()}.`;
+      return t("shell_ext.field_required", { field: f.label.toLowerCase() });
     }
     if (f.validate) {
       return f.validate(val, data);
@@ -119,7 +120,7 @@ export function CrudTable({
     if (f.passwordChecklist) {
       const str = String(val ?? "");
       if (str.length > 0 && PASSWORD_RULES.some((r) => !r.test(str))) {
-        return "Mật khẩu chưa đáp ứng đủ các điều kiện bên dưới.";
+        return t("shell_ext.pw_requirements_not_met");
       }
     }
     return null;
@@ -150,7 +151,7 @@ export function CrudTable({
           <div className="relative w-64">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Tìm kiếm..."
+              placeholder={t("common.search")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="h-9 pl-9 text-xs"
@@ -161,7 +162,7 @@ export function CrudTable({
         {canEdit && (
           <Button onClick={handleOpenCreate} size="sm" className="gap-1.5 text-xs">
             <Plus className="h-4 w-4" />
-            {addLabel}
+            {resolvedAddLabel}
           </Button>
         )}
       </div>
@@ -171,7 +172,7 @@ export function CrudTable({
         <table className="w-full text-left text-xs min-w-[600px]">
           <thead className="border-b bg-muted/40 font-semibold text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 text-center w-12">STT</th>
+              <th className="px-4 py-3 text-center w-12">{t("shell_ext.col_index")}</th>
               {tableFields.map((f) => (
                 <th key={f.key} className="px-4 py-3">
                   {f.label}
@@ -210,7 +211,7 @@ export function CrudTable({
                         <button
                           onClick={() => setDeletingId(r.id)}
                           className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          title="Xóa bản ghi"
+                          title={t("shell_ext.delete_record")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -234,9 +235,9 @@ export function CrudTable({
             setDeletingId(null);
           }
         }}
-        title="Xác nhận xóa bản ghi"
-        description="Bạn có chắc chắn muốn xoá bản ghi này khỏi hệ thống không? Dữ liệu đã xóa không thể khôi phục."
-        confirmLabel="Xóa bản ghi"
+        title={t("shell_ext.delete_confirm_title")}
+        description={t("shell_ext.delete_confirm_desc")}
+        confirmLabel={t("shell_ext.delete_record")}
         variant="destructive"
       />
 
@@ -251,7 +252,7 @@ export function CrudTable({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-lg">
-              {editingRow ? "Chỉnh sửa thông tin" : addLabel}
+              {editingRow ? t("shell_ext.edit_record_title") : resolvedAddLabel}
             </DialogTitle>
           </DialogHeader>
 
@@ -310,14 +311,14 @@ export function CrudTable({
                         <div className="space-y-1 rounded-lg border bg-muted/30 p-2.5 text-[11px]">
                           {strVal.length === 0 ? (
                             <p className="text-muted-foreground">
-                              Để trống để hệ thống tự sinh mật khẩu tạm (đổi khi đăng nhập lần đầu).
+                              {t("shell_ext.pw_blank_hint")}
                             </p>
                           ) : (
                             PASSWORD_RULES.map((rule) => {
                               const ok = rule.test(strVal);
                               return (
                                 <div
-                                  key={rule.label}
+                                  key={rule.labelKey}
                                   className={`flex items-center gap-1.5 ${ok ? "text-emerald-600" : "text-rose-600"}`}
                                 >
                                   {ok ? (
@@ -325,7 +326,7 @@ export function CrudTable({
                                   ) : (
                                     <XCircle className="h-3.5 w-3.5 shrink-0" />
                                   )}
-                                  <span>{rule.label}</span>
+                                  <span>{t(rule.labelKey)}</span>
                                 </div>
                               );
                             })
@@ -347,10 +348,10 @@ export function CrudTable({
                   setEditingRow(null);
                 }}
               >
-                Huỷ
+                {t("common.cancel")}
               </Button>
               <Button type="submit" size="sm">
-                {editingRow ? "Lưu thay đổi" : "Thêm mới"}
+                {editingRow ? t("shell_ext.save_changes") : t("common.add")}
               </Button>
             </div>
           </form>

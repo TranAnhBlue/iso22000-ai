@@ -127,7 +127,7 @@ export function PlatformTenantGate({
           <div className="flex items-center gap-2 font-semibold text-purple-900">
             <Building2 className="h-4 w-4 text-purple-700 shrink-0" />
             <span>
-              Đang quản lý dữ liệu doanh nghiệp:{" "}
+              {t("shell_ext.managing_tenant_data")}{" "}
               <strong className="text-emerald-800">
                 {activeTenant.tenant_code}
                 {activeTenant.tenant_name ? ` — ${activeTenant.tenant_name}` : ""}
@@ -141,7 +141,7 @@ export function PlatformTenantGate({
             className="h-7 gap-1.5 border-purple-300 bg-white text-xs font-semibold text-purple-800 hover:bg-purple-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Quay lại bảng thống kê doanh nghiệp
+            {t("shell_ext.back_to_tenant_summary")}
           </Button>
         </div>
         <div key={activeTenant.tenant_id}>{children}</div>
@@ -152,17 +152,24 @@ export function PlatformTenantGate({
   const renderMetricCell = (row: TenantModuleStat) => {
     switch (moduleKey) {
       case "dashboard":
-        return `${row.objectives_count} mục tiêu · ${row.haccp_plans_count} HACCP · ${row.ncs_count} NC`;
+        return t("shell_ext.metric_dashboard", {
+          objectives: row.objectives_count,
+          haccp: row.haccp_plans_count,
+          ncs: row.ncs_count,
+        });
       case "documents":
-        return `${row.documents_count} tài liệu / SOP`;
+        return t("shell_ext.metric_documents", { count: row.documents_count });
       case "prp":
-        return `${row.prp_count} chương trình PRP`;
+        return t("shell_ext.metric_prp", { count: row.prp_count });
       case "haccp":
-        return `${row.haccp_plans_count} kế hoạch HACCP`;
+        return t("shell_ext.metric_haccp", { count: row.haccp_plans_count });
       case "capa":
-        return `${row.ncs_count} NC · ${row.capas_count} CAPA`;
+        return t("shell_ext.metric_capa", {
+          ncs: row.ncs_count,
+          capas: row.capas_count,
+        });
       case "audits":
-        return `${row.audits_count} đợt đánh giá`;
+        return t("shell_ext.metric_audits", { count: row.audits_count });
     }
   };
 
@@ -172,10 +179,10 @@ export function PlatformTenantGate({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="h-5 w-5 text-emerald-600" />
-            {t(`nav.${moduleKey}`)} — Thống kê theo Doanh nghiệp
+            {t(`nav.${moduleKey}`)} — {t("shell_ext.tenant_stats_suffix")}
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Chọn một doanh nghiệp bên dưới để mở và chỉnh sửa dữ liệu phân hệ của doanh nghiệp đó với quyền Admin Tổng.
+            {t("shell_ext.tenant_stats_desc")}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={loadStats} disabled={loading} className="gap-1.5 text-xs">
@@ -188,12 +195,12 @@ export function PlatformTenantGate({
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3">Mã DN</th>
-              <th className="px-4 py-3">Tên doanh nghiệp</th>
-              <th className="px-4 py-3">Số liệu phân hệ</th>
-              <th className="px-4 py-3">Nhân sự</th>
-              <th className="px-4 py-3">Trạng thái</th>
-              <th className="px-4 py-3 text-right">Thao tác</th>
+              <th className="px-4 py-3">{t("shell_ext.col_tenant_code")}</th>
+              <th className="px-4 py-3">{t("shell_ext.col_tenant_name")}</th>
+              <th className="px-4 py-3">{t("shell_ext.col_module_metrics")}</th>
+              <th className="px-4 py-3">{t("shell_ext.col_staff")}</th>
+              <th className="px-4 py-3">{t("shell_ext.col_status")}</th>
+              <th className="px-4 py-3 text-right">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -209,7 +216,7 @@ export function PlatformTenantGate({
                   <td className="px-4 py-3 font-mono font-bold text-emerald-700">{row.tenant_code}</td>
                   <td className="px-4 py-3 font-semibold text-slate-900">{row.tenant_name}</td>
                   <td className="px-4 py-3 text-slate-700 font-medium">{renderMetricCell(row)}</td>
-                  <td className="px-4 py-3 text-slate-600">{row.users_count} tài khoản</td>
+                  <td className="px-4 py-3 text-slate-600">{t("shell_ext.accounts_count", { count: row.users_count })}</td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -218,7 +225,7 @@ export function PlatformTenantGate({
                           : "bg-rose-50 text-rose-700"
                       }`}
                     >
-                      {row.status === "ACTIVE" ? "Hoạt động" : "Đã khóa"}
+                      {row.status === "ACTIVE" ? t("shell_ext.status_active") : t("shell_ext.status_locked")}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -227,7 +234,7 @@ export function PlatformTenantGate({
                       onClick={() => handleSelectTenant(row)}
                       className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                     >
-                      Vào chỉnh sửa
+                      {t("shell_ext.enter_edit")}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                   </td>

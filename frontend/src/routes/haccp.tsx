@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,11 +82,11 @@ import { enqueueOfflineItem, generateIdempotencyKey } from "@/lib/offlineQueue";
 export const Route = createFileRoute("/haccp")({
   head: () => ({
     meta: [
-      { title: "Kế hoạch HACCP & Giám sát CCP – WCERT ISO 22000" },
+      { title: i18n.t("haccp_ext.meta_title") },
       {
         name: "description",
         content:
-          "Quản lý kế hoạch HACCP, lưu đồ quy trình công đoạn, ma trận phân tích mối nguy, điểm kiểm soát tới hạn (CCP/oPRP) và giám sát đo đạc thời gian thực theo tiêu chuẩn FSMS.",
+          i18n.t("haccp_ext.meta_description"),
       },
     ],
   }),
@@ -304,69 +305,68 @@ export interface InProcessQCLog {
 }
 
 // Preset samples for AI tools
-const AI_STEP_PRESETS = [
+const getAiStepPresets = (t: (k: string) => string) => [
   {
-    title: "1. Hấp / Nấu gia nhiệt cá ngừ tiệt trùng",
-    step_name: "Hấp chín tiệt trùng sơ bộ cá ngừ",
-    product_line: "Chế biến Cá ngừ đại dương đóng hộp",
-    description: "Hấp cá trong buồng nhiệt hơi nước để diệt vi sinh vật gây bệnh",
+    title: t("haccp_ext.ai_preset_1_title"),
+    step_name: t("haccp_ext.ai_preset_1_step"),
+    product_line: t("haccp_ext.ai_preset_1_line"),
+    description: t("haccp_ext.ai_preset_1_desc"),
   },
   {
-    title: "2. Dò kim loại đóng gói thành phẩm",
-    step_name: "Dò kim loại băng tải tự động",
-    product_line: "Chế biến Thực phẩm đông lạnh & Đóng gói",
-    description: "Chạy thành phẩm qua cổng dò kim loại tự động trước khi đóng thùng carton",
+    title: t("haccp_ext.ai_preset_2_title"),
+    step_name: t("haccp_ext.ai_preset_2_step"),
+    product_line: t("haccp_ext.ai_preset_2_line"),
+    description: t("haccp_ext.ai_preset_2_desc"),
   },
   {
-    title: "3. Chiết rót vô trùng & Đóng nắp tự động",
-    step_name: "Chiết rót vô trùng UHT",
-    product_line: "Chế biến Nước ép trái cây tiệt trùng",
-    description: "Chiết rót sản phẩm đã tiệt trùng UHT vào hộp giấy vô trùng",
+    title: t("haccp_ext.ai_preset_3_title"),
+    step_name: t("haccp_ext.ai_preset_3_step"),
+    product_line: t("haccp_ext.ai_preset_3_line"),
+    description: t("haccp_ext.ai_preset_3_desc"),
   },
   {
-    title: "4. Cấp đông nhanh IQF & Bảo quản kho lạnh",
-    step_name: "Cấp đông băng chuyền IQF",
-    product_line: "Chế biến Thủy hải sản xuất khẩu",
-    description: "Cấp đông nhanh đạt tâm sản phẩm <= -18°C trong thời gian quy định",
+    title: t("haccp_ext.ai_preset_4_title"),
+    step_name: t("haccp_ext.ai_preset_4_step"),
+    product_line: t("haccp_ext.ai_preset_4_line"),
+    description: t("haccp_ext.ai_preset_4_desc"),
   },
 ];
 
-const AI_DEVIATION_PRESETS = [
+const getAiDeviationPresets = (t: (k: string) => string) => [
   {
-    title: "Sự cố 1: Nhiệt độ hấp cá ngừ chỉ đạt 71.5°C (Yêu cầu >= 75.0°C)",
+    title: t("haccp_ext.ai_dev_1_title"),
     ccp_code: "CCP 2",
     measured_value: 71.5,
     unit: "°C",
     batch_number: "LOT-2026-DEV01",
-    critical_limit_text: "Nhiệt độ tâm sản phẩm >= 75.0°C trong thời gian >= 15 giây",
-    description:
-      "Nồi hấp bị sụt áp suất hơi do rò rỉ van cấp nhiệt, nhiệt độ tâm chỉ đạt 71.5°C trong 10 giây.",
+    critical_limit_text: t("haccp_ext.ai_dev_1_limit"),
+    description: t("haccp_ext.ai_dev_1_desc"),
   },
   {
-    title: "Sự cố 2: Máy dò kim loại không phát hiện que thử chuẩn Fe 1.5mm",
+    title: t("haccp_ext.ai_dev_2_title"),
     ccp_code: "CCP 3",
     measured_value: 2.2,
     unit: "mm",
     batch_number: "LOT-2026-DEV02",
     critical_limit_text: "Fe <= 1.5mm; Non-Fe <= 2.0mm; SUS <= 2.5mm",
-    description:
-      "Kiểm tra đầu ca máy dò kim loại không phát tín hiệu còi báo khi que thử Fe 1.5mm đi qua cổng.",
+    description: t("haccp_ext.ai_dev_2_desc"),
   },
   {
-    title: "Sự cố 3: Nhiệt độ tâm sau ra đông IQF chỉ đạt -14.2°C (Yêu cầu <= -18.0°C)",
+    title: t("haccp_ext.ai_dev_3_title"),
     ccp_code: "oPRP 1",
     measured_value: -14.2,
     unit: "°C",
     batch_number: "LOT-2026-DEV03",
-    critical_limit_text: "Nhiệt độ tâm sau IQF <= -18.0°C",
-    description:
-      "Băng chuyền chạy quá tải, nhiệt độ tâm cá fillet khi ra khỏi hầm cấp đông chỉ đạt -14.2°C.",
+    critical_limit_text: t("haccp_ext.ai_dev_3_limit"),
+    description: t("haccp_ext.ai_dev_3_desc"),
   },
 ];
 
 // ==================== MAIN COMPONENT ====================
 function HACCPModule() {
   const { t } = useTranslation();
+  const AI_STEP_PRESETS = useMemo(() => getAiStepPresets(t), [t]);
+  const AI_DEVIATION_PRESETS = useMemo(() => getAiDeviationPresets(t), [t]);
   const [activeTab, setActiveTab] = useState<
     "flowchart" | "ccp_plan" | "hazards" | "logs" | "reviews" | "ipqc" | "ai"
   >("flowchart");
@@ -406,12 +406,12 @@ function HACCPModule() {
   const [editingMDLog, setEditingMDLog] = useState<MetalDetectorLog | null>(null);
   const [mdForm, setMdForm] = useState({
     machine_code: "MD-01",
-    machine_name: "Máy dò kim loại băng tải tự động Sesotec",
+    machine_name: t("haccp_ext.default_md_machine_name"),
     log_date: new Date().toISOString().split("T")[0],
     check_time: "08:00",
     shift_name: "Ca 1",
     batch_number: "",
-    product_name: "Gạo lứt đỏ sấy ăn liền 250g",
+    product_name: t("haccp_ext.default_md_product_name"),
     fe_standard_mm: 0.5,
     fe_detected: true,
     sus_standard_mm: 0.8,
@@ -419,8 +419,8 @@ function HACCPModule() {
     rejection_mechanism_working: true,
     metal_detected_count: 0,
     corrective_action: "",
-    checked_by_name: "Nguyễn Văn Kiểm",
-    verified_by_name: "Trần Thị QA",
+    checked_by_name: t("haccp_ext.default_checker_name"),
+    verified_by_name: t("haccp_ext.default_verifier_name"),
     notes: "",
   });
 
@@ -429,19 +429,19 @@ function HACCPModule() {
   const [stageForm, setStageForm] = useState({
     inspection_code: "",
     stage_code: "DRYING_COOLING",
-    stage_name: "Công đoạn sấy & làm nguội",
+    stage_name: t("haccp_ext.default_stage_name"),
     log_date: new Date().toISOString().split("T")[0],
     check_time: "09:30",
     shift_name: "Ca 1",
     batch_number: "",
-    product_name: "Gạo lứt đỏ sấy ăn liền",
+    product_name: t("haccp_ext.default_stage_product"),
     criteria_data_str: JSON.stringify(
       {
         drying_temp_c: 85,
         drying_time_min: 45,
         moisture_percent: 11.5,
         cooling_temp_c: 28,
-        appearance: "Hạt nở đều, giòn rụm, màu nâu đỏ tự nhiên",
+        appearance: t("haccp_ext.default_stage_appearance"),
       },
       null,
       2,
@@ -449,8 +449,8 @@ function HACCPModule() {
     overall_status: "PASSED",
     deviations: "",
     corrective_actions: "",
-    inspector_name: "Nguyễn Văn Kiểm",
-    supervisor_name: "Trần Thị QA",
+    inspector_name: t("haccp_ext.default_checker_name"),
+    supervisor_name: t("haccp_ext.default_verifier_name"),
     notes: "",
   });
 
@@ -467,17 +467,17 @@ function HACCPModule() {
     review_type: "PERIODIC",
     change_request_id: "",
     scope_and_objective:
-      "Thẩm tra định kỳ toàn diện kế hoạch HACCP, tính đầy đủ của hồ sơ giám sát CCP và hiệu lực phân tích mối nguy.",
-    reviewers: "Nguyễn Văn An (Trưởng ban HACCP), Trần Thị Mai (QA)",
-    ccp_audit_summary: "Đạt yêu cầu kiểm soát giới hạn tới hạn.",
-    prp_audit_summary: "Các chương trình tiên quyết duy trì vệ sinh tốt.",
+      t("haccp_ext.default_review_scope"),
+    reviewers: t("haccp_ext.default_reviewers"),
+    ccp_audit_summary: t("haccp_ext.default_ccp_audit_summary"),
+    prp_audit_summary: t("haccp_ext.default_prp_audit_summary"),
     hazard_analysis_validity: true,
     monitoring_records_adequate: true,
     corrective_actions_effective: true,
-    findings: "Hệ thống vận hành ổn định, không phát hiện khiếm khuyết lớn.",
-    required_actions: "Tiếp tục duy trì kế hoạch giám sát hiện hành.",
+    findings: t("haccp_ext.default_review_findings"),
+    required_actions: t("haccp_ext.default_review_actions"),
     conclusion: "COMPLIANT",
-    approved_by: "Lê Hoàng Quân (Giám đốc Nhà máy)",
+    approved_by: t("haccp_ext.default_approved_by"),
     approval_date: new Date().toISOString().split("T")[0],
     status: "APPROVED",
     notes: "",
@@ -498,10 +498,10 @@ function HACCPModule() {
   const [planForm, setPlanForm] = useState({
     plan_code: "",
     plan_name: "",
-    product_line: "Chế biến Thủy hải sản",
+    product_line: t("haccp_ext.default_product_line"),
     version: "1.0",
-    team_leader: "Nguyễn Văn An (Trưởng ban HACCP / QA)",
-    approved_by: "Lê Hoàng Quân (Giám đốc Nhà máy)",
+    team_leader: t("haccp_ext.default_team_leader"),
+    approved_by: t("haccp_ext.default_approved_by"),
     scope_description: "",
     status: "ACTIVE",
   });
@@ -513,7 +513,7 @@ function HACCPModule() {
     plan_id: "",
     step_number: 1,
     step_name: "",
-    product_line: "Chế biến Thủy hải sản",
+    product_line: t("haccp_ext.default_product_line"),
     description: "",
     role: "",
     is_ccp_or_oprp: false,
@@ -531,16 +531,16 @@ function HACCPModule() {
     name: "",
     process_step_id: "",
     hazard_description: "",
-    param_name: "Nhiệt độ tâm",
+    param_name: t("haccp_ext.default_param_core_temp"),
     min_val: "",
     max_val: "",
     unit: "°C",
     time_min_sec: "",
     condition_text: "",
-    monitoring_frequency: "Mỗi mẻ",
+    monitoring_frequency: t("haccp_ext.default_freq_per_batch"),
     monitoring_method: "",
     corrective_action_plan: "",
-    responsible_role: "QC / Trưởng ca Sản xuất",
+    responsible_role: t("haccp_ext.default_role_qc_shift"),
     status: "ACTIVE",
   });
 
@@ -572,7 +572,7 @@ function HACCPModule() {
     ccp_id: "",
     batch_number: "LOT-2026-B0" + Math.floor(Math.random() * 8 + 1),
     hazard_group: "PHYSICAL",
-    parameter_name: "Nhiệt độ cấp đông tâm",
+    parameter_name: t("haccp_ext.default_param_freezing_temp"),
     measured_value: "",
     unit: "°C",
     deviation_action: "",
@@ -664,7 +664,7 @@ function HACCPModule() {
       setInProcessLogs(ipqcRes.data);
     } catch (err: any) {
       console.error(err);
-      toast.error("Không thể tải dữ liệu HACCP: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_load_error") + (err.response?.data?.detail || err.message));
     } finally {
       setLoading(false);
     }
@@ -682,17 +682,17 @@ function HACCPModule() {
       review_type: "PERIODIC",
       change_request_id: "",
       scope_and_objective:
-        "Thẩm tra định kỳ toàn diện kế hoạch HACCP, tính đầy đủ của hồ sơ giám sát CCP và hiệu lực phân tích mối nguy.",
-      reviewers: "Nguyễn Văn An (Trưởng ban HACCP), Trần Thị Mai (QA)",
-      ccp_audit_summary: "Đạt yêu cầu kiểm soát giới hạn tới hạn.",
-      prp_audit_summary: "Các chương trình tiên quyết duy trì vệ sinh tốt.",
+        t("haccp_ext.default_review_scope"),
+      reviewers: t("haccp_ext.default_reviewers"),
+      ccp_audit_summary: t("haccp_ext.default_ccp_audit_summary"),
+      prp_audit_summary: t("haccp_ext.default_prp_audit_summary"),
       hazard_analysis_validity: true,
       monitoring_records_adequate: true,
       corrective_actions_effective: true,
-      findings: "Hệ thống vận hành ổn định, không phát hiện khiếm khuyết lớn.",
-      required_actions: "Tiếp tục duy trì kế hoạch giám sát hiện hành.",
+      findings: t("haccp_ext.default_review_findings"),
+      required_actions: t("haccp_ext.default_review_actions"),
       conclusion: "COMPLIANT",
-      approved_by: "Lê Hoàng Quân (Giám đốc Nhà máy)",
+      approved_by: t("haccp_ext.default_approved_by"),
       approval_date: new Date().toISOString().split("T")[0],
       status: "APPROVED",
       notes: "",
@@ -738,26 +738,26 @@ function HACCPModule() {
       };
       if (editingReview) {
         await api.put(`/haccp/reviews/${editingReview.id}`, payload);
-        toast.success("Đã cập nhật biên bản thẩm tra HACCP");
+        toast.success(t("haccp_ext.toast_review_updated"));
       } else {
         await api.post("/haccp/reviews", payload);
-        toast.success("Đã tạo đợt thẩm tra HACCP mới");
+        toast.success(t("haccp_ext.toast_review_created"));
       }
       setReviewModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu biên bản thẩm tra");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_review_save_error"));
     }
   };
 
   const handleDeleteReview = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa biên bản thẩm tra này?")) return;
+    if (!confirm(t("haccp_ext.confirm_delete_review"))) return;
     try {
       await api.delete(`/haccp/reviews/${id}`);
-      toast.success("Đã xóa đợt thẩm tra");
+      toast.success(t("haccp_ext.toast_review_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Không thể xóa");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_delete_error"));
     }
   };
 
@@ -771,16 +771,16 @@ function HACCPModule() {
           <tr>
             <td style="width: 25%; text-align: center; border: 1px solid #333; padding: 6px;">
               <strong style="font-size: 13pt; color: #047857;">WCERT FOOD</strong><br/>
-              <span style="font-size: 9pt;">HỆ THỐNG FSMS ISO 22000</span>
+              <span style="font-size: 9pt;">${t("haccp_ext.print_fsms_system")}</span>
             </td>
             <td style="width: 50%; text-align: center; border: 1px solid #333; padding: 6px;">
-              <strong style="font-size: 13pt; text-transform: uppercase;">BIÊN BẢN THẨM TRA KẾ HOẠCH HACCP & OPRP</strong><br/>
-              <span style="font-size: 10pt; font-weight: bold;">(Căn cứ Điều 8.6 & 8.8 Tiêu chuẩn ISO 22000:2018)</span>
+              <strong style="font-size: 13pt; text-transform: uppercase;">${t("haccp_ext.print_rev_title")}</strong><br/>
+              <span style="font-size: 10pt; font-weight: bold;">${t("haccp_ext.print_rev_basis")}</span>
             </td>
             <td style="width: 25%; border: 1px solid #333; padding: 6px; font-size: 9pt;">
-              Biểu mẫu: <strong>BM-HACCP-REV-01</strong><br/>
-              Số phiếu: <strong>${rev.review_code}</strong><br/>
-              Ngày lập: <strong>${rev.review_date}</strong>
+              ${t("haccp_ext.print_form_label")} <strong>BM-HACCP-REV-01</strong><br/>
+              ${t("haccp_ext.print_rev_code")} <strong>${rev.review_code}</strong><br/>
+              ${t("haccp_ext.print_rev_date")} <strong>${rev.review_date}</strong>
             </td>
           </tr>
         </table>
@@ -788,76 +788,76 @@ function HACCPModule() {
         <div style="border: 1px solid #333; padding: 10px; margin-bottom: 15px; font-size: 10.5pt; background-color: #f8fafc;">
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
-              <td style="width: 50%; padding: 3px 0;"><strong>Kế hoạch HACCP:</strong> ${p ? `${p.plan_name} (${p.plan_code})` : rev.plan_id}</td>
-              <td style="width: 50%; padding: 3px 0;"><strong>Loại thẩm tra:</strong> ${
+              <td style="width: 50%; padding: 3px 0;"><strong>${t("haccp_ext.print_haccp_plan")}</strong> ${p ? `${p.plan_name} (${p.plan_code})` : rev.plan_id}</td>
+              <td style="width: 50%; padding: 3px 0;"><strong>${t("haccp_ext.print_rev_type")}</strong> ${
                 rev.review_type === "PERIODIC"
-                  ? "Thẩm tra định kỳ 6 tháng"
+                  ? t("haccp_ext.print_rev_type_periodic")
                   : rev.review_type === "POST_CHANGE"
-                    ? "Thẩm tra sau thay đổi"
+                    ? t("haccp_ext.print_rev_type_post_change")
                     : rev.review_type === "INCIDENT_TRIGGERED"
-                      ? "Thẩm tra sau sự cố CCP/NC"
-                      : "Thẩm tra thường niên"
+                      ? t("haccp_ext.print_rev_type_incident")
+                      : t("haccp_ext.print_rev_type_annual")
               }</td>
             </tr>
             <tr>
-              <td style="padding: 3px 0;"><strong>Đoàn thẩm tra / Thành viên:</strong> ${rev.reviewers}</td>
-              <td style="padding: 3px 0;"><strong>Yêu cầu thay đổi liên kết:</strong> ${
-                cr ? `${cr.change_code} - ${cr.title}` : rev.change_request_code || "Không có"
+              <td style="padding: 3px 0;"><strong>${t("haccp_ext.print_rev_team")}</strong> ${rev.reviewers}</td>
+              <td style="padding: 3px 0;"><strong>${t("haccp_ext.print_rev_mcr")}</strong> ${
+                cr ? `${cr.change_code} - ${cr.title}` : rev.change_request_code || t("haccp_ext.print_none")
               }</td>
             </tr>
             <tr>
-              <td colspan="2" style="padding: 3px 0;"><strong>Mục đích & Phạm vi thẩm tra:</strong> ${rev.scope_and_objective}</td>
+              <td colspan="2" style="padding: 3px 0;"><strong>${t("haccp_ext.print_rev_scope")}</strong> ${rev.scope_and_objective}</td>
             </tr>
           </table>
         </div>
 
-        <h4 style="margin: 10px 0 6px 0; font-size: 11pt; text-transform: uppercase;">1. ĐÁNH GIÁ 3 NỘI DUNG TRỌNG TÂM CỦA KẾ HOẠCH</h4>
+        <h4 style="margin: 10px 0 6px 0; font-size: 11pt; text-transform: uppercase;">${t("haccp_ext.print_rev_sec1")}</h4>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10.5pt;" border="1" cellpadding="6">
           <tr style="background-color: #f1f5f9; font-weight: bold; text-align: center;">
             <th style="width: 10%;">STT</th>
-            <th style="width: 60%;">Tiêu chí thẩm tra theo ISO 22000 Điều 8.6 & 8.8</th>
-            <th style="width: 30%;">Kết quả đánh giá</th>
+            <th style="width: 60%;">${t("haccp_ext.print_rev_col_criteria")}</th>
+            <th style="width: 30%;">${t("haccp_ext.print_rev_col_result")}</th>
           </tr>
           <tr>
             <td style="text-align: center;">1.1</td>
-            <td><strong>Hiệu lực của Phân tích mối nguy (Hazard Analysis):</strong><br/><span style="font-size: 9.5pt; color: #475569;">Các mối nguy sinh học, hóa học, vật lý và chất gây dị ứng đã được nhận diện đầy đủ và ngưỡng chấp nhận còn giá trị.</span></td>
+            <td><strong>${t("haccp_ext.print_rev_crit_1_title")}</strong><br/><span style="font-size: 9.5pt; color: #475569;">${t("haccp_ext.print_rev_crit_1_desc")}</span></td>
             <td style="text-align: center; font-weight: bold; color: ${rev.hazard_analysis_validity ? "#047857" : "#b91c1c"};">
-              ${rev.hazard_analysis_validity ? "✅ ĐẠT HIỆU LỰC" : "❌ KHÔNG ĐẠT - CẦN ĐIỀU CHỈNH"}
+              ${rev.hazard_analysis_validity ? t("haccp_ext.print_rev_valid") : t("haccp_ext.print_rev_invalid")}
             </td>
           </tr>
           <tr>
             <td style="text-align: center;">1.2</td>
-            <td><strong>Tính đầy đủ & tin cậy của Hồ sơ giám sát CCP/OPRP:</strong><br/><span style="font-size: 9.5pt; color: #475569;">Nhật ký đo đạc nhiệt độ, áp suất, thời gian, tần suất giám sát được nhân viên ghi chép trung thực, đúng quy định.</span></td>
+            <td><strong>${t("haccp_ext.print_rev_crit_2_title")}</strong><br/><span style="font-size: 9.5pt; color: #475569;">${t("haccp_ext.print_rev_crit_2_desc")}</span></td>
             <td style="text-align: center; font-weight: bold; color: ${rev.monitoring_records_adequate ? "#047857" : "#b91c1c"};">
-              ${rev.monitoring_records_adequate ? "✅ ĐẦY ĐỦ & PHÙ HỢP" : "❌ THIẾU HỒ SƠ / KHÔNG ĐẠT"}
+              ${rev.monitoring_records_adequate ? t("haccp_ext.print_rev_adequate") : t("haccp_ext.print_rev_inadequate")}
             </td>
           </tr>
           <tr>
             <td style="text-align: center;">1.3</td>
-            <td><strong>Hiệu quả của Hành động khắc phục khi có vi phạm giới hạn tới hạn:</strong><br/><span style="font-size: 9.5pt; color: #475569;">Mọi sự cố vượt ngưỡng CCP đều được cô lập lô hàng, điều tra nguyên nhân gốc và thực hiện CAPA triệt để.</span></td>
+            <td><strong>${t("haccp_ext.print_rev_crit_3_title")}</strong><br/><span style="font-size: 9.5pt; color: #475569;">${t("haccp_ext.print_rev_crit_3_desc")}</span></td>
             <td style="text-align: center; font-weight: bold; color: ${rev.corrective_actions_effective ? "#047857" : "#b91c1c"};">
-              ${rev.corrective_actions_effective ? "✅ HIỆU QUẢ TRIỆT ĐỂ" : "❌ CHƯA HIỆU QUẢ"}
+              ${rev.corrective_actions_effective ? t("haccp_ext.print_rev_effective") : t("haccp_ext.print_rev_ineffective")}
             </td>
           </tr>
         </table>
 
-        <h4 style="margin: 10px 0 6px 0; font-size: 11pt; text-transform: uppercase;">2. TÓM TẮT PHÁT HIỆN & ĐIỀU CHỈNH YÊU CẦU</h4>
+        <h4 style="margin: 10px 0 6px 0; font-size: 11pt; text-transform: uppercase;">${t("haccp_ext.print_rev_sec2")}</h4>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10.5pt;" border="1" cellpadding="6">
           <tr>
-            <td style="width: 35%; vertical-align: top; background-color: #f8fafc;"><strong>Thẩm tra CCP:</strong></td>
-            <td>${rev.ccp_audit_summary || "Đạt yêu cầu kiểm soát giới hạn tới hạn."}</td>
+            <td style="width: 35%; vertical-align: top; background-color: #f8fafc;"><strong>${t("haccp_ext.print_rev_ccp_audit")}</strong></td>
+            <td>${rev.ccp_audit_summary || t("haccp_ext.default_ccp_audit_summary")}</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; background-color: #f8fafc;"><strong>Thẩm tra PRP/OPRP:</strong></td>
-            <td>${rev.prp_audit_summary || "Các chương trình tiên quyết duy trì vệ sinh tốt."}</td>
+            <td style="vertical-align: top; background-color: #f8fafc;"><strong>${t("haccp_ext.print_rev_prp_audit")}</strong></td>
+            <td>${rev.prp_audit_summary || t("haccp_ext.default_prp_audit_summary")}</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; background-color: #f8fafc;"><strong>Phát hiện trong kỳ thẩm tra:</strong></td>
-            <td>${rev.findings || "Hệ thống vận hành ổn định, không phát hiện khiếm khuyết lớn."}</td>
+            <td style="vertical-align: top; background-color: #f8fafc;"><strong>${t("haccp_ext.print_rev_findings")}</strong></td>
+            <td>${rev.findings || t("haccp_ext.default_review_findings")}</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; background-color: #f8fafc;"><strong>Hành động yêu cầu thực hiện:</strong></td>
-            <td>${rev.required_actions || "Tiếp tục duy trì kế hoạch giám sát hiện hành."}</td>
+            <td style="vertical-align: top; background-color: #f8fafc;"><strong>${t("haccp_ext.print_rev_actions")}</strong></td>
+            <td>${rev.required_actions || t("haccp_ext.default_review_actions")}</td>
           </tr>
         </table>
 
@@ -868,7 +868,7 @@ function HACCPModule() {
               ? "#d97706"
               : "#b91c1c"
         }; padding: 12px; border-radius: 4px; margin-bottom: 20px; text-align: center;">
-          <strong style="font-size: 12pt; text-transform: uppercase;">KẾT LUẬN THẨM TRA: </strong>
+          <strong style="font-size: 12pt; text-transform: uppercase;">${t("haccp_ext.print_rev_conclusion")}</strong>
           <span style="font-size: 12pt; font-weight: bold; color: ${
             rev.conclusion === "COMPLIANT"
               ? "#047857"
@@ -878,10 +878,10 @@ function HACCPModule() {
           };">
             ${
               rev.conclusion === "COMPLIANT"
-                ? "KẾ HOẠCH HACCP & OPRP HOÀN TOÀN PHÙ HỢP & CÓ HIỆU LỰC"
+                ? t("haccp_ext.print_rev_conc_compliant")
                 : rev.conclusion === "NEEDS_UPDATE"
-                  ? "CẦN CẬP NHẬT / SỬA ĐỔI BỔ SUNG KẾ HOẠCH (KÍCH HOẠT ĐIỀU 6.3)"
-                  : "KHIẾM KHUYẾT NGHIÊM TRỌNG - ĐÌNH CHỈ / TÁI THẨM ĐỊNH TOÀN DIỆN"
+                  ? t("haccp_ext.print_rev_conc_update")
+                  : t("haccp_ext.print_rev_conc_deficiency")
             }
           </span>
         </div>
@@ -889,16 +889,16 @@ function HACCPModule() {
         <table style="width: 100%; border-collapse: collapse; margin-top: 30px; text-align: center; font-size: 11pt;">
           <tr>
             <td style="width: 50%; vertical-align: top;">
-              <strong>TRƯỞNG ĐOÀN THẨM TRA / ĐỘI TRƯỞNG HACCP</strong><br/>
-              <span style="font-size: 10pt; font-style: italic;">(Ký & ghi rõ họ tên)</span>
+              <strong>${t("haccp_ext.print_rev_sig_lead")}</strong><br/>
+              <span style="font-size: 10pt; font-style: italic;">${t("haccp_ext.print_sig_sign_name")}</span>
               <div style="height: 60px;"></div>
-              <strong>${rev.reviewers.split(",")[0] || "Đội Trưởng HACCP"}</strong>
+              <strong>${rev.reviewers.split(",")[0] || t("haccp_ext.print_role_haccp_lead")}</strong>
             </td>
             <td style="width: 50%; vertical-align: top;">
-              <strong>BAN GIÁM ĐỐC PHÊ DUYỆT</strong><br/>
-              <span style="font-size: 10pt; font-style: italic;">(Ký, đóng dấu và ghi rõ họ tên)</span>
+              <strong>${t("haccp_ext.print_rev_sig_mgmt")}</strong><br/>
+              <span style="font-size: 10pt; font-style: italic;">${t("haccp_ext.print_sig_sign_stamp")}</span>
               <div style="height: 60px;"></div>
-              <strong>${rev.approved_by || "Lê Hoàng Quân (Giám đốc Nhà máy)"}</strong>
+              <strong>${rev.approved_by || t("haccp_ext.default_approved_by")}</strong>
             </td>
           </tr>
         </table>
@@ -915,7 +915,7 @@ function HACCPModule() {
         <!DOCTYPE html>
         <html>
         <head>
-          <title>Báo Cáo Tổng Hợp Kế Hoạch HACCP - BM-HACCP-MASTER-01</title>
+          <title>${t("haccp_ext.print_master_doc_title")}</title>
           <meta charset="utf-8" />
           <style>
             @page { size: A4 landscape; margin: 10mm 12mm; }
@@ -942,32 +942,32 @@ function HACCPModule() {
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
                   <div>
-                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
-                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Ban Quản lý CL & ATTP (FSMS)</div>
+                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">${t("haccp_ext.print_company_name")}</div>
+                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">${t("haccp_ext.print_dept_fsms")}</div>
                   </div>
                 </div>
               </td>
               <td style="width: 48%; text-align: center;">
-                <h1 class="title">BÁO CÁO TỔNG HỢP DANH MỤC KẾ HOẠCH HACCP & TÌNH TRẠNG KIỂM SOÁT</h1>
-                <div class="sub">(HACCP MASTER PLAN SUMMARY - ĐIỀU KHOẢN 8.5.4 & 9.3)</div>
+                <h1 class="title">${t("haccp_ext.print_master_title")}</h1>
+                <div class="sub">${t("haccp_ext.print_master_sub")}</div>
               </td>
               <td style="width: 24%; font-size: 8.5pt;">
-                Biểu mẫu: <strong>BM-HACCP-MASTER-01</strong><br/>
-                Tiêu chuẩn: <strong>ISO 22000:2018</strong><br/>
-                Ngày xuất: <strong>${reportDate}</strong><br/>
-                Tổng số: <strong>${plans.length} kế hoạch</strong>
+                ${t("haccp_ext.print_form_label")} <strong>BM-HACCP-MASTER-01</strong><br/>
+                ${t("haccp_ext.print_standard_label")} <strong>ISO 22000:2018</strong><br/>
+                ${t("haccp_ext.print_export_date")} <strong>${reportDate}</strong><br/>
+                ${t("haccp_ext.print_total_label")} <strong>${plans.length} ${t("haccp_ext.print_plans_unit")}</strong>
               </td>
             </tr>
           </table>
 
           <table class="meta-tbl">
             <tr>
-              <td style="width: 50%;"><strong>Đơn vị báo cáo:</strong> Ban An Toàn Thực Phẩm Nhà Máy WCERT</td>
-              <td style="width: 50%;"><strong>Phạm vi:</strong> Toàn bộ các phân xưởng và dây chuyền chế biến</td>
+              <td style="width: 50%;"><strong>${t("haccp_ext.print_reporting_unit")}</strong> ${t("haccp_ext.print_fsms_board")}</td>
+              <td style="width: 50%;"><strong>${t("haccp_ext.print_scope_label")}</strong> ${t("haccp_ext.print_scope_all_plants")}</td>
             </tr>
             <tr>
-              <td><strong>Hệ thống quản lý:</strong> ISO 22000:2018 / HACCP</td>
-              <td><strong>Tổng quy mô kiểm soát:</strong> ${steps.length} công đoạn tuần tự • ${steps.filter((s) => s.is_ccp_or_oprp).length + ccps.length} điểm CCP/oPRP</td>
+              <td><strong>${t("haccp_ext.print_mgmt_sys")}</strong> ISO 22000:2018 / HACCP</td>
+              <td><strong>${t("haccp_ext.print_ctrl_scale")}</strong> ${steps.length} ${t("haccp_ext.print_steps_seq")} • ${steps.filter((s) => s.is_ccp_or_oprp).length + ccps.length} ${t("haccp_ext.print_ccp_oprp_pts")}</td>
             </tr>
           </table>
 
@@ -976,14 +976,14 @@ function HACCPModule() {
             <thead>
               <tr>
                 <th style="width: 4%;">STT</th>
-                <th style="width: 13%;">Mã Kế Hoạch</th>
-                <th style="width: 25%;">Tên Kế Hoạch / Sản Phẩm</th>
-                <th style="width: 15%;">Dây Chuyền Sản Xuất</th>
-                <th style="width: 13%;">Trưởng Ban HACCP</th>
-                <th style="width: 12%;">Quy Mô Kiểm Soát</th>
-                <th style="width: 6%;">Phiên Bản</th>
-                <th style="width: 6%;">Ngày BH</th>
-                <th style="width: 6%;">Trạng Thái</th>
+                <th style="width: 13%;">${t("haccp_ext.print_col_plan_code")}</th>
+                <th style="width: 25%;">${t("haccp_ext.print_col_plan_name")}</th>
+                <th style="width: 15%;">${t("haccp_ext.print_col_line")}</th>
+                <th style="width: 13%;">${t("haccp_ext.print_col_lead")}</th>
+                <th style="width: 12%;">${t("haccp_ext.print_col_scale")}</th>
+                <th style="width: 6%;">${t("haccp_ext.print_col_version")}</th>
+                <th style="width: 6%;">${t("haccp_ext.print_col_eff_date")}</th>
+                <th style="width: 6%;">${t("haccp_ext.print_col_status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -992,7 +992,7 @@ function HACCPModule() {
                   ? `
                 <tr>
                   <td colspan="9" style="text-align: center; padding: 18px; color: #64748b; font-style: italic; background: #f8fafc;">
-                    Chưa có kế hoạch HACCP nào được tạo trong hệ thống.
+                    ${t("haccp_ext.print_no_plans_sys")}
                   </td>
                 </tr>
               `
@@ -1010,10 +1010,10 @@ function HACCPModule() {
                   <tr>
                     <td style="text-align: center;">${idx + 1}</td>
                     <td style="font-family: monospace; font-weight: bold; color: #047857; text-align: center;">${p.plan_code}</td>
-                    <td><strong>${p.plan_name}</strong><br/><span style="font-size: 7.5pt; color: #64748b;">${p.scope_description || "Kiểm soát an toàn thực phẩm"}</span></td>
+                    <td><strong>${p.plan_name}</strong><br/><span style="font-size: 7.5pt; color: #64748b;">${p.scope_description || t("haccp_ext.print_default_scope_short")}</span></td>
                     <td>${p.product_line}</td>
                     <td>${p.team_leader}</td>
-                    <td style="text-align: center; font-weight: bold;">${pSteps.length} công đoạn • <span style="color: #b91c1c;">${pCcps.length} CCP</span></td>
+                    <td style="text-align: center; font-weight: bold;">${pSteps.length} ${t("haccp_ext.print_steps_unit")} • <span style="color: #b91c1c;">${pCcps.length} CCP</span></td>
                     <td style="text-align: center;">Ver ${p.version}</td>
                     <td style="text-align: center;">${p.effective_date || "15/01/2026"}</td>
                     <td style="text-align: center; font-weight: bold; color: ${p.status === "APPROVED" || p.status === "ACTIVE" ? "#047857" : "#d97706"};">${p.status}</td>
@@ -1026,26 +1026,26 @@ function HACCPModule() {
           </table>
 
           <div style="border: 1px solid #047857; background: #f0fdf4; padding: 7px 12px; border-radius: 4px; font-size: 8.5pt; color: #166534; margin-bottom: 12px;">
-            <strong>✓ CAM KẾT VẬN HÀNH:</strong> Tất cả các kế hoạch HACCP trên đã được phê duyệt và thẩm tra hiệu lực định kỳ theo quy trình kiểm soát mối nguy ISO 22000:2018 Điều khoản 8.5.4.
+            <strong>${t("haccp_ext.print_master_commit_title")}</strong> ${t("haccp_ext.print_master_commit_body")}
           </div>
 
           <table class="sig-tbl">
             <tr>
               <td>
-                <strong>ĐỘI TRƯỞNG ĐỘI HACCP</strong><br/>
-                <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
-                <strong>${plans[0]?.team_leader || "Trưởng Ban ATTP"}</strong>
+                <strong>${t("haccp_ext.print_sig_haccp_lead")}</strong><br/>
+                <i>${t("haccp_ext.print_sig_sign_name")}</i><br/><br/><br/><br/>
+                <strong>${plans[0]?.team_leader || t("haccp_ext.print_role_fs_lead")}</strong>
               </td>
               <td>
-                <strong>GIÁM ĐỐC NHÀ MÁY PHÊ DUYỆT</strong><br/>
-                <i>(Ký tên & đóng dấu)</i><br/><br/><br/><br/>
+                <strong>${t("haccp_ext.print_sig_director")}</strong><br/>
+                <i>${t("haccp_ext.print_sig_sign_stamp")}</i><br/><br/><br/><br/>
                 <strong>${plans[0]?.approved_by || "Lê Hoàng Quân"}</strong>
               </td>
             </tr>
           </table>
 
           <div class="footer-note">
-            WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018 (BM-HACCP-MASTER-01)
+            ${t("haccp_ext.print_footer_master")}
           </div>
         </body>
         </html>
@@ -1055,7 +1055,7 @@ function HACCPModule() {
       // KẾ HOẠCH CHI TIẾT TỪNG DÂY CHUYỀN (BM-HACCP-01)
       const p = selectedPrintPlan || currentPlan || plans[0];
       if (!p) {
-        toast.error("Vui lòng chọn một kế hoạch HACCP cụ thể để xuất file");
+        toast.error(t("haccp_ext.toast_select_plan_export"));
         return;
       }
       const planSteps = steps
@@ -1066,7 +1066,7 @@ function HACCPModule() {
         <!DOCTYPE html>
         <html>
         <head>
-          <title>Kế Hoạch HACCP - ${p.plan_code}</title>
+          <title>${t("haccp_ext.print_single_doc_title", { code: p.plan_code })}</title>
           <meta charset="utf-8" />
           <style>
             @page { size: A4 landscape; margin: 10mm 12mm; }
@@ -1096,35 +1096,35 @@ function HACCPModule() {
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
                   <div>
-                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
-                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Ban Quản lý CL & ATTP (FSMS)</div>
+                    <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">${t("haccp_ext.print_company_name")}</div>
+                    <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">${t("haccp_ext.print_dept_fsms")}</div>
                   </div>
                 </div>
               </td>
               <td style="width: 48%; text-align: center;">
-                <h1 class="title">BẢNG KẾ HOẠCH KIỂM SOÁT MỐI NGUY & ĐIỂM CCP</h1>
-                <div class="sub">(HACCP PLAN - ĐIỀU KHOẢN 8.5.4)</div>
+                <h1 class="title">${t("haccp_ext.print_single_title")}</h1>
+                <div class="sub">${t("haccp_ext.print_single_sub")}</div>
               </td>
               <td style="width: 24%; font-size: 8.5pt;">
-                Biểu mẫu: <strong>BM-HACCP-01</strong><br/>
-                Mã kế hoạch: <strong>${p.plan_code}</strong><br/>
-                Phiên bản: <strong>Ver ${p.version}</strong>
+                ${t("haccp_ext.print_form_label")} <strong>BM-HACCP-01</strong><br/>
+                ${t("haccp_ext.print_plan_code_label")} <strong>${p.plan_code}</strong><br/>
+                ${t("haccp_ext.print_version_label")} <strong>Ver ${p.version}</strong>
               </td>
             </tr>
           </table>
 
           <table class="meta-tbl">
             <tr>
-              <td style="width: 50%;"><strong>Tên Kế hoạch / Sản phẩm:</strong> ${p.plan_name}</td>
-              <td style="width: 50%;"><strong>Dây chuyền áp dụng:</strong> ${p.product_line}</td>
+              <td style="width: 50%;"><strong>${t("haccp_ext.print_plan_name_label")}</strong> ${p.plan_name}</td>
+              <td style="width: 50%;"><strong>${t("haccp_ext.print_line_label")}</strong> ${p.product_line}</td>
             </tr>
             <tr>
-              <td><strong>Đội trưởng Đội HACCP:</strong> ${p.team_leader}</td>
-              <td><strong>Lãnh đạo Phê duyệt:</strong> ${p.approved_by || "Lê Hoàng Quân (Giám đốc)"}</td>
+              <td><strong>${t("haccp_ext.print_lead_label")}</strong> ${p.team_leader}</td>
+              <td><strong>${t("haccp_ext.print_approver_label")}</strong> ${p.approved_by || t("haccp_ext.default_approved_by")}</td>
             </tr>
             <tr>
-              <td><strong>Ngày ban hành / Hiệu lực:</strong> ${p.effective_date || "15/01/2026"}</td>
-              <td><strong>Phạm vi kiểm soát:</strong> ${p.scope_description || "Toàn bộ dây chuyền sản xuất từ tiếp nhận nguyên liệu đến thành phẩm đóng gói"}</td>
+              <td><strong>${t("haccp_ext.print_eff_date_label")}</strong> ${p.effective_date || "15/01/2026"}</td>
+              <td><strong>${t("haccp_ext.print_ctrl_scope_label")}</strong> ${p.scope_description || t("haccp_ext.print_default_full_scope")}</td>
             </tr>
           </table>
 
@@ -1132,14 +1132,14 @@ function HACCPModule() {
           <table class="plan-tbl">
             <thead>
               <tr>
-                <th style="width: 8%;">Mã CCP</th>
-                <th style="width: 15%;">Công đoạn Lưu đồ</th>
-                <th style="width: 6%;">Phân loại</th>
-                <th style="width: 18%;">Mối nguy kiểm soát</th>
-                <th style="width: 17%;">Giới hạn kiểm soát (CL)</th>
-                <th style="width: 15%;">Thủ tục Giám sát</th>
-                <th style="width: 13%;">Hành động Khắc phục</th>
-                <th style="width: 8%;">Trách nhiệm</th>
+                <th style="width: 8%;">${t("haccp_ext.print_col_ccp_code")}</th>
+                <th style="width: 15%;">${t("haccp_ext.print_col_flow_step")}</th>
+                <th style="width: 6%;">${t("haccp_ext.print_col_class")}</th>
+                <th style="width: 18%;">${t("haccp_ext.print_col_hazard")}</th>
+                <th style="width: 17%;">${t("haccp_ext.print_col_cl")}</th>
+                <th style="width: 15%;">${t("haccp_ext.print_col_mon")}</th>
+                <th style="width: 13%;">${t("haccp_ext.print_col_capa")}</th>
+                <th style="width: 8%;">${t("haccp_ext.print_col_resp")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1148,8 +1148,8 @@ function HACCPModule() {
                   ? `
                 <tr>
                   <td colspan="8" style="text-align: center; padding: 22px; color: #475569; background: #f8fafc; font-size: 9.5pt;">
-                    <strong>Kế hoạch [${p.plan_code}] chưa có công đoạn nào được thiết lập trong lưu đồ.</strong><br/>
-                    <span style="font-size: 8.5pt; color: #64748b;">(Vui lòng thêm các công đoạn sản xuất vào lưu đồ quy trình để hệ thống tự động đồng bộ sang bảng kiểm soát mối nguy chi tiết).</span>
+                    <strong>${t("haccp_ext.print_no_steps_in_plan", { code: p.plan_code })}</strong><br/>
+                    <span style="font-size: 8.5pt; color: #64748b;">${t("haccp_ext.print_no_steps_hint")}</span>
                   </td>
                 </tr>
               `
@@ -1176,35 +1176,35 @@ function HACCPModule() {
                         const hazardText =
                           stepHazards.length > 0
                             ? stepHazards
-                                .map((h) => `[${h.hazard_type || "Mối nguy"}] ${h.hazard_name}`)
+                                .map((h) => `[${h.hazard_type || t("haccp_ext.print_hazard_default_type")}] ${h.hazard_name}`)
                                 .join("<br/>")
                             : isCCP
-                              ? "Mối nguy sinh học / Vi sinh vật gây bệnh / Dị vật kim loại"
-                              : "Mối nguy tạp nhiễm chéo từ môi trường & vệ sinh cá nhân";
+                              ? t("haccp_ext.print_hazard_ccp_fallback")
+                              : t("haccp_ext.print_hazard_prp_fallback");
                         const limitText =
                           ccpDef?.critical_limit?.condition_text ||
                           (isCCP
-                            ? s.description || "Tuân thủ giới hạn an toàn kỹ thuật theo QCVN/TCVN"
-                            : "Tuân thủ quy trình SOP & Chương trình tiên quyết ISO/TS 22002-1");
+                            ? s.description || t("haccp_ext.print_cl_ccp_fallback")
+                            : t("haccp_ext.print_cl_prp_fallback"));
                         const monitoringText = ccpDef?.monitoring_frequency
                           ? `${ccpDef.monitoring_frequency} • ${ccpDef.monitoring_method}`
                           : isCCP
-                            ? "Mỗi mẻ / Giám sát liên tục bằng thiết bị đo kiểm"
-                            : "Kiểm tra cảm quan & checklist định kỳ";
+                            ? t("haccp_ext.print_mon_ccp_fallback")
+                            : t("haccp_ext.print_mon_prp_fallback");
                         const correctiveText =
                           ccpDef?.corrective_action_plan ||
                           (isCCP
-                            ? "Cô lập lô hàng nghi ngờ, hiệu chỉnh thiết bị và báo cáo Trưởng ban HACCP"
-                            : "Dừng thao tác, tái vệ sinh khu vực");
+                            ? t("haccp_ext.print_capa_ccp_fallback")
+                            : t("haccp_ext.print_capa_prp_fallback"));
                         const responsibleText =
                           ccpDef?.responsible_role ||
                           s.role ||
-                          (isCCP ? "QC & Trưởng ca" : "Vận hành & Tổ trưởng");
+                          (isCCP ? t("haccp_ext.print_resp_ccp_fallback") : t("haccp_ext.print_resp_prp_fallback"));
 
                         return `
                   <tr style="${isCCP ? "background-color: #fff1f2;" : ""}">
                     <td style="text-align: center; font-weight: bold; font-family: monospace; color: ${isCCP ? "#b91c1c" : "#047857"};">${code}</td>
-                    <td><strong>Bước ${s.step_number}: ${s.step_name}</strong></td>
+                    <td><strong>${t("haccp_ext.print_step_prefix")} ${s.step_number}: ${s.step_name}</strong></td>
                     <td style="text-align: center;"><span class="${isCCP ? "badge-ccp" : "badge-prp"}">${classification}</span></td>
                     <td>${hazardText}</td>
                     <td><strong>${limitText}</strong></td>
@@ -1220,26 +1220,26 @@ function HACCPModule() {
           </table>
 
           <div class="validation-box">
-            <strong>✓ THẨM ĐỊNH KHOA HỌC (VALIDATION STUDY):</strong> Giới hạn tới hạn và các biện pháp kiểm soát trên đã được thẩm định dựa trên nghiên cứu khoa học, quy chuẩn kỹ thuật quốc gia QCVN và tiêu chuẩn ISO 22000 trước khi áp dụng vào thực tế sản xuất.
+            <strong>${t("haccp_ext.print_validation_title")}</strong> ${t("haccp_ext.print_validation_body")}
           </div>
 
           <table class="sig-tbl">
             <tr>
               <td>
-                <strong>ĐỘI TRƯỞNG HACCP</strong><br/>
-                <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+                <strong>${t("haccp_ext.print_sig_haccp_lead")}</strong><br/>
+                <i>${t("haccp_ext.print_sig_sign_name")}</i><br/><br/><br/><br/>
                 <strong>${p.team_leader}</strong>
               </td>
               <td>
-                <strong>GIÁM ĐỐC NHÀ MÁY PHÊ DUYỆT</strong><br/>
-                <i>(Ký tên & đóng dấu)</i><br/><br/><br/><br/>
+                <strong>${t("haccp_ext.print_sig_director")}</strong><br/>
+                <i>${t("haccp_ext.print_sig_sign_stamp")}</i><br/><br/><br/><br/>
                 <strong>${p.approved_by || "Lê Hoàng Quân"}</strong>
               </td>
             </tr>
           </table>
 
           <div class="footer-note">
-            WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018 (BM-HACCP-01)
+            ${t("haccp_ext.print_footer_single")}
           </div>
         </body>
         </html>
@@ -1250,11 +1250,11 @@ function HACCPModule() {
 
   const handlePrintCCPLogs = () => {
     let targetLogs = logs;
-    let scopeText = "Toàn bộ dây chuyền sản xuất nhà máy";
+    let scopeText = t("haccp_ext.print_logs_scope_all");
     if (logFilterPlanId !== "ALL") {
       const p = plans.find((x) => x.plan_id === logFilterPlanId);
       if (p) {
-        scopeText = `Kế hoạch [${p.plan_code}] ${p.plan_name} (${p.product_line})`;
+        scopeText = t("haccp_ext.print_logs_scope_plan", { code: p.plan_code, name: p.plan_name, line: p.product_line });
         const pStepIds = new Set(
           steps.filter((s) => s.plan_id === p.plan_id).map((s) => s.step_id),
         );
@@ -1274,7 +1274,7 @@ function HACCPModule() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Nhật Ký Giám Sát CCP - BM-CCP-LOG-01</title>
+        <title>${t("haccp_ext.print_logs_doc_title")}</title>
         <meta charset="utf-8" />
         <style>
           @page { size: A4 landscape; margin: 10mm 12mm; }
@@ -1299,39 +1299,39 @@ function HACCPModule() {
               <div style="display: flex; align-items: center; gap: 8px;">
                 <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
                 <div>
-                  <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
-                  <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Ban Quản lý CL & ATTP (FSMS)</div>
+                  <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; color: #0f172a; line-height: 1.25;">${t("haccp_ext.print_company_name")}</div>
+                  <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">${t("haccp_ext.print_dept_fsms")}</div>
                 </div>
               </div>
             </td>
             <td style="width: 48%; text-align: center;">
-              <h1 class="title">NHẬT KÝ THEO DÕI ĐO ĐẠC ĐIỂM KIỂM SOÁT TỚI HẠN CCP</h1>
-              <div class="sub">(THEO DÕI THÔNG SỐ ĐO ĐẠC THEO CA VẬN HÀNH)</div>
+              <h1 class="title">${t("haccp_ext.print_logs_title")}</h1>
+              <div class="sub">${t("haccp_ext.print_logs_sub")}</div>
             </td>
             <td style="width: 24%; font-size: 8.5pt;">
-              Biểu mẫu: <strong>BM-CCP-LOG-01</strong><br/>
-              Tiêu chuẩn: <strong>ISO 22000:2018</strong><br/>
-              Ngày xuất: <strong>${new Date().toLocaleDateString("vi-VN")}</strong><br/>
-              Số bản ghi: <strong>${targetLogs.length} bản ghi</strong>
+              ${t("haccp_ext.print_form_label")} <strong>BM-CCP-LOG-01</strong><br/>
+              ${t("haccp_ext.print_standard_label")} <strong>ISO 22000:2018</strong><br/>
+              ${t("haccp_ext.print_export_date")} <strong>${new Date().toLocaleDateString("vi-VN")}</strong><br/>
+              ${t("haccp_ext.print_logs_count")} <strong>${targetLogs.length} ${t("haccp_ext.print_records_unit")}</strong>
             </td>
           </tr>
         </table>
 
         <div style="margin-bottom: 10px; font-size: 9.5pt;">
-          <strong>Phạm vi giám sát:</strong> ${scopeText}
+          <strong>${t("haccp_ext.print_logs_scope_label")}</strong> ${scopeText}
         </div>
 
         <!-- Bảng nhật ký: các cột cộng lại đúng 100% (10+15+15+15+18+12+15 = 100%) -->
         <table class="log-tbl">
           <thead>
             <tr>
-              <th style="width: 10%;">Mã CCP</th>
-              <th style="width: 15%;">Số Lô Hàng (Lot #)</th>
-              <th style="width: 15%;">Thời Gian Đo</th>
-              <th style="width: 15%;">Giá Trị Đo Thực Tế</th>
-              <th style="width: 18%;">Giới Hạn Tới Hạn (CL)</th>
-              <th style="width: 12%;">Kết Luận</th>
-              <th style="width: 15%;">Người Giám Sát</th>
+              <th style="width: 10%;">${t("haccp_ext.print_col_ccp_code")}</th>
+              <th style="width: 15%;">${t("haccp_ext.print_col_lot")}</th>
+              <th style="width: 15%;">${t("haccp_ext.print_col_meas_time")}</th>
+              <th style="width: 15%;">${t("haccp_ext.print_col_actual_val")}</th>
+              <th style="width: 18%;">${t("haccp_ext.print_col_cl_short")}</th>
+              <th style="width: 12%;">${t("haccp_ext.print_col_conclusion")}</th>
+              <th style="width: 15%;">${t("haccp_ext.print_col_monitor_person")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1340,8 +1340,8 @@ function HACCPModule() {
                 ? `
               <tr>
                 <td colspan="7" style="text-align: center; padding: 22px; color: #475569; background: #f8fafc; font-size: 9.5pt;">
-                  <strong>Chưa có bản ghi giám sát đo đạc CCP nào được ghi nhận trong kỳ báo cáo này.</strong><br/>
-                  <span style="font-size: 8.5pt; color: #64748b;">(Nhân viên QC/KCS ghi nhận thông số giám sát nhiệt độ, thời gian, kích thước mẫu thử... theo từng mẻ sản xuất bằng nút "Ghi Nhận Đo Đạc CCP" tại màn hình chính).</span>
+                  <strong>${t("haccp_ext.print_no_logs_period")}</strong><br/>
+                  <span style="font-size: 8.5pt; color: #64748b;">${t("haccp_ext.print_no_logs_hint")}</span>
                 </td>
               </tr>
             `
@@ -1351,11 +1351,11 @@ function HACCPModule() {
               <tr>
                 <td style="text-align: center; font-weight: bold; color: #b91c1c;">${l.ccp_code}</td>
                 <td style="font-family: monospace; font-weight: bold;">${l.batch_number}</td>
-                <td style="text-align: center;">${l.test_time || "Hôm nay"}</td>
+                <td style="text-align: center;">${l.test_time || t("haccp_ext.print_today")}</td>
                 <td style="text-align: center; font-weight: bold;">${l.measured_value} ${l.unit}</td>
-                <td>${l.critical_limit_text || "Tiêu chuẩn"}</td>
+                <td>${l.critical_limit_text || t("haccp_ext.print_standard_val")}</td>
                 <td style="text-align: center; font-weight: bold; color: ${l.status === "PASS" || l.status === "PASSED" || l.status === "NORMAL" ? "#047857" : "#b91c1c"};">
-                  ${l.status === "PASS" || l.status === "PASSED" || l.status === "NORMAL" ? "✓ ĐẠT" : "✕ KHÔNG ĐẠT"}
+                  ${l.status === "PASS" || l.status === "PASSED" || l.status === "NORMAL" ? t("haccp_ext.print_pass_mark") : t("haccp_ext.print_fail_mark")}
                 </td>
                 <td>${l.inspector_name || "QC Ca"}</td>
               </tr>
@@ -1369,20 +1369,20 @@ function HACCPModule() {
         <table class="sig-tbl">
           <tr>
             <td>
-              <strong>NHÂN VIÊN GIÁM SÁT CCP (QC/KCS)</strong><br/>
-              <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
-              <strong>QC Trưởng Ca Sản Xuất</strong>
+              <strong>${t("haccp_ext.print_sig_qc_monitor")}</strong><br/>
+              <i>${t("haccp_ext.print_sig_sign_name")}</i><br/><br/><br/><br/>
+              <strong>${t("haccp_ext.print_role_qc_shift_prod")}</strong>
             </td>
             <td>
-              <strong>TRƯỞNG BAN HACCP / QUẢN ĐỐC XƯỞNG</strong><br/>
-              <i>(Ký duyệt kiểm tra cuối ca)</i><br/><br/><br/><br/>
-              <strong>${plans[0]?.team_leader || "Đội Trưởng HACCP"}</strong>
+              <strong>${t("haccp_ext.print_sig_haccp_foreman")}</strong><br/>
+              <i>${t("haccp_ext.print_sig_end_shift")}</i><br/><br/><br/><br/>
+              <strong>${plans[0]?.team_leader || t("haccp_ext.print_role_haccp_lead")}</strong>
             </td>
           </tr>
         </table>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018 (BM-CCP-LOG-01)
+          ${t("haccp_ext.print_footer_logs")}
         </div>
       </body>
       </html>
@@ -1522,12 +1522,12 @@ function HACCPModule() {
     setEditingMDLog(null);
     setMdForm({
       machine_code: "MD-01",
-      machine_name: "Máy dò kim loại băng tải tự động Sesotec",
+      machine_name: t("haccp_ext.default_md_machine_name"),
       log_date: new Date().toISOString().split("T")[0],
       check_time: new Date().toTimeString().slice(0, 5),
       shift_name: "Ca 1",
       batch_number: `LOT-2026-B0${Math.floor(Math.random() * 8 + 1)}`,
-      product_name: "Gạo lứt đỏ sấy ăn liền 250g",
+      product_name: t("haccp_ext.default_md_product_name"),
       fe_standard_mm: 0.5,
       fe_detected: true,
       sus_standard_mm: 0.8,
@@ -1535,9 +1535,9 @@ function HACCPModule() {
       rejection_mechanism_working: true,
       metal_detected_count: 0,
       corrective_action: "",
-      checked_by_name: "Nguyễn Văn Kiểm",
-      verified_by_name: "Trần Thị QA",
-      notes: "Kiểm tra đầu ca đạt yêu cầu",
+      checked_by_name: t("haccp_ext.default_checker_name"),
+      verified_by_name: t("haccp_ext.default_verifier_name"),
+      notes: t("haccp_ext.default_md_notes"),
     });
     setShowMDModal(true);
   };
@@ -1571,28 +1571,28 @@ function HACCPModule() {
     try {
       if (editingMDLog) {
         await api.put(`/haccp/metal-detector-logs/${editingMDLog.log_id}`, mdForm);
-        toast.success("Cập nhật nhật ký kiểm tra máy dò kim loại thành công!");
+        toast.success(t("haccp_ext.toast_md_updated"));
       } else {
         await api.post("/haccp/metal-detector-logs", mdForm);
-        toast.success("Thêm nhật ký kiểm tra máy dò kim loại thành công!");
+        toast.success(t("haccp_ext.toast_md_created"));
       }
       setShowMDModal(false);
       fetchData();
     } catch (err: any) {
       console.error(err);
-      toast.error("Lỗi lưu nhật ký máy dò: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_md_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const handleDeleteMDLog = async (logId: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa nhật ký kiểm tra máy dò này?")) return;
+    if (!confirm(t("haccp_ext.confirm_delete_md"))) return;
     try {
       await api.delete(`/haccp/metal-detector-logs/${logId}`);
-      toast.success("Đã xóa nhật ký máy dò kim loại!");
+      toast.success(t("haccp_ext.toast_md_deleted"));
       fetchData();
     } catch (err: any) {
       console.error(err);
-      toast.error("Lỗi khi xóa nhật ký: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_log_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -1601,7 +1601,7 @@ function HACCPModule() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>BM06-KSQT: Nhật Ký Kiểm Tra Máy Dò Kim Loại - ${log.batch_number}</title>
+        <title>${t("haccp_ext.print_md_doc_title", { batch: log.batch_number })}</title>
         <style>
           @page { size: A4 landscape; margin: 15mm; }
           body { font-family: 'Times New Roman', serif; font-size: 13px; color: #1e293b; line-height: 1.4; margin: 0; }
@@ -1631,14 +1631,14 @@ function HACCPModule() {
               <img src="${logoImg}" alt="Logo" style="height: 50px; object-fit: contain;" />
             </td>
             <td class="title-box">
-              <h2>HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000 / HACCP</h2>
-              <p>QUY TRÌNH KIỂM SOÁT QUÁ TRÌNH (BM06-KSQT)</p>
-              <h3 style="margin: 6px 0 0 0; font-size: 14px; color: #1e3a8a;">NHẬT KÝ KIỂM TRA MÁY DÒ KIM LOẠI (CCP)</h3>
+              <h2>${t("haccp_ext.print_md_sys_title")}</h2>
+              <p>${t("haccp_ext.print_md_proc_title")}</p>
+              <h3 style="margin: 6px 0 0 0; font-size: 14px; color: #1e3a8a;">${t("haccp_ext.print_md_title")}</h3>
             </td>
             <td class="code-box">
-              <b>Mã hiệu:</b> BM06-KSQT<br/>
-              <b>Lần ban hành:</b> 01<br/>
-              <b>Ngày ban hành:</b> 15/06/2024<br/>
+              <b>${t("haccp_ext.print_md_code")}</b> BM06-KSQT<br/>
+              <b>${t("haccp_ext.print_md_issue_num")}</b> 01<br/>
+              <b>${t("haccp_ext.print_md_issue_date")}</b> 15/06/2024<br/>
               <b>Trang:</b> 1/1
             </td>
           </tr>
@@ -1646,73 +1646,73 @@ function HACCPModule() {
 
         <table class="info-grid">
           <tr>
-            <td width="33%"><b>Thiết bị:</b> ${log.machine_name} (${log.machine_code})</td>
-            <td width="33%"><b>Ngày kiểm tra:</b> ${log.log_date} | ${log.check_time}</td>
-            <td width="34%"><b>Ca sản xuất:</b> ${log.shift_name}</td>
+            <td width="33%"><b>${t("haccp_ext.print_md_equip")}</b> ${log.machine_name} (${log.machine_code})</td>
+            <td width="33%"><b>${t("haccp_ext.print_md_check_date")}</b> ${log.log_date} | ${log.check_time}</td>
+            <td width="34%"><b>${t("haccp_ext.print_md_shift")}</b> ${log.shift_name}</td>
           </tr>
           <tr>
-            <td><b>Số lô (Lot/Batch):</b> ${log.batch_number}</td>
-            <td colspan="2"><b>Tên sản phẩm:</b> ${log.product_name}</td>
+            <td><b>${t("haccp_ext.print_md_batch")}</b> ${log.batch_number}</td>
+            <td colspan="2"><b>${t("haccp_ext.print_md_product")}</b> ${log.product_name}</td>
           </tr>
         </table>
 
         <table class="data-table">
           <thead>
             <tr>
-              <th rowspan="2">Thông số kiểm tra</th>
-              <th colspan="2">Thanh thử chuẩn (Test Piece)</th>
-              <th rowspan="2">Cơ cấu loại bỏ sản phẩm</th>
-              <th rowspan="2">Số lần phát hiện kim loại thực tế</th>
-              <th rowspan="2">Kết luận</th>
-              <th rowspan="2">Hành động khắc phục (nếu có)</th>
+              <th rowspan="2">${t("haccp_ext.print_md_th_param")}</th>
+              <th colspan="2">${t("haccp_ext.print_md_th_test_piece")}</th>
+              <th rowspan="2">${t("haccp_ext.print_md_th_reject")}</th>
+              <th rowspan="2">${t("haccp_ext.print_md_th_count")}</th>
+              <th rowspan="2">${t("haccp_ext.print_col_conclusion")}</th>
+              <th rowspan="2">${t("haccp_ext.print_md_th_capa")}</th>
             </tr>
             <tr>
-              <th>Fe (Sắt) Ø ${log.fe_standard_mm} mm</th>
-              <th>SUS (Inox) Ø ${log.sus_standard_mm} mm</th>
+              <th>${t("haccp_ext.print_md_fe_col", { mm: log.fe_standard_mm })}</th>
+              <th>${t("haccp_ext.print_md_sus_col", { mm: log.sus_standard_mm })}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><b>Thử nghiệm độ nhạy máy dò</b></td>
+              <td><b>${t("haccp_ext.print_md_sensitivity_test")}</b></td>
               <td class="${log.fe_detected ? "status-pass" : "status-fail"}">
-                ${log.fe_detected ? "✓ ĐÃ PHÁT HIỆN" : "✗ KHÔNG PHÁT HIỆN"}
+                ${log.fe_detected ? t("haccp_ext.print_md_detected") : t("haccp_ext.print_md_not_detected")}
               </td>
               <td class="${log.sus_detected ? "status-pass" : "status-fail"}">
-                ${log.sus_detected ? "✓ ĐÃ PHÁT HIỆN" : "✗ KHÔNG PHÁT HIỆN"}
+                ${log.sus_detected ? t("haccp_ext.print_md_detected") : t("haccp_ext.print_md_not_detected")}
               </td>
               <td class="${log.rejection_mechanism_working ? "status-pass" : "status-fail"}">
-                ${log.rejection_mechanism_working ? "✓ HOẠT ĐỘNG TỐT" : "✗ KHÔNG HOẠT ĐỘNG"}
+                ${log.rejection_mechanism_working ? t("haccp_ext.print_md_reject_ok") : t("haccp_ext.print_md_reject_fail")}
               </td>
-              <td><b>${log.metal_detected_count}</b> lần</td>
+              <td><b>${log.metal_detected_count}</b> ${t("haccp_ext.print_times_unit")}</td>
               <td class="${log.test_result === "PASSED" ? "status-pass" : "status-fail"}">
-                ${log.test_result === "PASSED" ? "ĐẠT TIÊU CHUẨN" : "KHÔNG ĐẠT"}
+                ${log.test_result === "PASSED" ? t("haccp_ext.print_md_passed") : t("haccp_ext.print_md_failed")}
               </td>
-              <td>${log.corrective_action || "Không có sự cố"}</td>
+              <td>${log.corrective_action || t("haccp_ext.print_md_no_incident")}</td>
             </tr>
           </tbody>
         </table>
 
         <div style="font-size: 11px; margin-bottom: 10px;">
-          <b>Ghi chú:</b> ${log.notes || "Máy dò vận hành ổn định, không có can thiệp bất thường."}
+          <b>${t("haccp_ext.print_notes_label")}</b> ${log.notes || t("haccp_ext.print_md_default_notes")}
         </div>
 
         <table class="sig-table">
           <tr>
             <td>
-              <b>NGƯỜI KIỂM TRA (QC/VẬN HÀNH)</b><br/>
-              <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+              <b>${t("haccp_ext.print_md_sig_inspector")}</b><br/>
+              <i>${t("haccp_ext.print_sig_sign_name")}</i><br/><br/><br/><br/>
               <b>${log.checked_by_name}</b>
             </td>
             <td>
-              <b>TRƯỞNG CA / TRƯỞNG BAN HACCP</b><br/>
-              <i>(Xác nhận & ký duyệt)</i><br/><br/><br/><br/>
-              <b>${log.verified_by_name || "Trần Thị QA"}</b>
+              <b>${t("haccp_ext.print_md_sig_approver")}</b><br/>
+              <i>${t("haccp_ext.print_sig_verify_approve")}</i><br/><br/><br/><br/>
+              <b>${log.verified_by_name || t("haccp_ext.default_verifier_name")}</b>
             </td>
           </tr>
         </table>
 
         <div class="footer-note">
-          Hồ sơ kiểm soát quá trình theo tiêu chuẩn ISO 22000:2018 - Điểm CCP Dò kim loại - Lưu trữ tối thiểu 2 năm.
+          ${t("haccp_ext.print_md_footer")}
         </div>
       </body>
       </html>
@@ -1726,19 +1726,19 @@ function HACCPModule() {
     setStageForm({
       inspection_code: `IPQC-2026-${String(inProcessLogs.length + 1).padStart(3, "0")}`,
       stage_code: "DRYING_COOLING",
-      stage_name: "Công đoạn sấy & làm nguội",
+      stage_name: t("haccp_ext.default_stage_name"),
       log_date: new Date().toISOString().split("T")[0],
       check_time: new Date().toTimeString().slice(0, 5),
       shift_name: "Ca 1",
       batch_number: `LOT-2026-B0${Math.floor(Math.random() * 8 + 1)}`,
-      product_name: "Gạo lứt đỏ sấy ăn liền",
+      product_name: t("haccp_ext.default_stage_product"),
       criteria_data_str: JSON.stringify(
         {
           drying_temp_c: 85,
           drying_time_min: 45,
           moisture_percent: 11.5,
           cooling_temp_c: 28,
-          appearance: "Hạt nở đều, giòn rụm, màu nâu đỏ tự nhiên",
+          appearance: t("haccp_ext.default_stage_appearance"),
         },
         null,
         2,
@@ -1746,9 +1746,9 @@ function HACCPModule() {
       overall_status: "PASSED",
       deviations: "",
       corrective_actions: "",
-      inspector_name: "Nguyễn Văn Kiểm",
-      supervisor_name: "Trần Thị QA",
-      notes: "Các thông số đều nằm trong dải kiểm soát cho phép",
+      inspector_name: t("haccp_ext.default_checker_name"),
+      supervisor_name: t("haccp_ext.default_verifier_name"),
+      notes: t("haccp_ext.default_stage_notes"),
     });
     setShowStageModal(true);
   };
@@ -1782,7 +1782,7 @@ function HACCPModule() {
       try {
         parsedCriteria = JSON.parse(stageForm.criteria_data_str);
       } catch (e) {
-        toast.error("Dữ liệu thông số kỹ thuật (JSON) không hợp lệ!");
+        toast.error(t("haccp_ext.toast_invalid_json"));
         return;
       }
 
@@ -1806,28 +1806,28 @@ function HACCPModule() {
 
       if (editingStageLog) {
         await api.put(`/haccp/in-process-qc-logs/${editingStageLog.log_id}`, payload);
-        toast.success("Cập nhật phiếu kiểm soát công đoạn thành công!");
+        toast.success(t("haccp_ext.toast_stage_updated"));
       } else {
         await api.post("/haccp/in-process-qc-logs", payload);
-        toast.success("Thêm phiếu kiểm soát công đoạn thành công!");
+        toast.success(t("haccp_ext.toast_stage_created"));
       }
       setShowStageModal(false);
       fetchData();
     } catch (err: any) {
       console.error(err);
-      toast.error("Lỗi lưu phiếu kiểm soát: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_stage_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const handleDeleteStageLog = async (logId: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa phiếu kiểm soát công đoạn này?")) return;
+    if (!confirm(t("haccp_ext.confirm_delete_stage"))) return;
     try {
       await api.delete(`/haccp/in-process-qc-logs/${logId}`);
-      toast.success("Đã xóa phiếu kiểm soát công đoạn!");
+      toast.success(t("haccp_ext.toast_stage_deleted"));
       fetchData();
     } catch (err: any) {
       console.error(err);
-      toast.error("Lỗi khi xóa phiếu: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_form_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -1837,7 +1837,7 @@ function HACCPModule() {
         ([key, val]) => `
       <tr>
         <td style="font-weight: 600; text-align: left; padding: 6px 10px;">${key}</td>
-        <td style="font-weight: bold; color: #0284c7; padding: 6px 10px;">${typeof val === "boolean" ? (val ? "ĐẠT (YES)" : "KHÔNG (NO)") : val}</td>
+        <td style="font-weight: bold; color: #0284c7; padding: 6px 10px;">${typeof val === "boolean" ? (val ? t("haccp_ext.bool_yes") : t("haccp_ext.bool_no")) : val}</td>
       </tr>
     `,
       )
@@ -1847,7 +1847,7 @@ function HACCPModule() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Phiếu Kiểm Soát Quá Trình - ${log.inspection_code}</title>
+        <title>${t("haccp_ext.print_ipqc_doc_title", { code: log.inspection_code })}</title>
         <style>
           @page { size: A4 portrait; margin: 15mm; }
           body { font-family: 'Times New Roman', serif; font-size: 13px; color: #1e293b; line-height: 1.5; margin: 0; }
@@ -1878,14 +1878,14 @@ function HACCPModule() {
               <img src="${logoImg}" alt="Logo" style="height: 50px; object-fit: contain;" />
             </td>
             <td class="title-box">
-              <h2>HỆ THỐNG QUẢN LÝ CHẤT LƯỢNG & AN TOÀN THỰC PHẨM</h2>
-              <p>QUY TRÌNH KIỂM SOÁT QUÁ TRÌNH SẢN XUẤT (IPQC)</p>
-              <h3 style="margin: 6px 0 0 0; font-size: 14px; color: #0284c7;">PHIẾU KIỂM SOÁT CÔNG ĐOẠN CHẾ BIẾN</h3>
+              <h2>${t("haccp_ext.print_ipqc_sys_title")}</h2>
+              <p>${t("haccp_ext.print_ipqc_proc_title")}</p>
+              <h3 style="margin: 6px 0 0 0; font-size: 14px; color: #0284c7;">${t("haccp_ext.print_ipqc_title")}</h3>
             </td>
             <td class="code-box">
-              <b>Mã phiếu:</b> ${log.inspection_code}<br/>
-              <b>Công đoạn:</b> ${log.stage_code}<br/>
-              <b>Ngày:</b> ${log.log_date}<br/>
+              <b>${t("haccp_ext.print_ipqc_form_code")}</b> ${log.inspection_code}<br/>
+              <b>${t("haccp_ext.print_ipqc_stage_code")}</b> ${log.stage_code}<br/>
+              <b>${t("haccp_ext.print_ipqc_date")}</b> ${log.log_date}<br/>
               <b>Trang:</b> 1/1
             </td>
           </tr>
@@ -1893,50 +1893,50 @@ function HACCPModule() {
 
         <table class="info-table">
           <tr>
-            <td width="50%"><b>Tên công đoạn:</b> ${log.stage_name}</td>
-            <td width="50%"><b>Thời gian kiểm tra:</b> ${log.check_time} | ${log.shift_name}</td>
+            <td width="50%"><b>${t("haccp_ext.print_ipqc_stage_name")}</b> ${log.stage_name}</td>
+            <td width="50%"><b>${t("haccp_ext.print_ipqc_check_time")}</b> ${log.check_time} | ${log.shift_name}</td>
           </tr>
           <tr>
-            <td><b>Số lô / Mẻ (Batch):</b> ${log.batch_number}</td>
-            <td><b>Sản phẩm:</b> ${log.product_name}</td>
+            <td><b>${t("haccp_ext.print_ipqc_batch")}</b> ${log.batch_number}</td>
+            <td><b>${t("haccp_ext.print_ipqc_product")}</b> ${log.product_name}</td>
           </tr>
           <tr>
-            <td><b>Trạng thái kiểm tra:</b> <span class="status-badge status-${log.overall_status.toLowerCase()}">${log.overall_status}</span></td>
-            <td><b>Người phụ trách giám sát:</b> ${log.supervisor_name || "Trần Thị QA"}</td>
+            <td><b>${t("haccp_ext.print_ipqc_status")}</b> <span class="status-badge status-${log.overall_status.toLowerCase()}">${log.overall_status}</span></td>
+            <td><b>${t("haccp_ext.print_ipqc_supervisor")}</b> ${log.supervisor_name || t("haccp_ext.default_verifier_name")}</td>
           </tr>
         </table>
 
-        <h4 style="margin: 15px 0 5px 0; font-size: 13px; text-transform: uppercase;">1. Các thông số kỹ thuật công đoạn đo kiểm thực tế</h4>
+        <h4 style="margin: 15px 0 5px 0; font-size: 13px; text-transform: uppercase;">${t("haccp_ext.print_ipqc_sec1")}</h4>
         <table class="param-table">
           <thead>
             <tr>
-              <th width="50%">Chỉ tiêu / Thông số kiểm tra</th>
-              <th width="50%">Giá trị đo thực tế</th>
+              <th width="50%">${t("haccp_ext.print_ipqc_th_param")}</th>
+              <th width="50%">${t("haccp_ext.print_ipqc_th_val")}</th>
             </tr>
           </thead>
           <tbody>
-            ${criteriaRows || '<tr><td colspan="2">Không có thông số đo</td></tr>'}
+            ${criteriaRows || `<tr><td colspan="2">${t("haccp_ext.print_ipqc_no_params")}</td></tr>`}
           </tbody>
         </table>
 
-        <h4 style="margin: 15px 0 5px 0; font-size: 13px; text-transform: uppercase;">2. Sai lệch & Hành động khắc phục</h4>
+        <h4 style="margin: 15px 0 5px 0; font-size: 13px; text-transform: uppercase;">${t("haccp_ext.print_ipqc_sec2")}</h4>
         <div style="border: 1px solid #cbd5e1; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; background-color: #f8fafc;">
-          <p style="margin: 0 0 4px 0;"><b>Sai lệch ghi nhận:</b> ${log.deviations || "Không phát hiện sai lệch so với tiêu chuẩn."}</p>
-          <p style="margin: 0 0 4px 0;"><b>Hành động khắc phục (CAPA):</b> ${log.corrective_actions || "Duy trì chế độ vận hành chuẩn."}</p>
-          <p style="margin: 0;"><b>Ghi chú thêm:</b> ${log.notes || "Công đoạn đáp ứng yêu cầu chất lượng."}</p>
+          <p style="margin: 0 0 4px 0;"><b>${t("haccp_ext.print_ipqc_dev_label")}</b> ${log.deviations || t("haccp_ext.print_ipqc_no_dev")}</p>
+          <p style="margin: 0 0 4px 0;"><b>${t("haccp_ext.print_ipqc_capa_label")}</b> ${log.corrective_actions || t("haccp_ext.print_ipqc_default_capa")}</p>
+          <p style="margin: 0;"><b>${t("haccp_ext.print_ipqc_more_notes")}</b> ${log.notes || t("haccp_ext.print_ipqc_default_notes")}</p>
         </div>
 
         <table class="sig-table">
           <tr>
             <td>
-              <b>KCS / NHÂN VIÊN KIỂM SOÁT (IPQC)</b><br/>
-              <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+              <b>${t("haccp_ext.print_ipqc_sig_kcs")}</b><br/>
+              <i>${t("haccp_ext.print_sig_sign_name")}</i><br/><br/><br/><br/>
               <b>${log.inspector_name}</b>
             </td>
             <td>
-              <b>QUẢN ĐỐC / TRƯỞNG CA SẢN XUẤT</b><br/>
-              <i>(Xác nhận & ký duyệt)</i><br/><br/><br/><br/>
-              <b>${log.supervisor_name || "Trần Thị QA"}</b>
+              <b>${t("haccp_ext.print_ipqc_sig_foreman")}</b><br/>
+              <i>${t("haccp_ext.print_sig_verify_approve")}</i><br/><br/><br/><br/>
+              <b>${log.supervisor_name || t("haccp_ext.default_verifier_name")}</b>
             </td>
           </tr>
         </table>
@@ -1951,13 +1951,13 @@ function HACCPModule() {
     setEditingPlan(null);
     setPlanForm({
       plan_code: `HACCP-2026-P0${plans.length + 1}`,
-      plan_name: "Kế hoạch HACCP Dây chuyền Chế biến Mới",
-      product_line: "Chế biến Thủy hải sản",
+      plan_name: t("haccp_ext.default_plan_name"),
+      product_line: t("haccp_ext.default_product_line"),
       version: "1.0",
-      team_leader: "Trưởng ban HACCP / QA",
-      approved_by: "Giám đốc Nhà máy",
+      team_leader: t("haccp_ext.default_role_team_leader"),
+      approved_by: t("haccp_ext.default_role_director"),
       scope_description:
-        "Áp dụng cho toàn bộ dây chuyền sản xuất từ khâu tiếp nhận nguyên liệu đến lưu kho thành phẩm.",
+        t("haccp_ext.default_plan_scope"),
       status: "ACTIVE",
     });
     setShowPlanModal(true);
@@ -1971,7 +1971,7 @@ function HACCPModule() {
       product_line: plan.product_line,
       version: plan.version,
       team_leader: plan.team_leader,
-      approved_by: plan.approved_by || "Giám đốc Nhà máy",
+      approved_by: plan.approved_by || t("haccp_ext.default_role_director"),
       scope_description: plan.scope_description || "",
       status: plan.status,
     });
@@ -1981,35 +1981,35 @@ function HACCPModule() {
   const handleSavePlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!planForm.plan_code.trim() || !planForm.plan_name.trim()) {
-      toast.error("Vui lòng nhập đầy đủ mã và tên Kế hoạch HACCP!");
+      toast.error(t("haccp_ext.toast_plan_required"));
       return;
     }
     try {
       if (editingPlan) {
         await api.put(`/haccp/plans/${editingPlan.plan_id}`, planForm);
-        toast.success(`Đã cập nhật Kế hoạch HACCP '${planForm.plan_code}' thành công!`);
+        toast.success(t("haccp_ext.toast_plan_updated", { code: planForm.plan_code }));
       } else {
         const res = await api.post("/haccp/plans", planForm);
-        toast.success(`Đã tạo mới Kế hoạch HACCP '${planForm.plan_code}' thành công!`);
+        toast.success(t("haccp_ext.toast_plan_created", { code: planForm.plan_code }));
         setSelectedPlanId(res.data.plan_id);
       }
       setShowPlanModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu Kế hoạch HACCP");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_plan_save_error"));
     }
   };
 
   const executeDeletePlan = async (plan: HACCPPlan) => {
     try {
       await api.delete(`/haccp/plans/${plan.plan_id}`);
-      toast.success(`Đã xóa kế hoạch HACCP '${plan.plan_name}' thành công!`);
+      toast.success(t("haccp_ext.toast_plan_deleted", { name: plan.plan_name }));
       if (selectedPlanId === plan.plan_id) {
         setSelectedPlanId("ALL");
       }
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa kế hoạch HACCP");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_plan_delete_error"));
     }
   };
 
@@ -2025,7 +2025,7 @@ function HACCPModule() {
       plan_id: chosenPlanId,
       step_number: planSteps.length + 1,
       step_name: "",
-      product_line: targetPlan?.product_line || "Chế biến Thủy hải sản",
+      product_line: targetPlan?.product_line || t("haccp_ext.default_product_line"),
       description: "",
       role: "",
       is_ccp_or_oprp: false,
@@ -2050,31 +2050,31 @@ function HACCPModule() {
   const handleSaveStep = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stepForm.step_name.trim()) {
-      toast.error("Vui lòng nhập tên công đoạn sản xuất!");
+      toast.error(t("haccp_ext.toast_step_name_required"));
       return;
     }
     try {
       if (editingStep) {
         await api.put(`/haccp/process-steps/${editingStep.step_id}`, stepForm);
-        toast.success(`Đã cập nhật công đoạn '${stepForm.step_name}' thành công!`);
+        toast.success(t("haccp_ext.toast_step_updated", { name: stepForm.step_name }));
       } else {
         await api.post("/haccp/process-steps", stepForm);
-        toast.success(`Đã thêm công đoạn '${stepForm.step_name}' vào lưu đồ!`);
+        toast.success(t("haccp_ext.toast_step_created", { name: stepForm.step_name }));
       }
       setShowStepModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu bước công đoạn");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_step_save_error"));
     }
   };
 
   const executeDeleteStep = async (step: ProcessStep) => {
     try {
       await api.delete(`/haccp/process-steps/${step.step_id}`);
-      toast.success("Đã xóa công đoạn thành công!");
+      toast.success(t("haccp_ext.toast_step_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa công đoạn");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_step_delete_error"));
     }
   };
 
@@ -2084,8 +2084,8 @@ function HACCPModule() {
       id: s.step_id,
       type: s.is_ccp_or_oprp ? "ccp_check" : "process",
       label: `${s.step_number}. ${s.step_name}`,
-      role: s.is_ccp_or_oprp ? "QC Ca & Trưởng ca" : "Tổ Sản xuất",
-      description: s.description || "Công đoạn theo quy trình chế biến",
+      role: s.is_ccp_or_oprp ? t("haccp_ext.wf_role_qc") : t("haccp_ext.wf_role_prod"),
+      description: s.description || t("haccp_ext.wf_step_desc_default"),
       is_ccp: s.is_ccp_or_oprp,
       step_number: s.step_number,
     }));
@@ -2096,16 +2096,16 @@ function HACCPModule() {
         id: `e_${filteredSteps[i].step_id}_${filteredSteps[i + 1].step_id}`,
         source: filteredSteps[i].step_id,
         target: filteredSteps[i + 1].step_id,
-        label: filteredSteps[i].is_ccp_or_oprp ? "Kiểm soát CCP Đạt" : "Chuyển tiếp",
+        label: filteredSteps[i].is_ccp_or_oprp ? t("haccp_ext.wf_edge_ccp_pass") : t("haccp_ext.wf_edge_next"),
       });
     }
 
     return {
       module: "HACCP_FLOW",
       code: currentPlan?.plan_code ? `WF-${currentPlan.plan_code}` : "WF-HACCP-FLOW",
-      title: currentPlan ? `Lưu Đồ: ${currentPlan.plan_name}` : "Lưu Đồ Quy Trình Công Đoạn HACCP",
+      title: currentPlan ? t("haccp_ext.wf_title_plan", { name: currentPlan.plan_name }) : t("haccp_ext.wf_title_default"),
       description:
-        currentPlan?.scope_description || "Lưu đồ công đoạn sản xuất tuần tự theo chuẩn FSMS",
+        currentPlan?.scope_description || t("haccp_ext.wf_desc_default"),
       version: currentPlan?.version || "1.0",
       nodes,
       edges,
@@ -2124,16 +2124,16 @@ function HACCPModule() {
       name: "",
       process_step_id: planSteps.length > 0 ? planSteps[0].step_id : steps[0]?.step_id || "",
       hazard_description: "",
-      param_name: "Nhiệt độ tâm",
+      param_name: t("haccp_ext.default_param_core_temp"),
       min_val: "75.0",
       max_val: "95.0",
       unit: "°C",
       time_min_sec: "15",
-      condition_text: "Nhiệt độ tâm >= 75°C trong >= 15s",
-      monitoring_frequency: "Mỗi mẻ",
-      monitoring_method: "Nhiệt kế điện tử đâm tâm calibrated",
-      corrective_action_plan: "Gia nhiệt bổ sung hoặc tái chế xử lý lại",
-      responsible_role: "QC Công đoạn & Trưởng ca",
+      condition_text: t("haccp_ext.default_ccp_condition"),
+      monitoring_frequency: t("haccp_ext.default_freq_per_batch"),
+      monitoring_method: t("haccp_ext.default_ccp_method"),
+      corrective_action_plan: t("haccp_ext.default_ccp_capa"),
+      responsible_role: t("haccp_ext.default_ccp_role"),
       status: "ACTIVE",
     });
     setShowCCPModal(true);
@@ -2151,7 +2151,7 @@ function HACCPModule() {
       name: ccp.name,
       process_step_id: ccp.process_step_id || "",
       hazard_description: ccp.hazard_description,
-      param_name: cl.param || "Nhiệt độ tâm",
+      param_name: cl.param || t("haccp_ext.default_param_core_temp"),
       min_val: cl.min_val !== undefined && cl.min_val !== null ? String(cl.min_val) : "",
       max_val: cl.max_val !== undefined && cl.max_val !== null ? String(cl.max_val) : "",
       unit: cl.unit || "°C",
@@ -2197,25 +2197,25 @@ function HACCPModule() {
 
       if (editingCCP) {
         await api.put(`/haccp/ccp-definitions/${editingCCP.ccp_id}`, payload);
-        toast.success(`Đã cập nhật điểm kiểm soát '${payload.ccp_code}' thành công`);
+        toast.success(t("haccp_ext.toast_ccp_updated", { code: payload.ccp_code }));
       } else {
         await api.post("/haccp/ccp-definitions", payload);
-        toast.success(`Đã tạo điểm kiểm soát '${payload.ccp_code}' thành công`);
+        toast.success(t("haccp_ext.toast_ccp_created", { code: payload.ccp_code }));
       }
       setShowCCPModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu điểm CCP");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_ccp_save_error"));
     }
   };
 
   const executeDeleteCCP = async (ccp: CCPDefinition) => {
     try {
       await api.delete(`/haccp/ccp-definitions/${ccp.ccp_id}`);
-      toast.success("Đã xóa điểm kiểm soát thành công");
+      toast.success(t("haccp_ext.toast_ccp_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa điểm CCP");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_ccp_delete_error"));
     }
   };
 
@@ -2223,7 +2223,7 @@ function HACCPModule() {
   const handleOpenCreateLog = (ccp?: CCPDefinition) => {
     const target = ccp || ccps[0];
     if (!target) {
-      toast.error("Vui lòng tạo ít nhất 1 điểm CCP trước khi ghi nhận đo đạc");
+      toast.error(t("haccp_ext.toast_need_ccp_before_log"));
       return;
     }
     setSelectedCCPForLog(target);
@@ -2242,30 +2242,30 @@ function HACCPModule() {
       ccp_id: target.ccp_id,
       batch_number: "LOT-AG-" + (hGroup === "PHYSICAL" ? "PHY" : hGroup === "CHEMICAL" ? "CHM" : "BIO") + "-" + String(Math.floor(Math.random() * 90 + 10)),
       hazard_group: hGroup,
-      parameter_name: cl.param || (hGroup === "PHYSICAL" ? "Nhiệt độ cấp đông tâm" : hGroup === "CHEMICAL" ? "Nồng độ Chlorine tự do" : "Tổng vi khuẩn hiếu khí TPC"),
+      parameter_name: cl.param || (hGroup === "PHYSICAL" ? t("haccp_ext.default_param_freezing_temp") : hGroup === "CHEMICAL" ? t("haccp_ext.default_param_chlorine") : t("haccp_ext.default_param_tpc")),
       measured_value: defaultVal,
       unit: cl.unit || (hGroup === "PHYSICAL" ? "°C" : hGroup === "CHEMICAL" ? "ppm" : "CFU/g"),
       deviation_action: "",
-      notes: "Ghi nhận kiểm tra theo ca",
+      notes: t("haccp_ext.default_log_notes"),
     });
     setShowLogModal(true);
   };
 
   const handleSeedScenarios = async () => {
     try {
-      toast.info("Đang nạp kịch bản chuỗi thời gian giả định An Giang...");
+      toast.info(t("haccp_ext.toast_demo_loading"));
       const res = await api.post("/haccp/ccp-logs/seed-scenarios");
-      toast.success(res.data?.message || "Đã nạp thành công kịch bản dữ liệu mẫu Vật Lý, Hóa Học, Vi Sinh!");
+      toast.success(res.data?.message || t("haccp_ext.toast_demo_loaded"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi nạp kịch bản dữ liệu giả định");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_demo_error"));
     }
   };
 
   const handleSaveLog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!logForm.measured_value) {
-      toast.error("Vui lòng nhập giá trị đo thực tế");
+      toast.error(t("haccp_ext.toast_measured_val_required"));
       return;
     }
 
@@ -2286,17 +2286,17 @@ function HACCPModule() {
 
       if (saved.status === "CRITICAL") {
         toast.error(
-          `CẢNH BÁO VI PHẠM: Giá trị ${saved.measured_value}${saved.unit} vượt ngoài giới hạn tới hạn!`,
+          t("haccp_ext.toast_log_critical", { val: saved.measured_value, unit: saved.unit }),
         );
       } else if (saved.status === "WARNING") {
-        toast.warning(`LƯU Ý: Giá trị ${saved.measured_value}${saved.unit} sát ngưỡng tới hạn.`);
+        toast.warning(t("haccp_ext.toast_log_warning", { val: saved.measured_value, unit: saved.unit }));
       } else {
-        toast.success("Đã ghi nhận đo đạc thành công (Trong giới hạn an toàn)");
+        toast.success(t("haccp_ext.toast_log_normal"));
       }
       setShowLogModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu kết quả đo");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_log_save_error"));
     }
   };
 
@@ -2305,13 +2305,13 @@ function HACCPModule() {
     setFormTemplateCCP({
       module: "HACCP",
       code: "FORM-CCP-MONITOR",
-      title: "Phiếu Giám Sát Điểm Kiểm Soát Tới Hạn CCP",
+      title: t("haccp_ext.dyn_tpl_title"),
       version: "1.1",
       fields: [
             {
               id: "batch",
               name: "batch_number",
-              label: "Mã Lô Sản Xuất",
+              label: t("haccp_ext.dyn_fld_batch"),
               type: "TEXT",
               required: true,
               default_value: "LOT-2026-B01",
@@ -2319,7 +2319,7 @@ function HACCPModule() {
             {
               id: "temp",
               name: "measured_temp",
-              label: "Nhiệt độ đo tâm (°C - Giới hạn ≥ 85.0°C)",
+              label: t("haccp_ext.dyn_fld_temp"),
               type: "NUMBER",
               required: true,
               unit: "°C",
@@ -2328,16 +2328,16 @@ function HACCPModule() {
             {
               id: "time",
               name: "holding_time",
-              label: "Thời gian giữ nhiệt (Phút)",
+              label: t("haccp_ext.dyn_fld_time"),
               type: "NUMBER",
               required: true,
-              unit: "phút",
+              unit: t("haccp_ext.dyn_unit_min"),
               default_value: 15,
             },
             {
               id: "is_pass",
               name: "is_pass",
-              label: "Kết luận: Đạt Giới Hạn Tới Hạn?",
+              label: t("haccp_ext.dyn_fld_pass"),
               type: "YESNO",
               required: true,
               default_value: true,
@@ -2345,7 +2345,7 @@ function HACCPModule() {
             {
               id: "notes",
               name: "notes",
-              label: "Ghi chú & Hành động khắc phục",
+              label: t("haccp_ext.dyn_fld_notes"),
               type: "TEXT",
               required: false,
             },
@@ -2419,25 +2419,25 @@ function HACCPModule() {
 
       if (editingHazard) {
         await api.put(`/haccp/hazards/${editingHazard.hazard_id}`, payload);
-        toast.success(`Đã cập nhật phân tích mối nguy thành công`);
+        toast.success(t("haccp_ext.toast_hazard_updated"));
       } else {
         await api.post("/haccp/hazards", payload);
-        toast.success(`Đã thêm mối nguy vào ma trận thành công`);
+        toast.success(t("haccp_ext.toast_hazard_created"));
       }
       setShowHazardModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu mối nguy");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_hazard_save_error"));
     }
   };
 
   const executeDeleteHazard = async (h: HazardAnalysis) => {
     try {
       await api.delete(`/haccp/hazards/${h.hazard_id}`);
-      toast.success("Đã xóa mối nguy thành công");
+      toast.success(t("haccp_ext.toast_hazard_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa mối nguy");
+      toast.error(err.response?.data?.detail || t("haccp_ext.toast_hazard_delete_error"));
     }
   };
 
@@ -2452,10 +2452,10 @@ function HACCPModule() {
         product_line: pLine,
       });
       setAiHazardResults(res.data);
-      toast.success("Trợ lý AI đã phân tích ma trận mối nguy thành công!");
+      toast.success(t("haccp_ext.toast_ai_hazard_done"));
     } catch (err: any) {
       toast.error(
-        "Lỗi khi chạy AI phân tích mối nguy: " + (err.response?.data?.detail || err.message),
+        t("haccp_ext.toast_ai_hazard_error") + (err.response?.data?.detail || err.message),
       );
     } finally {
       setAiLoading(false);
@@ -2464,7 +2464,7 @@ function HACCPModule() {
 
   const handleApplyAIHazard = async (item: AIHazardItem) => {
     if (steps.length === 0) {
-      toast.error("Chưa có công đoạn nào trong hệ thống");
+      toast.error(t("haccp_ext.toast_no_steps"));
       return;
     }
     try {
@@ -2485,10 +2485,10 @@ function HACCPModule() {
         classification: item.recommended_classification,
       };
       await api.post("/haccp/hazards", payload);
-      toast.success(`Đã thêm mối nguy '${item.hazard_name}' vào Kế hoạch HACCP!`);
+      toast.success(t("haccp_ext.toast_ai_hazard_added", { name: item.hazard_name }));
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi khi thêm: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_ai_add_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -2505,9 +2505,9 @@ function HACCPModule() {
         deviation_description: target.description,
       });
       setAiDevResults(res.data);
-      toast.success("Trợ lý AI đã hoàn tất kế hoạch cô lập và xử lý sự cố CCP!");
+      toast.success(t("haccp_ext.toast_ai_dev_done"));
     } catch (err: any) {
-      toast.error("Lỗi khi chạy AI xử lý sai lệch: " + (err.response?.data?.detail || err.message));
+      toast.error(t("haccp_ext.toast_ai_dev_error") + (err.response?.data?.detail || err.message));
     } finally {
       setAiDevLoading(false);
     }
@@ -2518,18 +2518,18 @@ function HACCPModule() {
     if (score >= 6)
       return (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
-          Cao ({score})
+          {t("haccp_ext.badge_risk_high", { score })}
         </span>
       );
     if (score >= 3)
       return (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-          Vừa ({score})
+          {t("haccp_ext.badge_risk_med", { score })}
         </span>
       );
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300">
-        Thấp ({score})
+        {t("haccp_ext.badge_risk_low", { score })}
       </span>
     );
   };
@@ -2555,7 +2555,7 @@ function HACCPModule() {
       );
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs text-slate-600 bg-slate-100">
-        K.Ý nghĩa
+        {t("haccp_ext.badge_not_sig")}
       </span>
     );
   };
@@ -2564,20 +2564,20 @@ function HACCPModule() {
     if (exceeded || s === "CRITICAL") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600 text-white animate-pulse">
-          <AlertOctagon className="h-3.5 w-3.5" /> VƯỢT GIỚI HẠN
+          <AlertOctagon className="h-3.5 w-3.5" /> {t("haccp_ext.badge_log_critical")}
         </span>
       );
     }
     if (s === "WARNING") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> CẢNH BÁO
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> {t("haccp_ext.badge_log_warning")}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> BÌNH THƯỜNG
+        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {t("haccp_ext.badge_log_normal")}
       </span>
     );
   };
@@ -2596,7 +2596,7 @@ function HACCPModule() {
               onClick={() => setShowGuide(true)}
               className="text-xs border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold shadow-sm transition-all duration-150"
             >
-              <BookOpen className="h-3.5 w-3.5 mr-1.5 transition-colors" /> Hướng Dẫn Nghiệp Vụ
+              <BookOpen className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_guide")}
             </Button>
             <Button
               variant="outline"
@@ -2615,8 +2615,8 @@ function HACCPModule() {
             >
               <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" />{" "}
               {selectedPlanId !== "ALL"
-                ? `Xuất PDF Kế Hoạch (${currentPlan?.plan_code || "BM-01"})`
-                : "Xuất PDF Kế Hoạch HACCP"}
+                ? t("haccp_ext.btn_export_plan_pdf_code", { code: currentPlan?.plan_code || "BM-01" })
+                : t("haccp_ext.btn_export_plan_pdf")}
             </Button>
             <Button
               variant="outline"
@@ -2627,14 +2627,14 @@ function HACCPModule() {
               }}
               className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
             >
-              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> Xuất PDF Nhật Ký Đo Đạc
+              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_export_logs_pdf")}
             </Button>
             <Button
               size="sm"
               onClick={() => handleOpenCreateLog()}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
             >
-              <Thermometer className="h-3.5 w-3.5 mr-1.5" /> Ghi Nhận Đo Đạc CCP
+              <Thermometer className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_record_ccp")}
             </Button>
           </div>
         }
@@ -2646,7 +2646,7 @@ function HACCPModule() {
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Điểm Kiểm Soát CCP / oPRP
+              {t("haccp_ext.kpi_ccp_title")}
             </span>
             <div className="p-2 bg-rose-100 rounded-lg text-rose-600 border border-rose-200">
               <Flame className="h-4 w-4" />
@@ -2655,11 +2655,11 @@ function HACCPModule() {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">{stats?.total_ccps ?? 4}</span>
             <span className="text-xs font-bold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-              {stats?.active_ccps ?? 4} Hoạt động 100%
+              {stats?.active_ccps ?? 4} {t("haccp_ext.kpi_active_100")}
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-700 font-medium">
-            Bao quát toàn bộ lưu đồ chế biến
+            {t("haccp_ext.kpi_ccp_sub")}
           </p>
         </div>
 
@@ -2667,7 +2667,7 @@ function HACCPModule() {
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-              Đo Đạc Trong Ngưỡng
+              {t("haccp_ext.kpi_in_limit_title")}
             </span>
             <div className="p-2 bg-emerald-100 rounded-lg text-emerald-700 border border-emerald-200">
               <Percent className="h-4 w-4" />
@@ -2678,17 +2678,17 @@ function HACCPModule() {
               {stats?.in_limit_percentage ?? 100}%
             </span>
             <span className="text-xs font-bold text-slate-700">
-              ({stats?.normal_logs_count ?? 5}/{stats?.total_logs_today ?? 6} mẻ)
+              ({stats?.normal_logs_count ?? 5}/{stats?.total_logs_today ?? 6} {t("haccp_ext.kpi_batches_unit")})
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-700 font-medium">Đạt chỉ tiêu an toàn thực phẩm</p>
+          <p className="mt-1 text-xs text-slate-700 font-medium">{t("haccp_ext.kpi_in_limit_sub")}</p>
         </div>
 
         {/* Card 3 */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-              Cảnh Báo Sát Ngưỡng
+              {t("haccp_ext.kpi_warning_title")}
             </span>
             <div className="p-2 bg-amber-100 rounded-lg text-amber-700 border border-amber-200">
               <AlertTriangle className="h-4 w-4" />
@@ -2699,17 +2699,17 @@ function HACCPModule() {
               {stats?.warning_logs_count ?? 1}
             </span>
             <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
-              Tiệm cận ±5%
+              {t("haccp_ext.kpi_warning_badge")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-700 font-medium">Đã căn chỉnh thông số vận hành</p>
+          <p className="mt-1 text-xs text-slate-700 font-medium">{t("haccp_ext.kpi_warning_sub")}</p>
         </div>
 
         {/* Card 4 */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-              Vi Phạm Tới Hạn (24h)
+              {t("haccp_ext.kpi_critical_title")}
             </span>
             <div
               className={`p-2 rounded-lg ${(stats?.critical_breaches_count ?? 0) > 0 ? "bg-rose-100 text-rose-600 border border-rose-200" : "bg-emerald-100 text-emerald-600 border border-emerald-200"}`}
@@ -2724,10 +2724,10 @@ function HACCPModule() {
               {stats?.critical_breaches_count ?? 0}
             </span>
             <span className="text-xs font-bold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-              0 Lô Cách Ly
+              {t("haccp_ext.kpi_quarantine_zero")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-700 font-medium">Hệ thống an toàn tuyệt đối</p>
+          <p className="mt-1 text-xs text-slate-700 font-medium">{t("haccp_ext.kpi_critical_sub")}</p>
         </div>
       </div>
 
@@ -2752,7 +2752,7 @@ function HACCPModule() {
             }`}
           >
             <Workflow className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Kế Hoạch & Phân Tích Mối Nguy</span>
+            <span>{t("haccp_ext.tab_plans_hazards")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "flowchart" || activeTab === "ccp_plan" || activeTab === "hazards"
@@ -2778,7 +2778,7 @@ function HACCPModule() {
             }`}
           >
             <Clock className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>Giám Sát Vận Hành (CCP & IPQC)</span>
+            <span>{t("haccp_ext.tab_monitoring_ipqc")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "logs" || activeTab === "ipqc"
@@ -2800,7 +2800,7 @@ function HACCPModule() {
             }`}
           >
             <ShieldCheck className="h-4 w-4 shrink-0 text-teal-600" />
-            <span>Thẩm Tra Kế Hoạch</span>
+            <span>{t("haccp_ext.tab_reviews")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "reviews"
@@ -2822,7 +2822,7 @@ function HACCPModule() {
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0" />
-            <span>Trợ Lý AI HACCP</span>
+            <span>{t("haccp_ext.tab_ai")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] uppercase font-extrabold ${activeTab === "ai" ? "bg-white/20 text-white" : "bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-300"}`}
             >
@@ -2843,7 +2843,7 @@ function HACCPModule() {
               }`}
             >
               <Workflow className="h-3.5 w-3.5" />
-              <span>1. Kế Hoạch & Lưu Đồ Công Đoạn ({filteredSteps.length})</span>
+              <span>{t("haccp_ext.subtab_flowchart", { count: filteredSteps.length })}</span>
             </button>
             <button
               onClick={() => setActiveTab("hazards")}
@@ -2854,7 +2854,7 @@ function HACCPModule() {
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
-              <span>2. Bảng Phân Tích Mối Nguy ({hazards.length})</span>
+              <span>{t("haccp_ext.subtab_hazards", { count: hazards.length })}</span>
             </button>
             <button
               onClick={() => setActiveTab("ccp_plan")}
@@ -2865,7 +2865,7 @@ function HACCPModule() {
               }`}
             >
               <Flame className="h-3.5 w-3.5" />
-              <span>3. Kế Hoạch Kiểm Soát CCP & oPRP ({ccps.length})</span>
+              <span>{t("haccp_ext.subtab_ccp_plan", { count: ccps.length })}</span>
             </button>
           </div>
         )}
@@ -2882,7 +2882,7 @@ function HACCPModule() {
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
-              <span>1. Nhật Ký Giám Sát CCP Thời Gian Thực ({logs.length})</span>
+              <span>{t("haccp_ext.subtab_logs", { count: logs.length })}</span>
             </button>
             <button
               onClick={() => setActiveTab("ipqc")}
@@ -2894,8 +2894,7 @@ function HACCPModule() {
             >
               <ScanLine className="h-3.5 w-3.5" />
               <span>
-                2. Kiểm Soát Quá Trình (IPQC) & Máy Dò (
-                {metalDetectorLogs.length + inProcessLogs.length})
+                {t("haccp_ext.subtab_ipqc", { count: metalDetectorLogs.length + inProcessLogs.length })}
               </span>
             </button>
           </div>
@@ -2911,14 +2910,14 @@ function HACCPModule() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4 text-emerald-600" />
-                  Kế Hoạch HACCP Hiện Tại:
+                  {t("haccp_ext.current_plan_label")}
                 </span>
                 <select
                   value={selectedPlanId}
                   onChange={(e) => setSelectedPlanId(e.target.value)}
                   className="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none min-w-[280px]"
                 >
-                  <option value="ALL">Tất cả kế hoạch ({plans.length})</option>
+                  <option value="ALL">{t("haccp_ext.all_plans_opt", { count: plans.length })}</option>
                   {plans.map((p) => (
                     <option key={p.plan_id} value={p.plan_id}>
                       {p.plan_code} - {p.plan_name} (Ver {p.version})
@@ -2934,7 +2933,7 @@ function HACCPModule() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Tạo Kế Hoạch HACCP Mới
+                  {t("haccp_ext.btn_create_plan")}
                 </Button>
 
                 {currentPlan && (
@@ -2946,7 +2945,7 @@ function HACCPModule() {
                       className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
                       <Pencil className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
-                      Sửa Hồ Sơ Kế Hoạch
+                      {t("haccp_ext.btn_edit_plan_profile")}
                     </Button>
                     <Button
                       size="sm"
@@ -2955,7 +2954,7 @@ function HACCPModule() {
                       className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
                       <FileDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
-                      Xuất PDF Kế Hoạch
+                      {t("haccp_ext.btn_export_plan_short")}
                     </Button>
                     <Button
                       size="sm"
@@ -2964,7 +2963,7 @@ function HACCPModule() {
                       className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
                       <Trash2 className="w-3.5 h-3.5 text-rose-500 group-hover:text-white transition-colors" />
-                      Xóa Kế Hoạch
+                      {t("haccp_ext.btn_delete_plan")}
                     </Button>
                   </>
                 )}
@@ -2976,7 +2975,7 @@ function HACCPModule() {
                   className="border border-blue-400/80 bg-blue-50 text-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                 >
                   <Workflow className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
-                  Bộ Thiết Kế Lưu Đồ (Studio)
+                  {t("haccp_ext.btn_workflow_studio")}
                 </Button>
 
                 <Button
@@ -2986,7 +2985,7 @@ function HACCPModule() {
                   className="border border-indigo-400/80 bg-indigo-50 text-indigo-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-indigo-600 group-hover:text-white transition-colors" />
-                  Hướng Dẫn Lưu Đồ HACCP
+                  {t("haccp_ext.btn_flowchart_guide")}
                 </Button>
               </div>
             </div>
@@ -2997,7 +2996,7 @@ function HACCPModule() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-xs font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider">
                     <Layers className="w-4 h-4 text-emerald-600" />
-                    Danh Mục Tất Cả Kế Hoạch HACCP ({filteredPlans.length}/{plans.length})
+                    {t("haccp_ext.plans_directory_title", { filtered: filteredPlans.length, total: plans.length })}
                   </div>
 
                   {/* Search, Filter & View Toggle */}
@@ -3007,7 +3006,7 @@ function HACCPModule() {
                       <Input
                         value={planSearch}
                         onChange={(e) => setPlanSearch(e.target.value)}
-                        placeholder="Tìm mã, tên, dây chuyền..."
+                        placeholder={t("haccp_ext.search_plans_ph")}
                         className="pl-8 h-8 text-xs bg-white border-slate-300 text-slate-900 placeholder:text-slate-500 font-medium"
                       />
                     </div>
@@ -3017,10 +3016,10 @@ function HACCPModule() {
                       onChange={(e) => setPlanStatusFilter(e.target.value)}
                       className="h-8 bg-white border border-slate-300 rounded-lg px-2.5 text-xs font-bold text-slate-800"
                     >
-                      <option value="ALL">Tất cả trạng thái</option>
-                      <option value="APPROVED">Đã phê duyệt (APPROVED)</option>
-                      <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                      <option value="DRAFT">Bản thảo (DRAFT)</option>
+                      <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
+                      <option value="APPROVED">{t("haccp_ext.opt_approved")}</option>
+                      <option value="ACTIVE">{t("haccp_ext.opt_active")}</option>
+                      <option value="DRAFT">{t("haccp_ext.opt_draft")}</option>
                     </select>
 
                     <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -3032,10 +3031,10 @@ function HACCPModule() {
                             ? "bg-white text-emerald-700 shadow-xs font-bold"
                             : "text-slate-500 hover:text-slate-800"
                         }`}
-                        title="Dạng lưới thẻ"
+                        title={t("haccp_ext.view_grid_title")}
                       >
                         <LayoutGrid className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Thẻ</span>
+                        <span className="hidden sm:inline">{t("haccp_ext.view_grid_label")}</span>
                       </button>
                       <button
                         type="button"
@@ -3045,10 +3044,10 @@ function HACCPModule() {
                             ? "bg-white text-emerald-700 shadow-xs font-bold"
                             : "text-slate-500 hover:text-slate-800"
                         }`}
-                        title="Dạng bảng dữ liệu chuẩn (phù hợp nhiều kế hoạch)"
+                        title={t("haccp_ext.view_table_title")}
                       >
                         <Table className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Bảng</span>
+                        <span className="hidden sm:inline">{t("haccp_ext.view_table_label")}</span>
                       </button>
                     </div>
                   </div>
@@ -3057,8 +3056,8 @@ function HACCPModule() {
                 {filteredPlans.length === 0 ? (
                   <div className="p-8 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50">
                     {plans.length === 0
-                      ? 'Chưa có kế hoạch HACCP nào. Nhấp "+ Tạo Kế Hoạch HACCP Mới" để bắt đầu.'
-                      : "Không tìm thấy kế hoạch HACCP nào khớp với điều kiện tìm kiếm."}
+                      ? t("haccp_ext.no_plans_empty")
+                      : t("haccp_ext.no_plans_match")}
                   </div>
                 ) : planViewMode === "grid" ? (
                   /* DẠNG 1: LƯỚI THẺ (GRID CARDS) */
@@ -3104,7 +3103,7 @@ function HACCPModule() {
                                   variant="ghost"
                                   onClick={() => handleOpenEditPlan(p)}
                                   className="h-7 w-7 p-0 text-slate-700 hover:text-slate-900 hover:bg-slate-200"
-                                  title="Sửa kế hoạch"
+                                  title={t("haccp_ext.tooltip_edit_plan")}
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                 </Button>
@@ -3113,7 +3112,7 @@ function HACCPModule() {
                                   variant="ghost"
                                   onClick={() => setDeletingPlan(p)}
                                   className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
-                                  title="Xóa kế hoạch"
+                                  title={t("haccp_ext.tooltip_delete_plan")}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </Button>
@@ -3123,7 +3122,7 @@ function HACCPModule() {
                             <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-100/70 p-2.5 rounded-lg border border-slate-200 mt-3">
                               <div>
                                 <span className="text-slate-700 font-bold block text-[11px]">
-                                  Dây chuyền:
+                                  {t("haccp_ext.label_line")}
                                 </span>
                                 <span className="font-black text-slate-900 truncate block">
                                   {p.product_line}
@@ -3131,7 +3130,7 @@ function HACCPModule() {
                               </div>
                               <div>
                                 <span className="text-slate-700 font-bold block text-[11px]">
-                                  Trưởng ban HACCP:
+                                  {t("haccp_ext.label_haccp_lead")}
                                 </span>
                                 <span className="font-black text-slate-900 truncate block">
                                   {p.team_leader}
@@ -3139,7 +3138,7 @@ function HACCPModule() {
                               </div>
                               <div>
                                 <span className="text-slate-700 font-bold block text-[11px]">
-                                  Ngày ban hành:
+                                  {t("haccp_ext.label_eff_date")}
                                 </span>
                                 <span className="font-bold text-slate-900 block">
                                   {p.effective_date || "15/01/2026"}
@@ -3147,10 +3146,10 @@ function HACCPModule() {
                               </div>
                               <div>
                                 <span className="text-slate-700 font-bold block text-[11px]">
-                                  Quy mô kiểm soát:
+                                  {t("haccp_ext.label_ctrl_scale")}
                                 </span>
                                 <span className="font-black text-emerald-800 block">
-                                  {pSteps.length} công đoạn • {pCcps.length} CCP
+                                  {t("haccp_ext.plan_scale_summary", { steps: pSteps.length, ccps: pCcps.length })}
                                 </span>
                               </div>
                             </div>
@@ -3158,7 +3157,7 @@ function HACCPModule() {
 
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
                             <span className="text-xs text-slate-700 font-medium truncate">
-                              {p.scope_description || "Kế hoạch kiểm soát HACCP chuẩn"}
+                              {p.scope_description || t("haccp_ext.plan_scope_fallback")}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <Button
@@ -3170,10 +3169,10 @@ function HACCPModule() {
                                   setShowPrintPlanModal(true);
                                 }}
                                 className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
-                                title="Xuất file PDF Kế hoạch HACCP (BM-HACCP-01) cho dây chuyền này"
+                                title={t("haccp_ext.tooltip_export_plan_bm01")}
                               >
                                 <FileDown className="w-3 h-3" />
-                                Xuất PDF
+                                {t("haccp_ext.btn_export_pdf")}
                               </Button>
                               <Button
                                 size="sm"
@@ -3182,14 +3181,14 @@ function HACCPModule() {
                                 className="h-7 px-2.5 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
                               >
                                 <Plus className="w-3 h-3 mr-1" />
-                                Thêm Công Đoạn
+                                {t("haccp_ext.btn_add_step")}
                               </Button>
                               <Button
                                 size="sm"
                                 onClick={() => setSelectedPlanId(p.plan_id)}
                                 className="h-7 px-3 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                               >
-                                Xem Lưu Đồ
+                                {t("haccp_ext.btn_view_flowchart")}
                               </Button>
                             </div>
                           </div>
@@ -3203,13 +3202,13 @@ function HACCPModule() {
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-slate-100 border-b border-slate-300 text-slate-900 font-black">
-                          <th className="py-2.5 px-3">Mã Kế Hoạch</th>
-                          <th className="py-2.5 px-3">Tên Kế Hoạch & Phạm Vi</th>
-                          <th className="py-2.5 px-3">Dây Chuyền</th>
-                          <th className="py-2.5 px-3">Trưởng Ban</th>
-                          <th className="py-2.5 px-3 text-center">Quy Mô</th>
-                          <th className="py-2.5 px-3 text-center">Trạng Thái</th>
-                          <th className="py-2.5 px-3 text-right">Thao Tác</th>
+                          <th className="py-2.5 px-3">{t("haccp_ext.th_plan_code")}</th>
+                          <th className="py-2.5 px-3">{t("haccp_ext.th_plan_name_scope")}</th>
+                          <th className="py-2.5 px-3">{t("haccp_ext.th_line")}</th>
+                          <th className="py-2.5 px-3">{t("haccp_ext.th_lead")}</th>
+                          <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_scale")}</th>
+                          <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_status")}</th>
+                          <th className="py-2.5 px-3 text-right">{t("haccp_ext.th_actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 text-slate-800">
@@ -3229,7 +3228,7 @@ function HACCPModule() {
                               <td className="py-3 px-3">
                                 <div className="font-black text-slate-900">{p.plan_name}</div>
                                 <div className="text-[11px] text-slate-700 font-medium truncate max-w-xs">
-                                  {p.scope_description || "Kế hoạch kiểm soát an toàn"}
+                                  {p.scope_description || t("haccp_ext.plan_scope_short")}
                                 </div>
                               </td>
                               <td className="py-3 px-3 font-bold text-slate-900">
@@ -3240,7 +3239,7 @@ function HACCPModule() {
                               </td>
                               <td className="py-3 px-3 text-center">
                                 <span className="inline-block px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-900 font-black text-[11px] border border-emerald-300">
-                                  {pSteps.length} bước • {pCcps.length} CCP
+                                  {t("haccp_ext.plan_scale_steps_short", { steps: pSteps.length, ccps: pCcps.length })}
                                 </span>
                               </td>
                               <td className="py-3 px-3 text-center">
@@ -3267,7 +3266,7 @@ function HACCPModule() {
                                       setShowPrintPlanModal(true);
                                     }}
                                     className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
-                                    title="Xuất file PDF Kế hoạch HACCP (BM-HACCP-01)"
+                                    title={t("haccp_ext.tooltip_export_bm01")}
                                   >
                                     <FileDown className="w-3 h-3 mr-0.5" />
                                     PDF
@@ -3277,7 +3276,7 @@ function HACCPModule() {
                                     variant="outline"
                                     onClick={() => handleOpenCreateStep(p.plan_id)}
                                     className="h-7 px-2 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
-                                    title="Thêm công đoạn cho kế hoạch này"
+                                    title={t("haccp_ext.tooltip_add_step_for_plan")}
                                   >
                                     <Plus className="w-3 h-3" />
                                   </Button>
@@ -3286,14 +3285,14 @@ function HACCPModule() {
                                     onClick={() => setSelectedPlanId(p.plan_id)}
                                     className="h-7 px-2.5 text-[11px] bg-slate-900 hover:bg-slate-800 text-white font-bold"
                                   >
-                                    Xem Lưu Đồ
+                                    {t("haccp_ext.btn_view_flowchart")}
                                   </Button>
                                   <Button
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => handleOpenEditPlan(p)}
                                     className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-                                    title="Sửa kế hoạch"
+                                    title={t("haccp_ext.tooltip_edit_plan")}
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </Button>
@@ -3302,7 +3301,7 @@ function HACCPModule() {
                                     variant="ghost"
                                     onClick={() => setDeletingPlan(p)}
                                     className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
-                                    title="Xóa kế hoạch"
+                                    title={t("haccp_ext.tooltip_delete_plan")}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </Button>
@@ -3324,7 +3323,7 @@ function HACCPModule() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                      Đang xem chi tiết:
+                      {t("haccp_ext.viewing_detail_label")}
                     </span>
                     <span className="font-black text-xs text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
                       {currentPlan.plan_code} - {currentPlan.plan_name}
@@ -3339,10 +3338,10 @@ function HACCPModule() {
                         setShowPrintPlanModal(true);
                       }}
                       className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5 h-7 px-2.5 shadow-xs"
-                      title="Xuất file PDF Kế hoạch HACCP (BM-HACCP-01) của kế hoạch này"
+                      title={t("haccp_ext.tooltip_export_this_plan")}
                     >
                       <FileDown className="w-3.5 h-3.5" />
-                      Xuất PDF Kế Hoạch Này
+                      {t("haccp_ext.btn_export_this_plan")}
                     </Button>
                     <Button
                       size="sm"
@@ -3350,32 +3349,32 @@ function HACCPModule() {
                       onClick={() => setSelectedPlanId("ALL")}
                       className="text-xs text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1 h-7 px-2"
                     >
-                      ← Quay lại xem tất cả kế hoạch
+                      {t("haccp_ext.btn_back_all_plans")}
                     </Button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
                   <div>
-                    <span className="text-slate-700 font-bold">Mã kế hoạch:</span>
+                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_plan_code")}</span>
                     <div className="font-mono font-black text-emerald-800 mt-0.5">
                       {currentPlan.plan_code}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-700 font-bold">Dây chuyền áp dụng:</span>
+                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_line")}</span>
                     <div className="font-black text-slate-900 mt-0.5">
                       {currentPlan.product_line}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-700 font-bold">Trưởng ban HACCP:</span>
+                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_lead")}</span>
                     <div className="font-black text-slate-900 mt-0.5">
                       {currentPlan.team_leader}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-700 font-bold">Ngày ban hành & Phiên bản:</span>
+                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_eff_ver")}</span>
                     <div className="font-black text-slate-900 mt-0.5">
                       {currentPlan.effective_date || "15/01/2026"} (Ver {currentPlan.version})
                     </div>
@@ -3391,12 +3390,12 @@ function HACCPModule() {
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <GitBranch className="w-4 h-4 text-emerald-600" />
-                  Sơ Đồ Lưu Đồ Quy Trình Công Đoạn Tuần Tự
+                  {t("haccp_ext.flowchart_title")}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {selectedPlanId === "ALL"
-                    ? "Hiển thị lưu đồ tuần tự theo từng kế hoạch HACCP từ tiếp nhận đến thành phẩm và vị trí các điểm kiểm soát tới hạn CCP."
-                    : `Lưu đồ công đoạn sản xuất cho kế hoạch [${currentPlan?.plan_code}] ${currentPlan?.plan_name || ""}.`}
+                    ? t("haccp_ext.flowchart_desc_all")
+                    : t("haccp_ext.flowchart_desc_single", { code: currentPlan?.plan_code || "", name: currentPlan?.plan_name || "" })}
                 </p>
               </div>
 
@@ -3408,18 +3407,18 @@ function HACCPModule() {
                       variant="outline"
                       onClick={collapseAllPlans}
                       className="border-slate-200 text-slate-600 hover:bg-slate-100 text-xs h-8"
-                      title="Thu gọn tất cả lưu đồ để nhìn tổng quan"
+                      title={t("haccp_ext.tooltip_collapse_all")}
                     >
-                      Thu Gọn Tất Cả
+                      {t("haccp_ext.btn_collapse_all")}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={expandAllPlans}
                       className="border-slate-200 text-slate-600 hover:bg-slate-100 text-xs h-8"
-                      title="Mở rộng toàn bộ lưu đồ"
+                      title={t("haccp_ext.tooltip_expand_all")}
                     >
-                      Mở Rộng Tất Cả
+                      {t("haccp_ext.btn_expand_all")}
                     </Button>
                   </div>
                 )}
@@ -3430,7 +3429,7 @@ function HACCPModule() {
                   className="border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1.5 h-8"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-blue-600" />
-                  Nguyên Tắc Lưu Đồ
+                  {t("haccp_ext.btn_flowchart_rules")}
                 </Button>
                 <Button
                   size="sm"
@@ -3438,7 +3437,7 @@ function HACCPModule() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm h-8"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Thêm Công Đoạn
+                  {t("haccp_ext.btn_add_step")}
                 </Button>
               </div>
             </div>
@@ -3448,7 +3447,7 @@ function HACCPModule() {
               <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
                 <span className="text-xs font-black text-slate-800 shrink-0 uppercase tracking-wider flex items-center gap-1">
                   <GitBranch className="w-3.5 h-3.5 text-emerald-600" />
-                  Nhảy Nhanh Đến Dây Chuyền:
+                  {t("haccp_ext.quick_jump_label")}
                 </span>
                 {plans.map((p) => {
                   const pSteps = steps.filter((s) => s.plan_id === p.plan_id);
@@ -3485,11 +3484,9 @@ function HACCPModule() {
                 <Sparkles className="w-4 h-4 text-blue-700 shrink-0" />
                 <span>
                   <strong className="font-black text-blue-900">
-                    Hướng Dẫn Chuẩn Hóa Lưu Đồ Công Đoạn:
+                    {t("haccp_ext.flowchart_banner_title")}
                   </strong>{" "}
-                  Đảm bảo tính tuần tự liên tục từ tiếp nhận đến xuất kho, xác định đầy đủ thông số
-                  kỹ thuật (nhiệt độ, thời gian, thiết bị) và đánh dấu nổi bật các điểm kiểm soát
-                  tới hạn CCP/oPRP.
+                  {t("haccp_ext.flowchart_banner_body")}
                 </span>
               </div>
               <button
@@ -3497,7 +3494,7 @@ function HACCPModule() {
                 onClick={() => setShowWfGuide(true)}
                 className="shrink-0 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm transition"
               >
-                Xem Hướng Dẫn
+                {t("haccp_ext.btn_view_guide")}
               </button>
             </div>
 
@@ -3508,9 +3505,9 @@ function HACCPModule() {
                   <EmptyState
                     loading={loading && plans.length === 0}
                     icon={GitBranch}
-                    title="Chưa có kế hoạch HACCP nào"
-                    description="Hãy bắt đầu tạo kế hoạch HACCP và thiết lập các bước công nghệ trong dây chuyền sản xuất."
-                    actionLabel="+ Tạo Kế Hoạch HACCP Mới"
+                    title={t("haccp_ext.empty_plans_title")}
+                    description={t("haccp_ext.empty_plans_desc")}
+                    actionLabel={t("haccp_ext.empty_plans_action")}
                     onAction={handleOpenCreatePlan}
                     onGuide={() => setShowGuide(true)}
                   />
@@ -3540,12 +3537,12 @@ function HACCPModule() {
                                   {plan.plan_name}
                                 </h4>
                                 <span className="text-xs text-slate-700 font-bold">
-                                  (Dây chuyền: {plan.product_line})
+                                  {t("haccp_ext.line_prefix", { line: plan.product_line })}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-700 font-bold">
                                 <span className="text-emerald-800">
-                                  {planSteps.length} công đoạn
+                                  {t("haccp_ext.steps_count", { count: planSteps.length })}
                                 </span>
                                 <span>•</span>
                                 <span className="text-rose-700">{planCcps.length} CCP/oPRP</span>
@@ -3561,17 +3558,17 @@ function HACCPModule() {
                               variant="ghost"
                               onClick={() => toggleCollapsePlan(plan.plan_id)}
                               className="text-xs h-8 text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1"
-                              title={isPlanCollapsed ? "Mở rộng lưu đồ chi tiết" : "Thu gọn lưu đồ"}
+                              title={isPlanCollapsed ? t("haccp_ext.tooltip_expand_flow") : t("haccp_ext.tooltip_collapse_flow")}
                             >
                               {isPlanCollapsed ? (
                                 <>
                                   <ChevronDown className="w-3.5 h-3.5 text-slate-600" />
-                                  Mở Rộng ({planSteps.length})
+                                  {t("haccp_ext.btn_expand_count", { count: planSteps.length })}
                                 </>
                               ) : (
                                 <>
                                   <ChevronUp className="w-3.5 h-3.5 text-slate-600" />
-                                  Thu Gọn
+                                  {t("haccp_ext.btn_collapse")}
                                 </>
                               )}
                             </Button>
@@ -3581,7 +3578,7 @@ function HACCPModule() {
                               onClick={() => setSelectedPlanId(plan.plan_id)}
                               className="text-xs h-8 border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold"
                             >
-                              Chỉ Xem Kế Hoạch Này
+                              {t("haccp_ext.btn_only_this_plan")}
                             </Button>
                             <Button
                               size="sm"
@@ -3589,7 +3586,7 @@ function HACCPModule() {
                               className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold h-8 flex items-center gap-1.5 shadow-sm"
                             >
                               <Plus className="w-3.5 h-3.5" />
-                              Thêm Công Đoạn
+                              {t("haccp_ext.btn_add_step")}
                             </Button>
                           </div>
                         </div>
@@ -3602,10 +3599,9 @@ function HACCPModule() {
                           >
                             <ChevronDown className="w-3.5 h-3.5 text-slate-600 group-hover:text-emerald-700 transition" />
                             <span>
-                              Đang thu gọn lưu đồ ({planSteps.length} công đoạn, {planCcps.length}{" "}
-                              CCP) —{" "}
+                              {t("haccp_ext.collapsed_flow_summary", { steps: planSteps.length, ccps: planCcps.length })}
                               <strong className="underline text-emerald-800">
-                                Nhấp để mở rộng sơ đồ chi tiết
+                                {t("haccp_ext.btn_click_expand")}
                               </strong>
                             </span>
                           </div>
@@ -3613,11 +3609,10 @@ function HACCPModule() {
                           <div className="p-6 text-center rounded-xl bg-white border border-dashed border-slate-300 space-y-2">
                             <GitBranch className="w-8 h-8 text-slate-300 mx-auto" />
                             <div className="text-xs font-bold text-slate-800">
-                              Kế hoạch [{plan.plan_code}] chưa có công đoạn lưu đồ nào
+                              {t("haccp_ext.plan_no_steps_title", { code: plan.plan_code })}
                             </div>
                             <p className="text-xs text-slate-600 max-w-md mx-auto">
-                              Bổ sung các bước công nghệ cho dây chuyền "{plan.product_line}" để
-                              hoàn thiện lưu đồ quy trình sản xuất.
+                              {t("haccp_ext.plan_no_steps_desc", { line: plan.product_line })}
                             </p>
                             <Button
                               size="sm"
@@ -3625,7 +3620,7 @@ function HACCPModule() {
                               className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold mt-2 shadow-sm"
                             >
                               <Plus className="w-3.5 h-3.5 mr-1" />
-                              Thêm Công Đoạn Cho {plan.plan_code}
+                              {t("haccp_ext.btn_add_step_for", { code: plan.plan_code })}
                             </Button>
                           </div>
                         ) : (
@@ -3657,12 +3652,12 @@ function HACCPModule() {
                                         </h4>
                                         {step.is_ccp_or_oprp && (
                                           <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white flex items-center gap-1 animate-pulse">
-                                            <Flame className="w-3 h-3" /> ★ ĐIỂM KIỂM SOÁT TỚI HẠN
+                                            <Flame className="w-3 h-3" /> {t("haccp_ext.badge_ccp_point")}
                                             (CCP)
                                           </span>
                                         )}
                                         <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200/90 text-slate-900 font-black border border-slate-300">
-                                          {step.hazard_count} mối nguy
+                                          {t("haccp_ext.hazards_count", { count: step.hazard_count })}
                                         </span>
                                       </div>
 
@@ -3678,14 +3673,14 @@ function HACCPModule() {
                                     <button
                                       onClick={() => handleOpenEditStep(step)}
                                       className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-                                      title="Chỉnh sửa công đoạn"
+                                      title={t("haccp_ext.tooltip_edit_step")}
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                       onClick={() => setDeletingStep(step)}
                                       className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:text-rose-800 hover:bg-rose-100 transition-colors"
-                                      title="Xóa công đoạn"
+                                      title={t("haccp_ext.tooltip_delete_step")}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -3698,7 +3693,7 @@ function HACCPModule() {
                                     <div className="px-3 py-0.5 rounded-full bg-white border border-slate-300 text-[10px] font-black text-slate-800 flex items-center gap-1 font-mono shadow-xs">
                                       <ChevronDown className="w-3 h-3 text-slate-600" />
                                       <span>
-                                        {step.is_ccp_or_oprp ? "Kiểm soát CCP Đạt" : "Chuyển tiếp"}
+                                        {step.is_ccp_or_oprp ? t("haccp_ext.step_ccp_ok") : t("haccp_ext.step_next")}
                                       </span>
                                     </div>
                                     <div className="w-0.5 h-3 bg-slate-300" />
@@ -3724,10 +3719,10 @@ function HACCPModule() {
                       <div className="flex items-center justify-between pb-3 border-b border-amber-200">
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-amber-600 text-white">
-                            Chưa phân loại
+                            {t("haccp_ext.unassigned_badge")}
                           </span>
                           <h4 className="text-sm font-bold text-slate-900">
-                            Các Công Đoạn Chưa Gán Kế Hoạch ({orphanSteps.length})
+                            {t("haccp_ext.orphan_steps_title", { count: orphanSteps.length })}
                           </h4>
                         </div>
                       </div>
@@ -3777,9 +3772,9 @@ function HACCPModule() {
               <EmptyState
                 loading={loading && filteredSteps.length === 0}
                 icon={GitBranch}
-                title={`Kế hoạch [${currentPlan?.plan_code || ""}] chưa có công đoạn nào`}
-                description="Hãy bắt đầu thiết lập các bước công nghệ trong dây chuyền sản xuất từ khâu tiếp nhận nguyên liệu đến bảo quản thành phẩm."
-                actionLabel="+ Thêm Công Đoạn Đầu Tiên"
+                title={t("haccp_ext.single_no_steps_title", { code: currentPlan?.plan_code || "" })}
+                description={t("haccp_ext.single_no_steps_desc")}
+                actionLabel={t("haccp_ext.single_no_steps_action")}
                 onAction={() => handleOpenCreateStep(currentPlan?.plan_id)}
                 onGuide={() => setShowGuide(true)}
               />
@@ -3811,11 +3806,11 @@ function HACCPModule() {
                             <h4 className="text-sm font-black text-slate-900">{step.step_name}</h4>
                             {step.is_ccp_or_oprp && (
                               <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white flex items-center gap-1 animate-pulse">
-                                <Flame className="w-3 h-3" /> ★ ĐIỂM KIỂM SOÁT TỚI HẠN (CCP)
+                                <Flame className="w-3 h-3" /> {t("haccp_ext.badge_ccp_point")} (CCP)
                               </span>
                             )}
                             <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200/90 text-slate-900 font-black border border-slate-300">
-                              {step.hazard_count} mối nguy
+                              {t("haccp_ext.hazards_count", { count: step.hazard_count })}
                             </span>
                           </div>
 
@@ -3831,14 +3826,14 @@ function HACCPModule() {
                         <button
                           onClick={() => handleOpenEditStep(step)}
                           className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-                          title="Chỉnh sửa công đoạn"
+                          title={t("haccp_ext.tooltip_edit_step")}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setDeletingStep(step)}
                           className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:text-rose-800 hover:bg-rose-100 transition-colors"
-                          title="Xóa công đoạn"
+                          title={t("haccp_ext.tooltip_delete_step")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -3851,7 +3846,7 @@ function HACCPModule() {
                         <div className="w-0.5 h-3 bg-slate-300" />
                         <div className="px-3 py-0.5 rounded-full bg-white border border-slate-300 text-[10px] font-black text-slate-800 flex items-center gap-1 font-mono shadow-xs">
                           <ChevronDown className="w-3 h-3 text-slate-600" />
-                          <span>{step.is_ccp_or_oprp ? "Kiểm soát CCP Đạt" : "Chuyển tiếp"}</span>
+                          <span>{step.is_ccp_or_oprp ? t("haccp_ext.step_ccp_ok") : t("haccp_ext.step_next")}</span>
                         </div>
                         <div className="w-0.5 h-3 bg-slate-300" />
                       </div>
@@ -3871,7 +3866,7 @@ function HACCPModule() {
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm mã CCP, tên điểm kiểm soát..."
+                placeholder={t("haccp_ext.search_ccp_ph")}
                 className="pl-9 text-sm bg-white border-slate-300 text-slate-900"
                 value={ccpSearch}
                 onChange={(e) => setCcpSearch(e.target.value)}
@@ -3883,16 +3878,16 @@ function HACCPModule() {
                 value={ccpStatusFilter}
                 onChange={(e) => setCcpStatusFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="ACTIVE">Hoạt động (ACTIVE)</option>
-                <option value="INACTIVE">Tạm dừng (INACTIVE)</option>
+                <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
+                <option value="ACTIVE">{t("haccp_ext.opt_ccp_active")}</option>
+                <option value="INACTIVE">{t("haccp_ext.opt_ccp_inactive")}</option>
               </select>
               <Button
                 onClick={handleOpenCreateCCP}
                 size="sm"
                 className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm"
               >
-                <Plus className="h-4 w-4 mr-2" /> Thêm Điểm CCP Mới
+                <Plus className="h-4 w-4 mr-2" /> {t("haccp_ext.btn_add_ccp")}
               </Button>
             </div>
           </div>
@@ -3901,9 +3896,9 @@ function HACCPModule() {
             <EmptyState
               loading={loading && filteredCCPs.length === 0}
               icon={Flame}
-              title="Chưa có điểm kiểm soát tới hạn CCP / oPRP"
-              description="Dựa trên kết quả đánh giá cây quyết định phân tích mối nguy, hãy thiết lập các điểm kiểm soát tới hạn CCP kèm giới hạn tới hạn cụ thể."
-              actionLabel="+ Thêm Điểm CCP Mới"
+              title={t("haccp_ext.empty_ccp_title")}
+              description={t("haccp_ext.empty_ccp_desc")}
+              actionLabel={t("haccp_ext.empty_ccp_action")}
               onAction={handleOpenCreateCCP}
               onGuide={() => setShowGuide(true)}
             />
@@ -3927,7 +3922,7 @@ function HACCPModule() {
                         <div>
                           <h4 className="font-bold text-base text-slate-900">{ccp.name}</h4>
                           <p className="text-xs text-slate-500">
-                            Công đoạn: {ccp.step_name || "Chưa gán công đoạn"}
+                            {t("haccp_ext.ccp_step_prefix")}{ccp.step_name || t("haccp_ext.ccp_step_unassigned")}
                           </p>
                         </div>
                       </div>
@@ -3937,7 +3932,7 @@ function HACCPModule() {
                           size="icon"
                           onClick={() => handleOpenEditCCP(ccp)}
                           className="h-8 w-8 text-slate-500 hover:text-slate-900"
-                          title="Chỉnh sửa điểm CCP"
+                          title={t("haccp_ext.tooltip_edit_ccp")}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -3946,7 +3941,7 @@ function HACCPModule() {
                           size="icon"
                           onClick={() => setDeletingCCP(ccp)}
                           className="h-8 w-8 text-slate-500 hover:text-rose-600"
-                          title="Xóa điểm CCP"
+                          title={t("haccp_ext.tooltip_delete_ccp")}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -3956,7 +3951,7 @@ function HACCPModule() {
                     {/* Hazard Description */}
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
                       <span className="font-bold text-rose-700 uppercase text-[10px] tracking-wider block mb-1">
-                        Mối nguy cần kiểm soát:
+                        {t("haccp_ext.ccp_hazard_label")}
                       </span>
                       <p className="text-slate-700 leading-relaxed">{ccp.hazard_description}</p>
                     </div>
@@ -3965,11 +3960,10 @@ function HACCPModule() {
                     <div className="bg-rose-50 border border-rose-300 p-3.5 rounded-xl text-xs space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-rose-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                          <Flame className="h-3.5 w-3.5 text-rose-600" /> Giới Hạn Tới Hạn (Critical
-                          Limit):
+                          <Flame className="h-3.5 w-3.5 text-rose-600" /> {t("haccp_ext.ccp_cl_label")}
                         </span>
                         <span className="font-mono text-xs px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold border border-rose-200">
-                          {cl.param || "Thông số kỹ thuật"}
+                          {cl.param || t("haccp_ext.ccp_param_fallback")}
                         </span>
                       </div>
                       <p className="text-slate-900 font-black text-sm pt-1">
@@ -3982,7 +3976,7 @@ function HACCPModule() {
                     <div className="grid grid-cols-2 gap-3 text-xs text-slate-700 pt-1">
                       <div>
                         <span className="text-slate-500 block text-[11px] font-semibold">
-                          Tần suất & Phương pháp:
+                          {t("haccp_ext.ccp_freq_method_label")}
                         </span>
                         <span className="font-bold text-slate-800">{ccp.monitoring_frequency}</span>
                         <p className="text-[11px] text-slate-500 truncate">
@@ -3991,7 +3985,7 @@ function HACCPModule() {
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[11px] font-semibold">
-                          Người phụ trách:
+                          {t("haccp_ext.ccp_owner_label")}
                         </span>
                         <span className="font-bold text-emerald-700">{ccp.responsible_role}</span>
                       </div>
@@ -4004,7 +3998,7 @@ function HACCPModule() {
                         className="w-full bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 hover:border-emerald-600 border border-emerald-300 text-xs font-bold py-1.5 shadow-none group transition-all"
                       >
                         <Thermometer className="h-3.5 w-3.5 mr-1.5 text-emerald-600 group-hover:text-white transition-colors" />{" "}
-                        Ghi Nhật Ký Đo Đạc Cho {ccp.ccp_code}
+                        {t("haccp_ext.btn_record_log_for_ccp", { code: ccp.ccp_code })}
                       </Button>
                     </div>
                   </div>
@@ -4025,11 +4019,11 @@ function HACCPModule() {
                 value={hzTypeFilter}
                 onChange={(e) => setHzTypeFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả loại mối nguy</option>
-                <option value="BIOLOGICAL">Sinh học (Biological)</option>
-                <option value="CHEMICAL">Hóa học (Chemical)</option>
-                <option value="PHYSICAL">Vật lý (Physical)</option>
-                <option value="ALLERGEN">Dị nguyên (Allergen)</option>
+                <option value="ALL">{t("haccp_ext.opt_all_hazard_types")}</option>
+                <option value="BIOLOGICAL">{t("haccp_ext.opt_hz_bio")}</option>
+                <option value="CHEMICAL">{t("haccp_ext.opt_hz_chem")}</option>
+                <option value="PHYSICAL">{t("haccp_ext.opt_hz_phys")}</option>
+                <option value="ALLERGEN">{t("haccp_ext.opt_hz_allergen")}</option>
               </select>
 
               <select
@@ -4037,10 +4031,10 @@ function HACCPModule() {
                 value={hzClassFilter}
                 onChange={(e) => setHzClassFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả phân loại</option>
-                <option value="CCP">Điểm CCP</option>
-                <option value="OPRP">Chương trình oPRP</option>
-                <option value="PRP">Chương trình PRP/GMP</option>
+                <option value="ALL">{t("haccp_ext.opt_all_classes")}</option>
+                <option value="CCP">{t("haccp_ext.opt_cls_ccp")}</option>
+                <option value="OPRP">{t("haccp_ext.opt_cls_oprp")}</option>
+                <option value="PRP">{t("haccp_ext.opt_cls_prp")}</option>
               </select>
             </div>
 
@@ -4049,7 +4043,7 @@ function HACCPModule() {
               size="sm"
               className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm"
             >
-              <Plus className="h-4 w-4 mr-2" /> Thêm Mối Nguy Mới
+              <Plus className="h-4 w-4 mr-2" /> {t("haccp_ext.btn_add_hazard")}
             </Button>
           </div>
 
@@ -4057,9 +4051,9 @@ function HACCPModule() {
             <EmptyState
               loading={loading && filteredHazards.length === 0}
               icon={ShieldAlert}
-              title="Chưa có phân tích mối nguy nào"
-              description="Thực hiện nhận diện các mối nguy sinh học, hóa học, vật lý và dị nguyên cho từng công đoạn kèm đánh giá cây quyết định Q1-Q4 theo ISO 22000."
-              actionLabel="+ Thêm Mối Nguy Mới"
+              title={t("haccp_ext.empty_hz_title")}
+              description={t("haccp_ext.empty_hz_desc")}
+              actionLabel={t("haccp_ext.empty_hz_action")}
               onAction={handleOpenCreateHazard}
               onGuide={() => setShowGuide(true)}
             />
@@ -4069,14 +4063,14 @@ function HACCPModule() {
                 <table className="w-full text-left text-xs text-slate-800">
                   <thead className="bg-slate-50 text-slate-700 uppercase font-bold border-b border-slate-200">
                     <tr>
-                      <th className="p-3.5">Công đoạn</th>
-                      <th className="p-3.5">Mối nguy cụ thể</th>
-                      <th className="p-3.5">Loại</th>
-                      <th className="p-3.5 text-center">Ma trận rủi ro</th>
-                      <th className="p-3.5">Biện pháp kiểm soát</th>
-                      <th className="p-3.5 text-center">Cây QĐ Q1-Q4</th>
-                      <th className="p-3.5 text-center">Phân loại</th>
-                      <th className="p-3.5 text-right">Thao tác</th>
+                      <th className="p-3.5">{t("haccp_ext.th_hz_step")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_hz_name")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_hz_type")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_hz_risk")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_hz_control")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_hz_tree")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_hz_class")}</th>
+                      <th className="p-3.5 text-right">{t("haccp_ext.th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -4084,7 +4078,7 @@ function HACCPModule() {
                       <tr key={h.hazard_id} className="hover:bg-slate-50 transition-colors">
                         <td className="p-3.5 font-bold text-slate-900">
                           {h.step_number ? `${h.step_number}. ` : ""}
-                          {h.step_name || "Công đoạn"}
+                          {h.step_name || t("haccp_ext.hz_step_fallback")}
                         </td>
                         <td className="p-3.5">
                           <div className="font-bold text-slate-900 max-w-xs">{h.hazard_name}</div>
@@ -4098,7 +4092,7 @@ function HACCPModule() {
                         <td className="p-3.5 text-center">
                           {getRiskBadge(h.risk_score)}
                           <div className="text-[10px] text-slate-500 mt-0.5">
-                            K:{h.likelihood} × N:{h.severity}
+                            {t("haccp_ext.hz_risk_kn", { l: h.likelihood, s: h.severity })}
                           </div>
                         </td>
                         <td className="p-3.5 text-slate-700 max-w-xs">{h.control_measure}</td>
@@ -4111,14 +4105,14 @@ function HACCPModule() {
                             <button
                               onClick={() => handleOpenEditHazard(h)}
                               className="p-1 text-slate-500 hover:text-slate-900"
-                              title="Chỉnh sửa mối nguy"
+                              title={t("haccp_ext.tooltip_edit_hazard")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => setDeletingHazard(h)}
                               className="p-1 text-slate-500 hover:text-rose-600"
-                              title="Xóa mối nguy"
+                              title={t("haccp_ext.tooltip_delete_hazard")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -4144,7 +4138,7 @@ function HACCPModule() {
                 value={logCcpFilter}
                 onChange={(e) => setLogCcpFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả điểm CCP ({ccps.length})</option>
+                <option value="ALL">{t("haccp_ext.opt_all_ccps", { count: ccps.length })}</option>
                 {ccps.map((c) => (
                   <option key={c.ccp_id} value={c.ccp_id}>
                     {c.ccp_code} - {c.name}
@@ -4157,10 +4151,10 @@ function HACCPModule() {
                 value={logStatusFilter}
                 onChange={(e) => setLogStatusFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="NORMAL">Bình thường (NORMAL)</option>
-                <option value="WARNING">Cảnh báo sát ngưỡng (WARNING)</option>
-                <option value="CRITICAL">Vi phạm giới hạn (CRITICAL)</option>
+                <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
+                <option value="NORMAL">{t("haccp_ext.opt_log_normal")}</option>
+                <option value="WARNING">{t("haccp_ext.opt_log_warning")}</option>
+                <option value="CRITICAL">{t("haccp_ext.opt_log_critical")}</option>
               </select>
 
               {/* Bộ lọc nhóm mối nguy Thuyết minh An Giang */}
@@ -4174,7 +4168,7 @@ function HACCPModule() {
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Tất cả nhóm
+                  {t("haccp_ext.btn_all_groups")}
                 </button>
                 <button
                   type="button"
@@ -4185,7 +4179,7 @@ function HACCPModule() {
                       : "text-slate-600 hover:text-blue-700"
                   }`}
                 >
-                  🔬 Vật Lý
+                  {t("haccp_ext.btn_group_phys")}
                 </button>
                 <button
                   type="button"
@@ -4196,7 +4190,7 @@ function HACCPModule() {
                       : "text-slate-600 hover:text-amber-700"
                   }`}
                 >
-                  🧪 Hóa Học
+                  {t("haccp_ext.btn_group_chem")}
                 </button>
                 <button
                   type="button"
@@ -4207,7 +4201,7 @@ function HACCPModule() {
                       : "text-slate-600 hover:text-purple-700"
                   }`}
                 >
-                  🧫 Vi Sinh
+                  {t("haccp_ext.btn_group_bio")}
                 </button>
               </div>
             </div>
@@ -4218,10 +4212,10 @@ function HACCPModule() {
                 variant="outline"
                 onClick={handleSeedScenarios}
                 className="border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150"
-                title="Nạp chuỗi dữ liệu giả định 3 nhóm chỉ số CCP (Vật lý, Hóa học, Vi sinh) phục vụ chuẩn bị huấn luyện mô hình ML"
+                title={t("haccp_ext.tooltip_load_demo")}
               >
                 <Database className="w-3.5 h-3.5" />
-                Nạp Kịch Bản Giả Định An Giang
+                {t("haccp_ext.btn_load_demo")}
               </Button>
 
               <Button
@@ -4231,7 +4225,7 @@ function HACCPModule() {
                 className="border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150"
               >
                 <Sliders className="w-3.5 h-3.5 transition-colors" />
-                Mở Phiếu Form Động
+                {t("haccp_ext.btn_open_dynamic_form")}
               </Button>
 
               <Button
@@ -4239,7 +4233,7 @@ function HACCPModule() {
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
               >
-                <Plus className="h-4 w-4 mr-1.5" /> Ghi Nhật Ký Đo Nhanh
+                <Plus className="h-4 w-4 mr-1.5" /> {t("haccp_ext.btn_quick_log")}
               </Button>
             </div>
           </div>
@@ -4248,9 +4242,9 @@ function HACCPModule() {
             <EmptyState
               loading={loading && filteredLogs.length === 0}
               icon={Thermometer}
-              title="Chưa có nhật ký giám sát đo đạc CCP nào"
-              description="Thực hiện ghi nhận định kỳ các thông số giám sát (nhiệt độ, áp suất, thời gian, kích thước lưới sàng...) để kiểm soát điểm tới hạn CCP."
-              actionLabel="+ Ghi Nhật Ký Đo Đạc"
+              title={t("haccp_ext.empty_logs_title")}
+              description={t("haccp_ext.empty_logs_desc")}
+              actionLabel={t("haccp_ext.empty_logs_action")}
               onAction={() => handleOpenCreateLog()}
               onGuide={() => setShowGuide(true)}
             />
@@ -4260,15 +4254,15 @@ function HACCPModule() {
                 <table className="w-full text-left text-xs text-slate-800">
                   <thead className="bg-slate-50 text-slate-700 uppercase font-bold border-b border-slate-200">
                     <tr>
-                      <th className="p-3.5">Mã CCP</th>
-                      <th className="p-3.5">Phân Nhóm & Chỉ Tiêu</th>
-                      <th className="p-3.5">Mã Lô Hàng</th>
-                      <th className="p-3.5">Thời Gian Đo</th>
-                      <th className="p-3.5">Giá Trị Đo Thực Tế</th>
-                      <th className="p-3.5">Giới Hạn Tới Hạn</th>
-                      <th className="p-3.5 text-center">Trạng Thái</th>
-                      <th className="p-3.5">Người Giám Sát</th>
-                      <th className="p-3.5">Ghi Chú / Khắc Phục</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_ccp")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_group_param")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_batch")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_time")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_actual")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_cl")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_log_status")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_monitor")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_log_notes")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -4281,30 +4275,30 @@ function HACCPModule() {
                         <td className="p-3.5">
                           {l.hazard_group === "CHEMICAL" ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              🧪 HÓA HỌC
+                              {t("haccp_ext.tag_chem")}
                             </span>
                           ) : l.hazard_group === "BIOLOGICAL" ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              🧫 VI SINH
+                              {t("haccp_ext.tag_bio")}
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              🔬 VẬT LÝ
+                              {t("haccp_ext.tag_phys")}
                             </span>
                           )}
                           <div className="text-xs font-semibold text-slate-800 mt-1">
-                            {l.parameter_name || "Thông số đo đạc"}
+                            {l.parameter_name || t("haccp_ext.log_param_fallback")}
                           </div>
                         </td>
                         <td className="p-3.5 font-mono font-bold text-slate-900">
                           {l.batch_number}
                         </td>
-                        <td className="p-3.5 text-slate-500">{l.test_time || "Hôm nay"}</td>
+                        <td className="p-3.5 text-slate-500">{l.test_time || t("haccp_ext.print_today")}</td>
                         <td className="p-3.5 font-mono font-black text-sm text-slate-900">
                           {l.measured_value} {l.unit}
                         </td>
                         <td className="p-3.5 text-slate-600">
-                          {l.critical_limit_text || "Tiêu chuẩn"}
+                          {l.critical_limit_text || t("haccp_ext.print_standard_val")}
                         </td>
                         <td className="p-3.5 text-center">
                           {getLogStatusBadge(l.status, l.is_critical_limit_exceeded)}
@@ -4313,7 +4307,7 @@ function HACCPModule() {
                           {l.inspector_name || "QC Ca"}
                         </td>
                         <td className="p-3.5 text-slate-600 max-w-xs">
-                          {l.deviation_action || l.notes || "Bình thường"}
+                          {l.deviation_action || l.notes || t("haccp_ext.log_normal_fallback")}
                         </td>
                       </tr>
                     ))}
@@ -4336,10 +4330,10 @@ function HACCPModule() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Trợ Lý AI Gợi Ý Mối Nguy Theo Công Đoạn
+                  {t("haccp_ext.ai_hz_title")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Tự động phân tích tác nhân vi sinh, hóa học và phân loại CCP/oPRP theo ISO 22000.
+                  {t("haccp_ext.ai_hz_desc")}
                 </p>
               </div>
             </div>
@@ -4347,7 +4341,7 @@ function HACCPModule() {
             <div className="space-y-3 pt-2">
               <div>
                 <Label className="text-xs font-bold text-slate-700">
-                  Chọn công đoạn mẫu hoặc nhập mới:
+                  {t("haccp_ext.ai_hz_preset_label")}
                 </Label>
                 <select
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none"
@@ -4368,7 +4362,7 @@ function HACCPModule() {
               </div>
 
               <div>
-                <Label className="text-xs font-bold text-slate-700">Tên công đoạn:</Label>
+                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_hz_step_label")}</Label>
                 <Input
                   value={aiStepName}
                   onChange={(e) => setAiStepName(e.target.value)}
@@ -4377,7 +4371,7 @@ function HACCPModule() {
               </div>
 
               <div>
-                <Label className="text-xs font-bold text-slate-700">Dây chuyền sản phẩm:</Label>
+                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_hz_line_label")}</Label>
                 <Input
                   value={aiProductLine}
                   onChange={(e) => setAiProductLine(e.target.value)}
@@ -4390,14 +4384,14 @@ function HACCPModule() {
                 disabled={aiLoading}
                 className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs py-2 shadow-sm"
               >
-                {aiLoading ? "Đang phân tích..." : "Chạy AI Phân Tích Mối Nguy & Gợi Ý CCP"}
+                {aiLoading ? t("haccp_ext.ai_hz_running") : t("haccp_ext.ai_hz_run_btn")}
               </Button>
             </div>
 
             {aiHazardResults && (
               <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
                 <div className="text-xs font-bold text-purple-700 uppercase tracking-wider">
-                  Kết quả phân tích từ Trợ Lý AI:
+                  {t("haccp_ext.ai_hz_results_title")}
                 </div>
                 {aiHazardResults.hazards?.map((item: any, idx: number) => (
                   <div
@@ -4416,7 +4410,7 @@ function HACCPModule() {
                       onClick={() => handleApplyAIHazard(item)}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] h-7 px-3 font-bold"
                     >
-                      + Thêm vào Kế Hoạch HACCP
+                      {t("haccp_ext.ai_hz_add_btn")}
                     </Button>
                   </div>
                 ))}
@@ -4432,18 +4426,17 @@ function HACCPModule() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  AI Xử Lý Sự Cố Vi Phạm CCP Khẩn Cấp
+                  {t("haccp_ext.ai_dev_title")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Tư vấn phương án cô lập lô hàng, biệt trữ kho và hành động khắc phục CAPA theo ISO
-                  8.9.
+                  {t("haccp_ext.ai_dev_desc")}
                 </p>
               </div>
             </div>
 
             <div className="space-y-3 pt-2">
               <div>
-                <Label className="text-xs font-bold text-slate-700">Chọn kịch bản sự cố mẫu:</Label>
+                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_dev_preset_label")}</Label>
                 <select
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none"
                   onChange={(e) => {
@@ -4461,17 +4454,17 @@ function HACCPModule() {
 
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5 text-slate-700">
                 <div>
-                  Điểm kiểm soát:{" "}
+                  {t("haccp_ext.ai_dev_ccp_label")}{" "}
                   <span className="font-bold text-rose-700">{aiDevPreset.ccp_code}</span>
                 </div>
                 <div>
-                  Lô hàng sự cố:{" "}
+                  {t("haccp_ext.ai_dev_lot_label")}{" "}
                   <span className="font-mono font-bold text-slate-900">
                     {aiDevPreset.batch_number}
                   </span>
                 </div>
                 <div>
-                  Giá trị vi phạm:{" "}
+                  {t("haccp_ext.ai_dev_val_label")}{" "}
                   <span className="font-bold text-rose-700">
                     {aiDevPreset.measured_value}
                     {aiDevPreset.unit}
@@ -4487,21 +4480,21 @@ function HACCPModule() {
                 className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2 shadow-sm"
               >
                 {aiDevLoading
-                  ? "Đang tạo quy trình xử lý khẩn cấp..."
-                  : "Chạy AI Lập Phương Án Khắc Phục"}
+                  ? t("haccp_ext.ai_dev_running")
+                  : t("haccp_ext.ai_dev_run_btn")}
               </Button>
             </div>
 
             {aiDevResults && (
               <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
                 <div className="text-xs font-bold text-rose-700 uppercase tracking-wider">
-                  Khuyến nghị hành động khẩn cấp từ AI:
+                  {t("haccp_ext.ai_dev_results_title")}
                 </div>
                 <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs space-y-2 leading-relaxed">
-                  <div className="font-bold text-slate-900">1. Hành động cô lập tức thời:</div>
+                  <div className="font-bold text-slate-900">{t("haccp_ext.ai_dev_sec1")}</div>
                   <p className="text-slate-700">{aiDevResults.immediate_action}</p>
                   <div className="font-bold text-slate-900 pt-1">
-                    2. Biện pháp xử lý lô sản phẩm:
+                    {t("haccp_ext.ai_dev_sec2")}
                   </div>
                   <p className="text-slate-700">{aiDevResults.product_disposition}</p>
                 </div>
@@ -4521,15 +4514,13 @@ function HACCPModule() {
               </div>
               <div>
                 <h3 className="text-base font-bold flex items-center gap-2">
-                  Thẩm Tra Hiệu Lực Kế Hoạch HACCP & OPRP
+                  {t("haccp_ext.rev_title")}
                   <span className="text-[10px] font-semibold bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full">
                     ISO 22000:2018
                   </span>
                 </h3>
                 <p className="text-xs text-slate-200 mt-1 max-w-2xl leading-relaxed">
-                  Đánh giá toàn diện định kỳ hoặc sau thay đổi đối với phân tích mối nguy, hồ sơ
-                  giám sát CCP/OPRP, hiệu lực CAPA và năng lực duy trì an toàn thực phẩm của nhà
-                  máy.
+                  {t("haccp_ext.rev_desc")}
                 </p>
               </div>
             </div>
@@ -4539,7 +4530,7 @@ function HACCPModule() {
                 className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-md flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                Lập Đợt Thẩm Tra Mới
+                {t("haccp_ext.btn_create_review")}
               </Button>
             </div>
           </div>
@@ -4552,40 +4543,40 @@ function HACCPModule() {
                 <Input
                   value={reviewSearch}
                   onChange={(e) => setReviewSearch(e.target.value)}
-                  placeholder="Tìm theo mã, phạm vi, người thẩm tra, kết quả..."
+                  placeholder={t("haccp_ext.search_review_ph")}
                   className="pl-9 text-xs bg-slate-50 border-slate-200 text-slate-800"
                 />
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-medium">Loại thẩm tra:</span>
+                <span className="text-slate-500 font-medium">{t("haccp_ext.filter_rev_type")}</span>
                 <select
                   value={reviewFilterType}
                   onChange={(e) => setReviewFilterType(e.target.value)}
                   className="h-9 px-3 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="ALL">Tất cả loại hình</option>
-                  <option value="PERIODIC">Định kỳ (Periodic)</option>
-                  <option value="POST_CHANGE">Sau thay đổi</option>
-                  <option value="INCIDENT_TRIGGERED">Sau sự cố (Incident)</option>
-                  <option value="ANNUAL">Định kỳ thường niên (Annual)</option>
+                  <option value="ALL">{t("haccp_ext.opt_all_types")}</option>
+                  <option value="PERIODIC">{t("haccp_ext.opt_rev_periodic")}</option>
+                  <option value="POST_CHANGE">{t("haccp_ext.opt_rev_post_change")}</option>
+                  <option value="INCIDENT_TRIGGERED">{t("haccp_ext.opt_rev_incident")}</option>
+                  <option value="ANNUAL">{t("haccp_ext.opt_rev_annual")}</option>
                 </select>
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-medium">Kết luận:</span>
+                <span className="text-slate-500 font-medium">{t("haccp_ext.filter_rev_conclusion")}</span>
                 <select
                   value={reviewFilterConclusion}
                   onChange={(e) => setReviewFilterConclusion(e.target.value)}
                   className="h-9 px-3 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="ALL">Tất cả kết luận</option>
-                  <option value="COMPLIANT">Hiệu lực (Đạt)</option>
-                  <option value="NEEDS_UPDATE">Cần cập nhật</option>
-                  <option value="CRITICAL_DEFICIENCY">Khiếm khuyết lớn</option>
+                  <option value="ALL">{t("haccp_ext.opt_all_conclusions")}</option>
+                  <option value="COMPLIANT">{t("haccp_ext.opt_conc_compliant")}</option>
+                  <option value="NEEDS_UPDATE">{t("haccp_ext.opt_conc_update")}</option>
+                  <option value="CRITICAL_DEFICIENCY">{t("haccp_ext.opt_conc_critical")}</option>
                 </select>
               </div>
             </div>
             <div className="text-xs text-slate-500 font-semibold">
-              Tổng số đợt:{" "}
+              {t("haccp_ext.rev_total_label")}{" "}
               <span className="text-slate-900 font-bold">{filteredReviews.length}</span>
             </div>
           </div>
@@ -4595,9 +4586,9 @@ function HACCPModule() {
             <EmptyState
               loading={loading && reviews.length === 0}
               icon={ClipboardCheck}
-              title="Chưa có đợt thẩm tra kế hoạch HACCP nào"
-              description="Thực hiện đánh giá toàn diện định kỳ hoặc sau thay đổi đối với phân tích mối nguy, hồ sơ giám sát CCP/OPRP và hiệu lực CAPA."
-              actionLabel="+ Lập Đợt Thẩm Tra Mới"
+              title={t("haccp_ext.empty_rev_title")}
+              description={t("haccp_ext.empty_rev_desc")}
+              actionLabel={t("haccp_ext.empty_rev_action")}
               onAction={openNewReview}
               onGuide={() => setShowGuide(true)}
             />
@@ -4607,13 +4598,13 @@ function HACCPModule() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="p-3.5">Mã & Kế hoạch</th>
-                      <th className="p-3.5">Ngày & Loại Thẩm Tra</th>
-                      <th className="p-3.5">Phạm vi & Đoàn thẩm tra</th>
-                      <th className="p-3.5 text-center">3 Trụ Cột Thẩm Tra</th>
-                      <th className="p-3.5 text-center">Kết Luận</th>
-                      <th className="p-3.5">Phê Duyệt</th>
-                      <th className="p-3.5 text-right">Thao Tác</th>
+                      <th className="p-3.5">{t("haccp_ext.th_rev_code_plan")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_rev_date_type")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_rev_scope_team")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_rev_pillars")}</th>
+                      <th className="p-3.5 text-center">{t("haccp_ext.th_rev_conclusion")}</th>
+                      <th className="p-3.5">{t("haccp_ext.th_rev_approval")}</th>
+                      <th className="p-3.5 text-right">{t("haccp_ext.th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -4621,7 +4612,7 @@ function HACCPModule() {
                       <tr>
                         <td colSpan={7} className="p-8 text-center text-slate-400">
                           <ClipboardCheck className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                          Chưa có đợt thẩm tra kế hoạch HACCP nào phù hợp điều kiện lọc.
+                          {t("haccp_ext.rev_empty_filtered")}
                         </td>
                       </tr>
                     ) : (
@@ -4639,7 +4630,7 @@ function HACCPModule() {
                                 {rev.review_code}
                               </div>
                               <div className="text-[11px] text-slate-600 mt-0.5 font-medium">
-                                {linkedPlan ? linkedPlan.plan_name : "Kế hoạch toàn bộ"}
+                                {linkedPlan ? linkedPlan.plan_name : t("haccp_ext.rev_all_plans_label")}
                               </div>
                             </td>
                             <td className="p-3.5">
@@ -4647,22 +4638,22 @@ function HACCPModule() {
                               <div className="mt-1 flex flex-wrap items-center gap-1">
                                 {rev.review_type === "PERIODIC" && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                    Định kỳ
+                                    {t("haccp_ext.badge_rev_periodic")}
                                   </span>
                                 )}
                                 {rev.review_type === "POST_CHANGE" && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                                    Sau thay đổi
+                                    {t("haccp_ext.badge_rev_post_change")}
                                   </span>
                                 )}
                                 {rev.review_type === "INCIDENT_TRIGGERED" && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                    Sau sự cố
+                                    {t("haccp_ext.badge_rev_incident")}
                                   </span>
                                 )}
                                 {rev.review_type === "ANNUAL" && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
-                                    Thường niên
+                                    {t("haccp_ext.badge_rev_annual")}
                                   </span>
                                 )}
                                 {linkedCR && (
@@ -4677,44 +4668,44 @@ function HACCPModule() {
                                 {rev.scope_and_objective}
                               </div>
                               <div className="text-[11px] text-slate-500 mt-1">
-                                <span className="font-semibold">Đoàn:</span> {rev.reviewers}
+                                <span className="font-semibold">{t("haccp_ext.rev_team_prefix")}</span> {rev.reviewers}
                               </div>
                             </td>
                             <td className="p-3.5">
                               <div className="flex flex-col gap-1 items-center">
                                 <div className="flex items-center gap-1.5 text-[10px]">
-                                  <span className="text-slate-500">Mối nguy:</span>
+                                  <span className="text-slate-500">{t("haccp_ext.rev_pillar_hazard")}</span>
                                   {rev.hazard_analysis_validity ? (
                                     <span className="font-bold text-emerald-600 flex items-center gap-0.5">
-                                      <Check className="w-3 h-3" /> Đạt
+                                      <Check className="w-3 h-3" /> {t("haccp_ext.rev_ok")}
                                     </span>
                                   ) : (
                                     <span className="font-bold text-rose-600 flex items-center gap-0.5">
-                                      <XCircle className="w-3 h-3" /> Cần sửa
+                                      <XCircle className="w-3 h-3" /> {t("haccp_ext.rev_fix")}
                                     </span>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[10px]">
-                                  <span className="text-slate-500">Hồ sơ CCP:</span>
+                                  <span className="text-slate-500">{t("haccp_ext.rev_pillar_ccp")}</span>
                                   {rev.monitoring_records_adequate ? (
                                     <span className="font-bold text-emerald-600 flex items-center gap-0.5">
-                                      <Check className="w-3 h-3" /> Đầy đủ
+                                      <Check className="w-3 h-3" /> {t("haccp_ext.rev_full")}
                                     </span>
                                   ) : (
                                     <span className="font-bold text-rose-600 flex items-center gap-0.5">
-                                      <XCircle className="w-3 h-3" /> Thiếu
+                                      <XCircle className="w-3 h-3" /> {t("haccp_ext.rev_missing")}
                                     </span>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[10px]">
-                                  <span className="text-slate-500">Hiệu lực CAPA:</span>
+                                  <span className="text-slate-500">{t("haccp_ext.rev_pillar_capa")}</span>
                                   {rev.corrective_actions_effective ? (
                                     <span className="font-bold text-emerald-600 flex items-center gap-0.5">
-                                      <Check className="w-3 h-3" /> Tốt
+                                      <Check className="w-3 h-3" /> {t("haccp_ext.rev_good")}
                                     </span>
                                   ) : (
                                     <span className="font-bold text-rose-600 flex items-center gap-0.5">
-                                      <XCircle className="w-3 h-3" /> Tồn tại
+                                      <XCircle className="w-3 h-3" /> {t("haccp_ext.rev_issue")}
                                     </span>
                                   )}
                                 </div>
@@ -4723,23 +4714,23 @@ function HACCPModule() {
                             <td className="p-3.5 text-center">
                               {rev.conclusion === "COMPLIANT" && (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  Hiệu Lực (Đạt)
+                                  {t("haccp_ext.conc_compliant")}
                                 </span>
                               )}
                               {rev.conclusion === "NEEDS_UPDATE" && (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                  Cần Cập Nhật
+                                  {t("haccp_ext.conc_update")}
                                 </span>
                               )}
                               {rev.conclusion === "CRITICAL_DEFICIENCY" && (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                  Khiếm Khuyết Lớn
+                                  {t("haccp_ext.conc_critical")}
                                 </span>
                               )}
                             </td>
                             <td className="p-3.5 text-[11px]">
                               <div className="font-semibold text-slate-800">
-                                {rev.approved_by || "Chưa duyệt"}
+                                {rev.approved_by || t("haccp_ext.rev_unapproved")}
                               </div>
                               <div className="text-slate-500">{rev.approval_date || "-"}</div>
                               <div className="mt-0.5">
@@ -4760,7 +4751,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handlePrintHACCPReview(rev)}
-                                  title="Xuất PDF biên bản thẩm tra HACCP (BM-HACCP-REV-01)"
+                                  title={t("haccp_ext.tooltip_export_rev_pdf")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50"
                                 >
                                   <FileDown className="w-3.5 h-3.5" />
@@ -4769,7 +4760,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => openEditReview(rev)}
-                                  title="Chỉnh sửa biên bản"
+                                  title={t("haccp_ext.tooltip_edit_rev")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-blue-700 hover:bg-blue-50"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -4778,7 +4769,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleDeleteReview(rev.id)}
-                                  title="Xóa biên bản"
+                                  title={t("haccp_ext.tooltip_delete_rev")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-rose-700 hover:bg-rose-50"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -4808,14 +4799,13 @@ function HACCPModule() {
               </div>
               <div>
                 <h3 className="text-base font-bold flex items-center gap-2">
-                  Kiểm Soát Quá Trình (IPQC) & Máy Dò Kim Loại
+                  {t("haccp_ext.ipqc_title")}
                   <span className="text-[10px] font-semibold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
-                    Thư mục 09 An Giang
+                    {t("haccp_ext.ipqc_folder_badge")}
                   </span>
                 </h3>
                 <p className="text-xs text-slate-200 mt-1 max-w-2xl leading-relaxed">
-                  Giám sát điểm kiểm soát CCP máy dò kim loại với thanh chuẩn Fe 0.5mm, SUS 0.8mm
-                  (BM06-KSQT) và kiểm soát chất lượng các công đoạn chế biến (BM01-05 KSQT).
+                  {t("haccp_ext.ipqc_desc")}
                 </p>
               </div>
             </div>
@@ -4825,14 +4815,14 @@ function HACCPModule() {
                 className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                Ghi Nhật Ký Máy Dò (BM06)
+                {t("haccp_ext.btn_add_md")}
               </Button>
               <Button
                 onClick={handleOpenCreateStageLog}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                Ghi Phiếu Công Đoạn (IPQC)
+                {t("haccp_ext.btn_add_stage")}
               </Button>
             </div>
           </div>
@@ -4848,7 +4838,7 @@ function HACCPModule() {
               }`}
             >
               <Cpu className="w-4 h-4" />
-              BM06-KSQT: Nhật Ký Máy Dò Kim Loại ({metalDetectorLogs.length})
+              {t("haccp_ext.subtab_md", { count: metalDetectorLogs.length })}
             </button>
             <button
               onClick={() => setIpqcSubTab("process_stages")}
@@ -4859,7 +4849,7 @@ function HACCPModule() {
               }`}
             >
               <Layers className="w-4 h-4" />
-              BM01-05: Kiểm Soát Công Đoạn Chế Biến ({inProcessLogs.length})
+              {t("haccp_ext.subtab_stages", { count: inProcessLogs.length })}
             </button>
           </div>
 
@@ -4874,26 +4864,26 @@ function HACCPModule() {
                     <Input
                       value={mdSearch}
                       onChange={(e) => setMdSearch(e.target.value)}
-                      placeholder="Tìm mã máy, số lô, sản phẩm, người kiểm..."
+                      placeholder={t("haccp_ext.search_md_ph")}
                       className="pl-9 text-xs bg-slate-50 border-slate-200 text-slate-800"
                     />
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-500 font-medium">Kết quả:</span>
+                    <span className="text-slate-500 font-medium">{t("haccp_ext.filter_result")}</span>
                     <select
                       value={mdResultFilter}
                       onChange={(e) => setMdResultFilter(e.target.value)}
                       className="h-9 px-3 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
-                      <option value="ALL">Tất cả kết quả</option>
-                      <option value="PASSED">Đạt chuẩn (Passed)</option>
-                      <option value="FAILED">Không đạt (Failed)</option>
+                      <option value="ALL">{t("haccp_ext.opt_all_results")}</option>
+                      <option value="PASSED">{t("haccp_ext.opt_passed")}</option>
+                      <option value="FAILED">{t("haccp_ext.opt_failed")}</option>
                     </select>
                   </div>
                 </div>
                 <div className="text-xs text-slate-500 font-semibold">
-                  Hiển thị{" "}
-                  <span className="text-indigo-600 font-bold">{filteredMDLogs.length}</span> bản ghi
+                  {t("haccp_ext.showing_label")}{" "}
+                  <span className="text-indigo-600 font-bold">{filteredMDLogs.length}</span> {t("haccp_ext.print_records_unit")}
                 </div>
               </div>
 
@@ -4903,22 +4893,22 @@ function HACCPModule() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold text-[11px]">
-                        <th className="p-3.5">Thiết Bị & Thời Gian</th>
-                        <th className="p-3.5">Số Lô & Sản Phẩm</th>
-                        <th className="p-3.5 text-center">Thanh Chuẩn Fe (0.5mm)</th>
-                        <th className="p-3.5 text-center">Thanh Chuẩn SUS (0.8mm)</th>
-                        <th className="p-3.5 text-center">Cơ Cấu Loại Bỏ</th>
-                        <th className="p-3.5 text-center">Kim Loại Phát Hiện</th>
-                        <th className="p-3.5 text-center">Kết Luận</th>
-                        <th className="p-3.5">Người Kiểm Tra</th>
-                        <th className="p-3.5 text-right">Thao Tác</th>
+                        <th className="p-3.5">{t("haccp_ext.th_md_equip_time")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_md_lot_prod")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_md_fe")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_md_sus")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_md_reject")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_md_count")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_rev_conclusion")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_md_inspector")}</th>
+                        <th className="p-3.5 text-right">{t("haccp_ext.th_actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredMDLogs.length === 0 ? (
                         <tr>
                           <td colSpan={9} className="text-center py-12 text-slate-400 italic">
-                            Chưa có nhật ký kiểm tra máy dò kim loại nào phù hợp bộ lọc.
+                            {t("haccp_ext.md_empty_filtered")}
                           </td>
                         </tr>
                       ) : (
@@ -4937,19 +4927,19 @@ function HACCPModule() {
                             <td className="p-3.5">
                               <div className="font-semibold text-slate-800">{log.product_name}</div>
                               <div className="text-[11px] font-mono text-indigo-700 font-bold mt-0.5">
-                                Lô: {log.batch_number}
+                                {t("haccp_ext.lot_prefix")} {log.batch_number}
                               </div>
                             </td>
                             <td className="p-3.5 text-center">
                               {log.fe_detected ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                   <Check className="w-3 h-3 text-emerald-600" />
-                                  Đạt (Ø{log.fe_standard_mm}mm)
+                                  {t("haccp_ext.md_pass_mm", { mm: log.fe_standard_mm })}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
                                   <XCircle className="w-3 h-3 text-rose-600" />
-                                  Không đạt
+                                  {t("haccp_ext.md_fail_short")}
                                 </span>
                               )}
                             </td>
@@ -4957,12 +4947,12 @@ function HACCPModule() {
                               {log.sus_detected ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                   <Check className="w-3 h-3 text-emerald-600" />
-                                  Đạt (Ø{log.sus_standard_mm}mm)
+                                  {t("haccp_ext.md_pass_mm", { mm: log.sus_standard_mm })}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
                                   <XCircle className="w-3 h-3 text-rose-600" />
-                                  Không đạt
+                                  {t("haccp_ext.md_fail_short")}
                                 </span>
                               )}
                             </td>
@@ -4970,22 +4960,22 @@ function HACCPModule() {
                               {log.rejection_mechanism_working ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
                                   <Check className="w-3 h-3 text-blue-600" />
-                                  Hoạt động tốt
+                                  {t("haccp_ext.md_reject_ok")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
                                   <AlertTriangle className="w-3 h-3 text-rose-600" />
-                                  Hỏng hóc
+                                  {t("haccp_ext.md_reject_fail")}
                                 </span>
                               )}
                             </td>
                             <td className="p-3.5 text-center font-bold font-mono">
                               {log.metal_detected_count > 0 ? (
                                 <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                  {log.metal_detected_count} lần
+                                  {t("haccp_ext.md_count_times", { count: log.metal_detected_count })}
                                 </span>
                               ) : (
-                                <span className="text-slate-500">0 lần</span>
+                                <span className="text-slate-500">{t("haccp_ext.md_zero_times")}</span>
                               )}
                             </td>
                             <td className="p-3.5 text-center">
@@ -5004,7 +4994,7 @@ function HACCPModule() {
                                 {log.checked_by_name}
                               </div>
                               <div className="text-[11px] text-slate-500">
-                                Duyệt: {log.verified_by_name || "-"}
+                                {t("haccp_ext.md_verified_by")} {log.verified_by_name || "-"}
                               </div>
                             </td>
                             <td className="p-3.5 text-right">
@@ -5013,7 +5003,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handlePrintMDLog(log)}
-                                  title="Xuất PDF nhật ký BM06-KSQT"
+                                  title={t("haccp_ext.tooltip_export_md_pdf")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50"
                                 >
                                   <FileDown className="w-3.5 h-3.5" />
@@ -5022,7 +5012,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleOpenEditMDLog(log)}
-                                  title="Sửa nhật ký"
+                                  title={t("haccp_ext.tooltip_edit_log")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-blue-700 hover:bg-blue-50"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -5031,7 +5021,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleDeleteMDLog(log.log_id)}
-                                  title="Xóa nhật ký"
+                                  title={t("haccp_ext.tooltip_delete_log")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-rose-700 hover:bg-rose-50"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -5059,43 +5049,42 @@ function HACCPModule() {
                     <Input
                       value={stageSearch}
                       onChange={(e) => setStageSearch(e.target.value)}
-                      placeholder="Tìm mã phiếu, công đoạn, mẻ, KCS..."
+                      placeholder={t("haccp_ext.search_stage_ph")}
                       className="pl-9 text-xs bg-slate-50 border-slate-200 text-slate-800"
                     />
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-500 font-medium">Công đoạn:</span>
+                    <span className="text-slate-500 font-medium">{t("haccp_ext.filter_stage")}</span>
                     <select
                       value={stageFilter}
                       onChange={(e) => setStageFilter(e.target.value)}
                       className="h-9 px-3 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="ALL">Tất cả công đoạn (BM01-05)</option>
-                      <option value="PREPARATION">BM01: Sơ chế, rửa & thái</option>
-                      <option value="DRYING_COOLING">BM02: Sấy & làm nguội</option>
-                      <option value="GRINDING_SIEVING">BM03: Nghiền & rây sàng</option>
-                      <option value="GELATINIZATION">BM04: Nấu chín / Hồ hóa</option>
-                      <option value="PACKAGING">BM05: Đóng gói & niêm phong</option>
+                      <option value="ALL">{t("haccp_ext.opt_all_stages")}</option>
+                      <option value="PREPARATION">{t("haccp_ext.opt_stage_prep")}</option>
+                      <option value="DRYING_COOLING">{t("haccp_ext.opt_stage_dry")}</option>
+                      <option value="GRINDING_SIEVING">{t("haccp_ext.opt_stage_grind")}</option>
+                      <option value="GELATINIZATION">{t("haccp_ext.opt_stage_gel")}</option>
+                      <option value="PACKAGING">{t("haccp_ext.opt_stage_pack")}</option>
                     </select>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-500 font-medium">Trạng thái:</span>
+                    <span className="text-slate-500 font-medium">{t("haccp_ext.filter_status")}</span>
                     <select
                       value={stageStatusFilter}
                       onChange={(e) => setStageStatusFilter(e.target.value)}
                       className="h-9 px-3 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="ALL">Tất cả trạng thái</option>
-                      <option value="PASSED">Đạt (Passed)</option>
-                      <option value="WARNING">Cảnh báo (Warning)</option>
-                      <option value="FAILED">Không đạt (Failed)</option>
+                      <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
+                      <option value="PASSED">{t("haccp_ext.opt_stage_passed")}</option>
+                      <option value="WARNING">{t("haccp_ext.opt_stage_warning")}</option>
+                      <option value="FAILED">{t("haccp_ext.opt_failed")}</option>
                     </select>
                   </div>
                 </div>
                 <div className="text-xs text-slate-500 font-semibold">
-                  Hiển thị{" "}
-                  <span className="text-blue-600 font-bold">{filteredStageLogs.length}</span> bản
-                  ghi
+                  {t("haccp_ext.showing_label")}{" "}
+                  <span className="text-blue-600 font-bold">{filteredStageLogs.length}</span> {t("haccp_ext.print_records_unit")}
                 </div>
               </div>
 
@@ -5105,20 +5094,20 @@ function HACCPModule() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold text-[11px]">
-                        <th className="p-3.5">Mã Phiếu & Công Đoạn</th>
-                        <th className="p-3.5">Lô Mẻ & Sản Phẩm</th>
-                        <th className="p-3.5">Thông Số Kỹ Thuật Thực Tế</th>
-                        <th className="p-3.5 text-center">Trạng Thái</th>
-                        <th className="p-3.5">Ghi Nhận Sai Lệch</th>
-                        <th className="p-3.5">Người Giám Sát</th>
-                        <th className="p-3.5 text-right">Thao Tác</th>
+                        <th className="p-3.5">{t("haccp_ext.th_stage_code")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_stage_lot_prod")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_stage_params")}</th>
+                        <th className="p-3.5 text-center">{t("haccp_ext.th_log_status")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_stage_dev")}</th>
+                        <th className="p-3.5">{t("haccp_ext.th_log_monitor")}</th>
+                        <th className="p-3.5 text-right">{t("haccp_ext.th_actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredStageLogs.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="text-center py-12 text-slate-400 italic">
-                            Chưa có phiếu kiểm soát công đoạn nào phù hợp bộ lọc.
+                            {t("haccp_ext.stage_empty_filtered")}
                           </td>
                         </tr>
                       ) : (
@@ -5138,7 +5127,7 @@ function HACCPModule() {
                             <td className="p-3.5">
                               <div className="font-semibold text-slate-800">{log.product_name}</div>
                               <div className="text-[11px] font-mono text-slate-600 font-bold mt-0.5">
-                                Lô: {log.batch_number}
+                                {t("haccp_ext.lot_prefix")} {log.batch_number}
                               </div>
                             </td>
                             <td className="p-3.5">
@@ -5175,7 +5164,7 @@ function HACCPModule() {
                                 </div>
                               ) : (
                                 <div className="text-slate-400 italic text-[11px]">
-                                  Không có sai lệch
+                                  {t("haccp_ext.stage_no_dev")}
                                 </div>
                               )}
                             </td>
@@ -5184,7 +5173,7 @@ function HACCPModule() {
                                 {log.inspector_name}
                               </div>
                               <div className="text-[11px] text-slate-500">
-                                Giám sát: {log.supervisor_name || "-"}
+                                {t("haccp_ext.stage_supervised_by")} {log.supervisor_name || "-"}
                               </div>
                             </td>
                             <td className="p-3.5 text-right">
@@ -5193,7 +5182,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handlePrintStageLog(log)}
-                                  title="Xuất PDF phiếu kiểm soát công đoạn"
+                                  title={t("haccp_ext.tooltip_export_stage_pdf")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-blue-700 hover:bg-blue-50"
                                 >
                                   <FileDown className="w-3.5 h-3.5" />
@@ -5202,7 +5191,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleOpenEditStageLog(log)}
-                                  title="Sửa phiếu"
+                                  title={t("haccp_ext.tooltip_edit_form")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-blue-700 hover:bg-blue-50"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -5211,7 +5200,7 @@ function HACCPModule() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleDeleteStageLog(log.log_id)}
-                                  title="Xóa phiếu"
+                                  title={t("haccp_ext.tooltip_delete_form")}
                                   className="h-7 w-7 p-0 text-slate-600 hover:text-rose-700 hover:bg-rose-50"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -5237,15 +5226,15 @@ function HACCPModule() {
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Cpu className="w-5 h-5 text-indigo-600" />
               {editingMDLog
-                ? "Cập Nhật Nhật Ký Kiểm Tra Máy Dò Kim Loại (BM06)"
-                : "Ghi Nhật Ký Kiểm Tra Máy Dò Kim Loại Mới (BM06)"}
+                ? t("haccp_ext.modal_md_edit")
+                : t("haccp_ext.modal_md_new")}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveMDLog} className="space-y-4 py-2 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Mã Thiết Bị *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_equip_code")}</Label>
                 <Input
                   value={mdForm.machine_code}
                   onChange={(e) => setMdForm({ ...mdForm, machine_code: e.target.value })}
@@ -5255,11 +5244,11 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Tên Máy Dò Kim Loại *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_md_name")}</Label>
                 <Input
                   value={mdForm.machine_name}
                   onChange={(e) => setMdForm({ ...mdForm, machine_name: e.target.value })}
-                  placeholder="VD: Máy dò kim loại Sesotec băng tải"
+                  placeholder={t("haccp_ext.ph_md_name")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                   required
                 />
@@ -5268,7 +5257,7 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Ngày Kiểm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_check_date")}</Label>
                 <Input
                   type="date"
                   value={mdForm.log_date}
@@ -5278,7 +5267,7 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Giờ Kiểm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_check_time")}</Label>
                 <Input
                   type="time"
                   value={mdForm.check_time}
@@ -5288,23 +5277,23 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Ca Sản Xuất *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_prod_shift")}</Label>
                 <select
                   value={mdForm.shift_name}
                   onChange={(e) => setMdForm({ ...mdForm, shift_name: e.target.value })}
                   className="w-full mt-1 h-9 px-3 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
-                  <option value="Ca 1">Ca 1 (06:00 - 14:00)</option>
-                  <option value="Ca 2">Ca 2 (14:00 - 22:00)</option>
-                  <option value="Ca 3">Ca 3 (22:00 - 06:00)</option>
-                  <option value="Ca Hành chính">Ca Hành chính</option>
+                  <option value="Ca 1">{t("haccp_ext.shift_1_time")}</option>
+                  <option value="Ca 2">{t("haccp_ext.shift_2_time")}</option>
+                  <option value="Ca 3">{t("haccp_ext.shift_3_time")}</option>
+                  <option value="Ca Hành chính">{t("haccp_ext.shift_admin")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Số Lô Hàng (Batch/Lot) *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_batch_lot")}</Label>
                 <Input
                   value={mdForm.batch_number}
                   onChange={(e) => setMdForm({ ...mdForm, batch_number: e.target.value })}
@@ -5314,11 +5303,11 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Tên Sản Phẩm *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_product_name")}</Label>
                 <Input
                   value={mdForm.product_name}
                   onChange={(e) => setMdForm({ ...mdForm, product_name: e.target.value })}
-                  placeholder="VD: Gạo lứt đỏ sấy ăn liền 250g"
+                  placeholder={t("haccp_ext.ph_md_product")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                   required
                 />
@@ -5329,14 +5318,14 @@ function HACCPModule() {
             <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-3">
               <span className="font-bold text-indigo-900 uppercase text-[11px] block flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                Kiểm Thử Độ Nhạy Với Thanh Thử Chuẩn (Test Pieces) & Cơ Cấu Loại Bỏ
+                {t("haccp_ext.md_test_section")}
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex items-center justify-between p-2.5 bg-white border border-indigo-100 rounded-lg">
                   <div>
-                    <div className="font-bold text-slate-800">Thanh thử Fe (Kim loại sắt)</div>
+                    <div className="font-bold text-slate-800">{t("haccp_ext.md_fe_title")}</div>
                     <div className="text-[11px] text-slate-500">
-                      Đường kính chuẩn: Ø {mdForm.fe_standard_mm} mm
+                      {t("haccp_ext.md_std_diam", { mm: mdForm.fe_standard_mm })}
                     </div>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 text-xs">
@@ -5346,15 +5335,15 @@ function HACCPModule() {
                       onChange={(e) => setMdForm({ ...mdForm, fe_detected: e.target.checked })}
                       className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
                     />
-                    Đã phát hiện
+                    {t("haccp_ext.md_detected_lbl")}
                   </label>
                 </div>
 
                 <div className="flex items-center justify-between p-2.5 bg-white border border-indigo-100 rounded-lg">
                   <div>
-                    <div className="font-bold text-slate-800">Thanh thử SUS (Kim loại Inox)</div>
+                    <div className="font-bold text-slate-800">{t("haccp_ext.md_sus_title")}</div>
                     <div className="text-[11px] text-slate-500">
-                      Đường kính chuẩn: Ø {mdForm.sus_standard_mm} mm
+                      {t("haccp_ext.md_std_diam", { mm: mdForm.sus_standard_mm })}
                     </div>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 text-xs">
@@ -5364,7 +5353,7 @@ function HACCPModule() {
                       onChange={(e) => setMdForm({ ...mdForm, sus_detected: e.target.checked })}
                       className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
                     />
-                    Đã phát hiện
+                    {t("haccp_ext.md_detected_lbl")}
                   </label>
                 </div>
               </div>
@@ -5372,10 +5361,10 @@ function HACCPModule() {
               <div className="flex items-center justify-between p-2.5 bg-white border border-indigo-100 rounded-lg">
                 <div>
                   <div className="font-bold text-slate-800">
-                    Cơ cấu gạt / thổi khí loại bỏ sản phẩm nhiễm kim loại
+                    {t("haccp_ext.md_reject_title")}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Hệ thống cơ khí tự động đẩy sản phẩm lỗi ra thùng chứa cách ly
+                    {t("haccp_ext.md_reject_sub")}
                   </div>
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 text-xs">
@@ -5387,13 +5376,13 @@ function HACCPModule() {
                     }
                     className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
                   />
-                  Hoạt động bình thường
+                  {t("haccp_ext.md_working_lbl")}
                 </label>
               </div>
 
               <div>
                 <Label className="text-slate-700 font-bold">
-                  Số Lần Phát Hiện Kim Loại Thực Tế Trong Ca
+                  {t("haccp_ext.lbl_md_count")}
                 </Label>
                 <Input
                   type="number"
@@ -5409,45 +5398,45 @@ function HACCPModule() {
 
             <div>
               <Label className="text-slate-700 font-bold">
-                Hành Động Khắc Phục (Nếu máy dò không phát hiện hoặc cơ cấu hỏng)
+                {t("haccp_ext.lbl_md_capa")}
               </Label>
               <Input
                 value={mdForm.corrective_action}
                 onChange={(e) => setMdForm({ ...mdForm, corrective_action: e.target.value })}
-                placeholder="VD: Dừng dây chuyền, hiệu chuẩn lại độ nhạy, cách ly toàn bộ sản phẩm từ lần test trước..."
+                placeholder={t("haccp_ext.ph_md_capa")}
                 className="mt-1 text-xs bg-white border-slate-300"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Người Kiểm Tra (QC/Vận hành) *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_md_inspector")}</Label>
                 <Input
                   value={mdForm.checked_by_name}
                   onChange={(e) => setMdForm({ ...mdForm, checked_by_name: e.target.value })}
-                  placeholder="VD: Nguyễn Văn Kiểm"
+                  placeholder={t("haccp_ext.ph_inspector")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                   required
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Người Xác Nhận / Trưởng Ca</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_md_verifier")}</Label>
                 <Input
                   value={mdForm.verified_by_name}
                   onChange={(e) => setMdForm({ ...mdForm, verified_by_name: e.target.value })}
-                  placeholder="VD: Trần Thị QA"
+                  placeholder={t("haccp_ext.ph_verifier")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                 />
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-700 font-bold">Ghi Chú Vận Hành</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_md_notes")}</Label>
               <textarea
                 rows={2}
                 value={mdForm.notes}
                 onChange={(e) => setMdForm({ ...mdForm, notes: e.target.value })}
-                placeholder="Ghi chú thêm về điều kiện môi trường, nhiệt độ buồng máy..."
+                placeholder={t("haccp_ext.ph_md_notes")}
                 className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-800"
               />
             </div>
@@ -5459,13 +5448,13 @@ function HACCPModule() {
                 onClick={() => setShowMDModal(false)}
                 className="text-xs"
               >
-                Hủy bỏ
+                {t("haccp_ext.btn_cancel_full")}
               </Button>
               <Button
                 type="submit"
                 className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                {editingMDLog ? "Lưu Cập Nhật" : "Lưu Nhật Ký Máy Dò"}
+                {editingMDLog ? t("haccp_ext.btn_save_update") : t("haccp_ext.btn_save_md")}
               </Button>
             </DialogFooter>
           </form>
@@ -5479,15 +5468,15 @@ function HACCPModule() {
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Layers className="w-5 h-5 text-blue-600" />
               {editingStageLog
-                ? "Cập Nhật Phiếu Kiểm Soát Quá Trình (IPQC)"
-                : "Ghi Phiếu Kiểm Soát Quá Trình Mới (IPQC)"}
+                ? t("haccp_ext.modal_stage_edit")
+                : t("haccp_ext.modal_stage_new")}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveStageLog} className="space-y-4 py-2 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Mã Phiếu Kiểm Soát *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_form_code")}</Label>
                 <Input
                   value={stageForm.inspection_code}
                   onChange={(e) => setStageForm({ ...stageForm, inspection_code: e.target.value })}
@@ -5497,22 +5486,22 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Công Đoạn Chế Biến *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_select")}</Label>
                 <select
                   value={stageForm.stage_code}
                   onChange={(e) => {
                     const code = e.target.value;
-                    let name = "Công đoạn chế biến";
+                    let name = t("haccp_ext.stage_default");
                     let sampleCriteria = {};
                     if (code === "PREPARATION") {
-                      name = "Công đoạn sơ chế, rửa & thái";
+                      name = t("haccp_ext.stage_prep");
                       sampleCriteria = {
                         wash_water_chlorine_ppm: 50,
                         wash_water_temp_c: 18,
                         cutting_size_mm: 5,
                       };
                     } else if (code === "DRYING_COOLING") {
-                      name = "Công đoạn sấy & làm nguội";
+                      name = t("haccp_ext.stage_dry");
                       sampleCriteria = {
                         drying_temp_c: 85,
                         drying_time_min: 45,
@@ -5520,14 +5509,14 @@ function HACCPModule() {
                         cooling_temp_c: 28,
                       };
                     } else if (code === "GRINDING_SIEVING") {
-                      name = "Công đoạn nghiền & rây sàng";
+                      name = t("haccp_ext.stage_grind");
                       sampleCriteria = {
                         sieve_mesh_mesh: 80,
                         fineness_percent: 98.5,
                         magnetic_trap_ok: true,
                       };
                     } else if (code === "GELATINIZATION") {
-                      name = "Công đoạn nấu chín / Hồ hóa";
+                      name = t("haccp_ext.stage_gel");
                       sampleCriteria = {
                         cooking_temp_c: 98,
                         cooking_time_min: 25,
@@ -5535,7 +5524,7 @@ function HACCPModule() {
                         ph_level: 6.2,
                       };
                     } else if (code === "PACKAGING") {
-                      name = "Công đoạn đóng gói & niêm phong";
+                      name = t("haccp_ext.stage_pack");
                       sampleCriteria = {
                         sealing_temp_c: 165,
                         seal_leak_test: "PASSED",
@@ -5552,17 +5541,17 @@ function HACCPModule() {
                   }}
                   className="w-full mt-1 h-9 px-3 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="PREPARATION">BM01: Sơ chế, rửa & thái</option>
-                  <option value="DRYING_COOLING">BM02: Sấy & làm nguội</option>
-                  <option value="GRINDING_SIEVING">BM03: Nghiền & rây sàng</option>
-                  <option value="GELATINIZATION">BM04: Nấu chín / Hồ hóa</option>
-                  <option value="PACKAGING">BM05: Đóng gói & niêm phong</option>
+                  <option value="PREPARATION">{t("haccp_ext.opt_stage_prep")}</option>
+                  <option value="DRYING_COOLING">{t("haccp_ext.opt_stage_dry")}</option>
+                  <option value="GRINDING_SIEVING">{t("haccp_ext.opt_stage_grind")}</option>
+                  <option value="GELATINIZATION">{t("haccp_ext.opt_stage_gel")}</option>
+                  <option value="PACKAGING">{t("haccp_ext.opt_stage_pack")}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-700 font-bold">Tên Công Đoạn Chi Tiết</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_detail_name")}</Label>
               <Input
                 value={stageForm.stage_name}
                 onChange={(e) => setStageForm({ ...stageForm, stage_name: e.target.value })}
@@ -5572,7 +5561,7 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Ngày Kiểm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_check_date")}</Label>
                 <Input
                   type="date"
                   value={stageForm.log_date}
@@ -5582,7 +5571,7 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Giờ Kiểm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_check_time")}</Label>
                 <Input
                   type="time"
                   value={stageForm.check_time}
@@ -5592,23 +5581,23 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Ca Sản Xuất *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_prod_shift")}</Label>
                 <select
                   value={stageForm.shift_name}
                   onChange={(e) => setStageForm({ ...stageForm, shift_name: e.target.value })}
                   className="w-full mt-1 h-9 px-3 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="Ca 1">Ca 1</option>
-                  <option value="Ca 2">Ca 2</option>
-                  <option value="Ca 3">Ca 3</option>
-                  <option value="Ca Hành chính">Ca Hành chính</option>
+                  <option value="Ca 1">{t("haccp_ext.shift_1")}</option>
+                  <option value="Ca 2">{t("haccp_ext.shift_2")}</option>
+                  <option value="Ca 3">{t("haccp_ext.shift_3")}</option>
+                  <option value="Ca Hành chính">{t("haccp_ext.shift_admin")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Số Lô Hàng / Mẻ (Batch) *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_batch_lot_short")}</Label>
                 <Input
                   value={stageForm.batch_number}
                   onChange={(e) => setStageForm({ ...stageForm, batch_number: e.target.value })}
@@ -5618,11 +5607,11 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Tên Sản Phẩm *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_product_name")}</Label>
                 <Input
                   value={stageForm.product_name}
                   onChange={(e) => setStageForm({ ...stageForm, product_name: e.target.value })}
-                  placeholder="VD: Bột gạo lứt dinh dưỡng"
+                  placeholder={t("haccp_ext.ph_stage_product")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                   required
                 />
@@ -5632,10 +5621,10 @@ function HACCPModule() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <Label className="text-slate-700 font-bold">
-                  Thông Số Kỹ Thuật Công Đoạn Đo Kiểm (JSON)
+                  {t("haccp_ext.lbl_stage_json")}
                 </Label>
                 <span className="text-[10px] text-slate-500">
-                  Định dạng JSON chứa các cặp chỉ tiêu & giá trị đo
+                  {t("haccp_ext.hint_stage_json")}
                 </span>
               </div>
               <textarea
@@ -5649,33 +5638,33 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Trạng Thái Kết Luận *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_result")}</Label>
                 <select
                   value={stageForm.overall_status}
                   onChange={(e) => setStageForm({ ...stageForm, overall_status: e.target.value })}
                   className="w-full mt-1 h-9 px-3 bg-white border border-slate-300 rounded-md text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="PASSED">PASSED (Đạt tiêu chuẩn)</option>
-                  <option value="WARNING">WARNING (Cảnh báo sát ngưỡng)</option>
-                  <option value="FAILED">FAILED (Không đạt chuẩn)</option>
+                  <option value="PASSED">{t("haccp_ext.opt_ipqc_passed")}</option>
+                  <option value="WARNING">{t("haccp_ext.opt_ipqc_warning")}</option>
+                  <option value="FAILED">{t("haccp_ext.opt_ipqc_failed")}</option>
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Nhân Viên Kiểm Soát (KCS/IPQC) *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_inspector")}</Label>
                 <Input
                   value={stageForm.inspector_name}
                   onChange={(e) => setStageForm({ ...stageForm, inspector_name: e.target.value })}
-                  placeholder="VD: Nguyễn Văn Kiểm"
+                  placeholder={t("haccp_ext.ph_inspector")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                   required
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Quản Đốc / Trưởng Ca</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_supervisor")}</Label>
                 <Input
                   value={stageForm.supervisor_name}
                   onChange={(e) => setStageForm({ ...stageForm, supervisor_name: e.target.value })}
-                  placeholder="VD: Trần Thị QA"
+                  placeholder={t("haccp_ext.ph_verifier")}
                   className="mt-1 text-xs bg-white border-slate-300 font-semibold"
                 />
               </div>
@@ -5683,24 +5672,24 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Sai Lệch Ghi Nhận (Nếu có)</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_dev")}</Label>
                 <textarea
                   rows={2}
                   value={stageForm.deviations}
                   onChange={(e) => setStageForm({ ...stageForm, deviations: e.target.value })}
-                  placeholder="Mô tả sai lệch về nhiệt độ, độ ẩm hoặc ngoại quan..."
+                  placeholder={t("haccp_ext.ph_stage_dev")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-800"
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Hành Động Khắc Phục (CAPA)</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_stage_capa")}</Label>
                 <textarea
                   rows={2}
                   value={stageForm.corrective_actions}
                   onChange={(e) =>
                     setStageForm({ ...stageForm, corrective_actions: e.target.value })
                   }
-                  placeholder="Biện pháp xử lý ngay: điều chỉnh van gia nhiệt, sấy lại mẻ..."
+                  placeholder={t("haccp_ext.ph_stage_capa")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-800"
                 />
               </div>
@@ -5713,13 +5702,13 @@ function HACCPModule() {
                 onClick={() => setShowStageModal(false)}
                 className="text-xs"
               >
-                Hủy bỏ
+                {t("haccp_ext.btn_cancel_full")}
               </Button>
               <Button
                 type="submit"
                 className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
               >
-                {editingStageLog ? "Lưu Cập Nhật" : "Lưu Phiếu IPQC"}
+                {editingStageLog ? t("haccp_ext.btn_save_update") : t("haccp_ext.btn_save_stage")}
               </Button>
             </DialogFooter>
           </form>
@@ -5733,15 +5722,15 @@ function HACCPModule() {
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <ClipboardCheck className="w-5 h-5 text-emerald-600" />
               {editingReview
-                ? "Cập Nhật Biên Bản Thẩm Tra Kế Hoạch HACCP"
-                : "Lập Biên Bản Thẩm Tra Kế Hoạch HACCP Mới"}
+                ? t("haccp_ext.modal_rev_edit")
+                : t("haccp_ext.modal_rev_new")}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveReview} className="space-y-4 py-2 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Mã Biên Bản Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_code")}</Label>
                 <Input
                   value={reviewForm.review_code}
                   onChange={(e) => setReviewForm({ ...reviewForm, review_code: e.target.value })}
@@ -5751,14 +5740,14 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Kế Hoạch HACCP Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_plan")}</Label>
                 <select
                   value={reviewForm.plan_id}
                   onChange={(e) => setReviewForm({ ...reviewForm, plan_id: e.target.value })}
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 >
-                  <option value="">-- Chọn Kế hoạch HACCP --</option>
+                  <option value="">{t("haccp_ext.opt_select_plan")}</option>
                   {plans.map((p) => {
                     const pid = p.plan_id || p.id || "";
                     return (
@@ -5770,7 +5759,7 @@ function HACCPModule() {
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Ngày Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_date")}</Label>
                 <Input
                   type="date"
                   value={reviewForm.review_date}
@@ -5783,21 +5772,21 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Loại Hình Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_type")}</Label>
                 <select
                   value={reviewForm.review_type}
                   onChange={(e) => setReviewForm({ ...reviewForm, review_type: e.target.value })}
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="PERIODIC">Định kỳ định thời (Periodic)</option>
-                  <option value="POST_CHANGE">Sau khi có thay đổi công nghệ / quy trình</option>
-                  <option value="INCIDENT_TRIGGERED">Sau sự cố / Sự sai lệch nghiêm trọng</option>
-                  <option value="ANNUAL">Đánh giá tổng thể thường niên</option>
+                  <option value="PERIODIC">{t("haccp_ext.opt_rev_m_periodic")}</option>
+                  <option value="POST_CHANGE">{t("haccp_ext.opt_rev_m_post_change")}</option>
+                  <option value="INCIDENT_TRIGGERED">{t("haccp_ext.opt_rev_m_incident")}</option>
+                  <option value="ANNUAL">{t("haccp_ext.opt_rev_m_annual")}</option>
                 </select>
               </div>
               <div>
                 <Label className="text-slate-700 font-semibold">
-                  Liên kết Yêu cầu thay đổi (MCR)
+                  {t("haccp_ext.lbl_rev_mcr")}
                 </Label>
                 <select
                   value={reviewForm.change_request_id || ""}
@@ -5806,7 +5795,7 @@ function HACCPModule() {
                   }
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">-- Không liên kết thay đổi --</option>
+                  <option value="">{t("haccp_ext.opt_no_mcr")}</option>
                   {changeRequests.map((cr) => (
                     <option key={cr.id} value={cr.id}>
                       {cr.request_code}: {cr.title} ({cr.status})
@@ -5818,14 +5807,14 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Mục Đích & Phạm Vi Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_scope")}</Label>
                 <textarea
                   rows={2}
                   value={reviewForm.scope_and_objective}
                   onChange={(e) =>
                     setReviewForm({ ...reviewForm, scope_and_objective: e.target.value })
                   }
-                  placeholder="Mục đích, phạm vi dây chuyền hoặc công đoạn được thẩm tra..."
+                  placeholder={t("haccp_ext.ph_rev_scope")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
@@ -5833,7 +5822,7 @@ function HACCPModule() {
               <div>
                 <div className="flex items-center justify-between">
                   <Label className="text-slate-700 font-bold">
-                    Thành Phần Đoàn / Người Thẩm Tra *
+                    {t("haccp_ext.lbl_rev_team")}
                   </Label>
                   <select
                     onChange={(e) => {
@@ -5850,7 +5839,7 @@ function HACCPModule() {
                     }}
                     className="text-[10px] bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded px-1.5 py-0.5 text-slate-700 font-medium cursor-pointer"
                   >
-                    <option value="">+ Chọn nhân sự từ CSDL</option>
+                    <option value="">{t("haccp_ext.opt_pick_staff")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role}
@@ -5862,7 +5851,7 @@ function HACCPModule() {
                   rows={2}
                   value={reviewForm.reviewers}
                   onChange={(e) => setReviewForm({ ...reviewForm, reviewers: e.target.value })}
-                  placeholder="Họ tên, chức danh các thành viên đoàn thẩm tra..."
+                  placeholder={t("haccp_ext.ph_rev_team")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
@@ -5872,7 +5861,7 @@ function HACCPModule() {
             {/* 3 Verification Pillars */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <div className="font-bold text-slate-800 text-xs">
-                Đánh giá 3 Trụ Cột Thẩm Tra Theo ISO 22000:2018 Điều 8.6 & 8.8:
+                {t("haccp_ext.rev_pillars_heading")}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-emerald-300">
@@ -5885,7 +5874,7 @@ function HACCPModule() {
                     className="w-4 h-4 text-emerald-600 rounded"
                   />
                   <span className="text-[11px] font-medium text-slate-800">
-                    Phân tích mối nguy & Biện pháp kiểm soát còn hiệu lực
+                    {t("haccp_ext.rev_pillar_1_chk")}
                   </span>
                 </label>
                 <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-emerald-300">
@@ -5901,7 +5890,7 @@ function HACCPModule() {
                     className="w-4 h-4 text-emerald-600 rounded"
                   />
                   <span className="text-[11px] font-medium text-slate-800">
-                    Hồ sơ giám sát CCP & OPRP đầy đủ, trung thực
+                    {t("haccp_ext.rev_pillar_2_chk")}
                   </span>
                 </label>
                 <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-emerald-300">
@@ -5917,7 +5906,7 @@ function HACCPModule() {
                     className="w-4 h-4 text-emerald-600 rounded"
                   />
                   <span className="text-[11px] font-medium text-slate-800">
-                    Các hành động khắc phục (CAPA) đã thực hiện hiệu quả
+                    {t("haccp_ext.rev_pillar_3_chk")}
                   </span>
                 </label>
               </div>
@@ -5926,7 +5915,7 @@ function HACCPModule() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <Label className="text-slate-700 font-semibold">
-                  Tóm Tắt Thẩm Tra Giám Sát CCP
+                  {t("haccp_ext.lbl_rev_ccp_sum")}
                 </Label>
                 <textarea
                   rows={2}
@@ -5934,19 +5923,19 @@ function HACCPModule() {
                   onChange={(e) =>
                     setReviewForm({ ...reviewForm, ccp_audit_summary: e.target.value })
                   }
-                  placeholder="Ghi nhận về việc kiểm soát ngưỡng tới hạn, tần suất giám sát..."
+                  placeholder={t("haccp_ext.ph_rev_ccp_sum")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Tóm Tắt Thẩm Tra PRP / OPRP</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_rev_prp_sum")}</Label>
                 <textarea
                   rows={2}
                   value={reviewForm.prp_audit_summary || ""}
                   onChange={(e) =>
                     setReviewForm({ ...reviewForm, prp_audit_summary: e.target.value })
                   }
-                  placeholder="Ghi nhận về vệ sinh nhà xưởng, nước đá, bảo hộ lao động..."
+                  placeholder={t("haccp_ext.ph_rev_prp_sum")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -5954,19 +5943,19 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Phát Hiện & Điểm Chưa Phù Hợp *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_findings")}</Label>
                 <textarea
                   rows={2}
                   value={reviewForm.findings || ""}
                   onChange={(e) => setReviewForm({ ...reviewForm, findings: e.target.value })}
-                  placeholder="Các điểm phù hợp và các khiếm khuyết phát hiện..."
+                  placeholder={t("haccp_ext.ph_rev_findings")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
               </div>
               <div>
                 <Label className="text-slate-700 font-bold">
-                  Hành Động Cần Thực Hiện / Khắc Phục *
+                  {t("haccp_ext.lbl_rev_req_actions")}
                 </Label>
                 <textarea
                   rows={2}
@@ -5974,7 +5963,7 @@ function HACCPModule() {
                   onChange={(e) =>
                     setReviewForm({ ...reviewForm, required_actions: e.target.value })
                   }
-                  placeholder="Yêu cầu sửa đổi kế hoạch, bổ sung huấn luyện, hiệu chuẩn lại..."
+                  placeholder={t("haccp_ext.ph_rev_req_actions")}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
@@ -5983,25 +5972,25 @@ function HACCPModule() {
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Kết Luận Thẩm Tra *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_conclusion")}</Label>
                 <select
                   value={reviewForm.conclusion}
                   onChange={(e) => setReviewForm({ ...reviewForm, conclusion: e.target.value })}
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="COMPLIANT">Hiệu Lực (Đạt)</option>
-                  <option value="NEEDS_UPDATE">Cần Cập Nhật</option>
-                  <option value="CRITICAL_DEFICIENCY">Khiếm Khuyết Lớn</option>
+                  <option value="COMPLIANT">{t("haccp_ext.conc_compliant")}</option>
+                  <option value="NEEDS_UPDATE">{t("haccp_ext.conc_update")}</option>
+                  <option value="CRITICAL_DEFICIENCY">{t("haccp_ext.conc_critical")}</option>
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Người Phê Duyệt *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_rev_approver")}</Label>
                 <select
                   value={reviewForm.approved_by || ""}
                   onChange={(e) => setReviewForm({ ...reviewForm, approved_by: e.target.value })}
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">-- Chọn lãnh đạo duyệt từ CSDL --</option>
+                  <option value="">{t("haccp_ext.opt_pick_leader")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role}
@@ -6014,7 +6003,7 @@ function HACCPModule() {
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Ngày Phê Duyệt</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_rev_app_date")}</Label>
                 <Input
                   type="date"
                   value={reviewForm.approval_date || ""}
@@ -6023,22 +6012,22 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-bold">Trạng Thái Hồ Sơ *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_rev_status")}</Label>
                 <select
                   value={reviewForm.status}
                   onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })}
                   className="w-full mt-1 h-9 px-3 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="DRAFT">DRAFT (Dự thảo)</option>
-                  <option value="PENDING_APPROVAL">PENDING_APPROVAL (Chờ duyệt)</option>
-                  <option value="APPROVED">APPROVED (Đã duyệt)</option>
-                  <option value="REJECTED">REJECTED (Bác bỏ)</option>
+                  <option value="DRAFT">{t("haccp_ext.opt_rev_draft")}</option>
+                  <option value="PENDING_APPROVAL">{t("haccp_ext.opt_rev_pending")}</option>
+                  <option value="APPROVED">{t("haccp_ext.opt_rev_approved")}</option>
+                  <option value="REJECTED">{t("haccp_ext.opt_rev_rejected")}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-700 font-semibold">Ghi Chú Bổ Sung</Label>
+              <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_rev_notes")}</Label>
               <textarea
                 rows={1}
                 value={reviewForm.notes || ""}
@@ -6054,13 +6043,13 @@ function HACCPModule() {
                 onClick={() => setReviewModalOpen(false)}
                 className="text-xs"
               >
-                Hủy Bỏ
+                {t("haccp_ext.btn_cancel_full")}
               </Button>
               <Button
                 type="submit"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                {editingReview ? "Cập Nhật Hồ Sơ Thẩm Tra" : "Lưu Biên Bản Thẩm Tra"}
+                {editingReview ? t("haccp_ext.btn_update_rev") : t("haccp_ext.btn_save_rev")}
               </Button>
             </DialogFooter>
           </form>
@@ -6072,12 +6061,12 @@ function HACCPModule() {
         <DialogContent className="max-w-md bg-white border-slate-200 text-slate-900 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              {editingPlan ? "Chỉnh Sửa Kế Hoạch HACCP" : "Tạo Kế Hoạch HACCP Mới"}
+              {editingPlan ? t("haccp_ext.modal_plan_edit") : t("haccp_ext.modal_plan_new")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSavePlan} className="space-y-3 py-2 text-xs">
             <div>
-              <Label className="text-slate-700 font-bold">Mã Kế Hoạch *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_plan_code")}</Label>
               <Input
                 value={planForm.plan_code}
                 onChange={(e) => setPlanForm({ ...planForm, plan_code: e.target.value })}
@@ -6086,17 +6075,17 @@ function HACCPModule() {
               />
             </div>
             <div>
-              <Label className="text-slate-700 font-bold">Tên Kế Hoạch HACCP *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_plan_name")}</Label>
               <Input
                 value={planForm.plan_name}
                 onChange={(e) => setPlanForm({ ...planForm, plan_name: e.target.value })}
-                placeholder="VD: Kế hoạch HACCP Chế biến Chả cá Ba Sa"
+                placeholder={t("haccp_ext.ph_plan_name")}
                 className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-medium"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-slate-700 font-semibold">Dây chuyền sản phẩm *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_plan_line")}</Label>
                 <select
                   value={planForm.product_line}
                   onChange={(e) => setPlanForm({ ...planForm, product_line: e.target.value })}
@@ -6113,7 +6102,7 @@ function HACCPModule() {
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Phiên bản</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_plan_version")}</Label>
                 <Input
                   value={planForm.version}
                   onChange={(e) => setPlanForm({ ...planForm, version: e.target.value })}
@@ -6123,13 +6112,13 @@ function HACCPModule() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-slate-700 font-semibold">Trưởng ban HACCP / QA *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_plan_leader")}</Label>
                 <select
                   value={planForm.team_leader}
                   onChange={(e) => setPlanForm({ ...planForm, team_leader: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">-- Chọn nhân sự từ CSDL --</option>
+                  <option value="">{t("haccp_ext.opt_pick_staff_2")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role}
@@ -6142,13 +6131,13 @@ function HACCPModule() {
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Lãnh đạo phê duyệt *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_plan_approver")}</Label>
                 <select
                   value={planForm.approved_by}
                   onChange={(e) => setPlanForm({ ...planForm, approved_by: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">-- Chọn lãnh đạo từ CSDL --</option>
+                  <option value="">{t("haccp_ext.opt_pick_leader_2")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role}
@@ -6162,7 +6151,7 @@ function HACCPModule() {
               </div>
             </div>
             <div>
-              <Label className="text-slate-700 font-semibold">Mô tả phạm vi áp dụng</Label>
+              <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_plan_scope")}</Label>
               <textarea
                 rows={2}
                 value={planForm.scope_description}
@@ -6178,14 +6167,14 @@ function HACCPModule() {
                 onClick={() => setShowPlanModal(false)}
                 className="border-slate-300 text-slate-700"
               >
-                Hủy
+                {t("haccp_ext.btn_cancel")}
               </Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
-                Lưu Kế Hoạch
+                {t("haccp_ext.btn_save_plan")}
               </Button>
             </DialogFooter>
           </form>
@@ -6197,13 +6186,13 @@ function HACCPModule() {
         <DialogContent className="max-w-md bg-white border-slate-200 text-slate-900 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              {editingStep ? "Chỉnh Sửa Công Đoạn" : "Thêm Công Đoạn Vào Lưu Đồ"}
+              {editingStep ? t("haccp_ext.modal_step_edit") : t("haccp_ext.modal_step_new")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveStep} className="space-y-3 py-2 text-xs">
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <Label className="text-slate-700 font-bold">Thứ tự *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_step_order")}</Label>
                 <Input
                   type="number"
                   value={stepForm.step_number}
@@ -6214,7 +6203,7 @@ function HACCPModule() {
                 />
               </div>
               <div className="col-span-2">
-                <Label className="text-slate-700 font-semibold">Kế hoạch HACCP</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_step_plan")}</Label>
                 <select
                   value={stepForm.plan_id}
                   onChange={(e) => {
@@ -6240,11 +6229,11 @@ function HACCPModule() {
             </div>
 
             <div>
-              <Label className="text-slate-700 font-bold">Tên Công Đoạn *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_step_name")}</Label>
               <Input
                 value={stepForm.step_name}
                 onChange={(e) => setStepForm({ ...stepForm, step_name: e.target.value })}
-                placeholder="VD: Thanh trùng gia nhiệt"
+                placeholder={t("haccp_ext.ph_step_name")}
                 className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-semibold"
               />
             </div>
@@ -6253,9 +6242,9 @@ function HACCPModule() {
               <div>
                 <div className="font-bold text-rose-800 flex items-center gap-1">
                   <Flame className="w-3.5 h-3.5 text-rose-600" />
-                  Điểm kiểm soát tới hạn (CCP/oPRP)
+                  {t("haccp_ext.lbl_step_is_ccp")}
                 </div>
-                <div className="text-[10px] text-rose-600">Đánh dấu bước này là CCP</div>
+                <div className="text-[10px] text-rose-600">{t("haccp_ext.hint_step_is_ccp")}</div>
               </div>
               <input
                 type="checkbox"
@@ -6267,22 +6256,22 @@ function HACCPModule() {
 
             <div>
               <Label className="text-slate-700 font-semibold">
-                Bộ phận / Nhân sự phụ trách công đoạn
+                {t("haccp_ext.lbl_step_owner")}
               </Label>
               <select
                 value={stepForm.role}
                 onChange={(e) => setStepForm({ ...stepForm, role: e.target.value })}
                 className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="">-- Mặc định (Tổ vận hành SX & QC) --</option>
-                <optgroup label="Phòng ban / Bộ phận">
+                <option value="">{t("haccp_ext.opt_step_owner_default")}</option>
+                <optgroup label={t("haccp_ext.optgrp_depts")}>
                   {departments.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Nhân sự">
+                <optgroup label={t("haccp_ext.optgrp_staff")}>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role}
@@ -6299,13 +6288,13 @@ function HACCPModule() {
 
             <div>
               <Label className="text-slate-700 font-semibold">
-                Mô tả thao tác / Yêu cầu kỹ thuật
+                {t("haccp_ext.lbl_step_desc")}
               </Label>
               <textarea
                 rows={3}
                 value={stepForm.description}
                 onChange={(e) => setStepForm({ ...stepForm, description: e.target.value })}
-                placeholder="Yêu cầu thông số nhiệt độ, áp suất hoặc bao gói..."
+                placeholder={t("haccp_ext.ph_step_desc")}
                 className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 focus:outline-none"
               />
             </div>
@@ -6318,14 +6307,14 @@ function HACCPModule() {
                 onClick={() => setShowStepModal(false)}
                 className="border-slate-300 text-slate-700"
               >
-                Hủy
+                {t("haccp_ext.btn_cancel")}
               </Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
-                Lưu Công Đoạn
+                {t("haccp_ext.btn_save_step")}
               </Button>
             </DialogFooter>
           </form>
@@ -6351,7 +6340,7 @@ function HACCPModule() {
                       step_name: n.label.replace(/^\d+[.:-]\s*/, ""),
                       description: n.description || "",
                       is_ccp_or_oprp: !!n.is_ccp,
-                      product_line: currentPlan?.product_line || "Chế biến Thủy hải sản",
+                      product_line: currentPlan?.product_line || t("haccp_ext.default_product_line"),
                     }));
                     // Giao dịch nguyên tử ở backend: Lưu workflow và đồng bộ công đoạn trong 1 request duy nhất
                     await api.post(`/haccp/plans/${targetPlanId}/save-workflow-and-steps`, {
@@ -6359,10 +6348,10 @@ function HACCPModule() {
                       steps: stepPayload,
                     });
                   } else {
-                    throw new Error("Vui lòng chọn Kế hoạch HACCP trước khi lưu lưu đồ công đoạn.");
+                    throw new Error(t("haccp_ext.toast_studio_select_plan"));
                   }
 
-                  toast.success("Đã lưu lưu đồ và đồng bộ danh mục công đoạn HACCP thành công!");
+                  toast.success(t("haccp_ext.toast_studio_saved"));
                   setShowWorkflowStudio(false);
                   await fetchData();
                 } catch (err: any) {
@@ -6381,12 +6370,12 @@ function HACCPModule() {
         <DialogContent className="max-w-lg bg-white border-slate-200 text-slate-900 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              {editingCCP ? "Chỉnh Sửa Điểm Kiểm Soát Tới Hạn" : "Thiết Lập Điểm CCP / oPRP Mới"}
+              {editingCCP ? t("haccp_ext.modal_ccp_edit") : t("haccp_ext.modal_ccp_new")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveCCP} className="space-y-3 py-2 text-xs">
             <div>
-              <Label className="text-slate-700 font-bold">Thuộc Kế Hoạch HACCP *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_belong_plan")}</Label>
               <select
                 value={ccpModalPlanId}
                 onChange={(e) => {
@@ -6410,22 +6399,22 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Mã Điểm *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_ccp_code")}</Label>
                 <Input
                   value={ccpForm.ccp_code}
                   onChange={(e) => setCcpForm({ ...ccpForm, ccp_code: e.target.value })}
-                  placeholder="VD: CCP 1 hoặc oPRP 1"
+                  placeholder={t("haccp_ext.ph_ccp_code")}
                   className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-bold"
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Công đoạn gắn liền *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_ccp_step")}</Label>
                 <select
                   value={ccpForm.process_step_id}
                   onChange={(e) => setCcpForm({ ...ccpForm, process_step_id: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:border-emerald-600 focus:outline-none"
                 >
-                  <option value="">Chọn công đoạn...</option>
+                  <option value="">{t("haccp_ext.opt_select_step")}</option>
                   {steps
                     .filter((s) => !ccpModalPlanId || s.plan_id === ccpModalPlanId)
                     .map((s) => (
@@ -6438,33 +6427,33 @@ function HACCPModule() {
             </div>
 
             <div>
-              <Label className="text-slate-700 font-bold">Tên Điểm Kiểm Soát *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_ccp_name")}</Label>
               <Input
                 value={ccpForm.name}
                 onChange={(e) => setCcpForm({ ...ccpForm, name: e.target.value })}
-                placeholder="VD: Thanh trùng gia nhiệt diệt vi sinh"
+                placeholder={t("haccp_ext.ph_ccp_name")}
                 className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-semibold"
               />
             </div>
 
             <div>
-              <Label className="text-slate-700 font-semibold">Mối nguy cần kiểm soát *</Label>
+              <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_ccp_hazard")}</Label>
               <textarea
                 rows={2}
                 value={ccpForm.hazard_description}
                 onChange={(e) => setCcpForm({ ...ccpForm, hazard_description: e.target.value })}
-                placeholder="Sự tồn tại của vi sinh vật gây bệnh Salmonella..."
+                placeholder={t("haccp_ext.ph_ccp_hazard")}
                 className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900"
               />
             </div>
 
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
               <span className="font-bold text-rose-800 uppercase text-[11px] block">
-                Cấu hình Giới hạn tới hạn (Critical Limit):
+                {t("haccp_ext.lbl_ccp_cl_cfg")}
               </span>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <Label className="text-slate-700 text-[11px] font-semibold">Tối thiểu</Label>
+                  <Label className="text-slate-700 text-[11px] font-semibold">{t("haccp_ext.lbl_min")}</Label>
                   <Input
                     type="number"
                     step="any"
@@ -6475,7 +6464,7 @@ function HACCPModule() {
                   />
                 </div>
                 <div>
-                  <Label className="text-slate-700 text-[11px] font-semibold">Tối đa</Label>
+                  <Label className="text-slate-700 text-[11px] font-semibold">{t("haccp_ext.lbl_max")}</Label>
                   <Input
                     type="number"
                     step="any"
@@ -6486,11 +6475,11 @@ function HACCPModule() {
                   />
                 </div>
                 <div>
-                  <Label className="text-slate-700 text-[11px] font-semibold">Đơn vị</Label>
+                  <Label className="text-slate-700 text-[11px] font-semibold">{t("haccp_ext.lbl_unit")}</Label>
                   <Input
                     value={ccpForm.unit}
                     onChange={(e) => setCcpForm({ ...ccpForm, unit: e.target.value })}
-                    placeholder="°C, mm, ppm"
+                    placeholder={t("haccp_ext.ph_unit")}
                     className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-bold font-mono"
                   />
                 </div>
@@ -6499,30 +6488,30 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-semibold">Tần suất giám sát</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_ccp_freq")}</Label>
                 <Input
                   value={ccpForm.monitoring_frequency}
                   onChange={(e) => setCcpForm({ ...ccpForm, monitoring_frequency: e.target.value })}
-                  placeholder="Mỗi mẻ / Liên tục"
+                  placeholder={t("haccp_ext.ph_ccp_freq")}
                   className="mt-1 text-xs bg-white border-slate-300 text-slate-900"
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Người phụ trách / Bộ phận *</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_ccp_owner")}</Label>
                 <select
                   value={ccpForm.responsible_role}
                   onChange={(e) => setCcpForm({ ...ccpForm, responsible_role: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
-                  <option value="">-- Chọn nhân sự / bộ phận từ CSDL --</option>
-                  <optgroup label="Nhân sự phụ trách">
+                  <option value="">{t("haccp_ext.opt_pick_owner")}</option>
+                  <optgroup label={t("haccp_ext.optgrp_owner_staff")}>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Bộ phận phụ trách">
+                  <optgroup label={t("haccp_ext.optgrp_owner_dept")}>
                     {departments.map((d) => (
                       <option key={d} value={d}>
                         {d}
@@ -6546,14 +6535,14 @@ function HACCPModule() {
                 onClick={() => setShowCCPModal(false)}
                 className="border-slate-300 text-slate-700"
               >
-                Hủy
+                {t("haccp_ext.btn_cancel")}
               </Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
               >
-                Lưu Điểm CCP
+                {t("haccp_ext.btn_save_ccp")}
               </Button>
             </DialogFooter>
           </form>
@@ -6565,12 +6554,12 @@ function HACCPModule() {
         <DialogContent className="max-w-lg bg-white border-slate-200 text-slate-900 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              {editingHazard ? "Chỉnh Sửa Mối Nguy" : "Thêm Mối Nguy Mới"}
+              {editingHazard ? t("haccp_ext.modal_hz_edit") : t("haccp_ext.modal_hz_new")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveHazard} className="space-y-3 py-2 text-xs">
             <div>
-              <Label className="text-slate-700 font-bold">Thuộc Kế Hoạch HACCP *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_belong_plan")}</Label>
               <select
                 value={hazardModalPlanId}
                 onChange={(e) => {
@@ -6594,7 +6583,7 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Công đoạn *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_hz_step")}</Label>
                 <select
                   value={hazardForm.step_id}
                   onChange={(e) => setHazardForm({ ...hazardForm, step_id: e.target.value })}
@@ -6610,33 +6599,33 @@ function HACCPModule() {
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Loại mối nguy</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_hz_type")}</Label>
                 <select
                   value={hazardForm.hazard_type}
                   onChange={(e) => setHazardForm({ ...hazardForm, hazard_type: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-medium focus:border-emerald-600 focus:outline-none"
                 >
-                  <option value="BIOLOGICAL">Sinh học (Biological)</option>
-                  <option value="CHEMICAL">Hóa học (Chemical)</option>
-                  <option value="PHYSICAL">Vật lý (Physical)</option>
-                  <option value="ALLERGEN">Dị nguyên (Allergen)</option>
+                  <option value="BIOLOGICAL">{t("haccp_ext.opt_hz_bio")}</option>
+                  <option value="CHEMICAL">{t("haccp_ext.opt_hz_chem")}</option>
+                  <option value="PHYSICAL">{t("haccp_ext.opt_hz_phys")}</option>
+                  <option value="ALLERGEN">{t("haccp_ext.opt_hz_allergen")}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-700 font-bold">Tác nhân mối nguy cụ thể *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_hz_name")}</Label>
               <Input
                 value={hazardForm.hazard_name}
                 onChange={(e) => setHazardForm({ ...hazardForm, hazard_name: e.target.value })}
-                placeholder="VD: Vi khuẩn Salmonella sống sót do gia nhiệt không đủ"
+                placeholder={t("haccp_ext.ph_hz_name")}
                 className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-semibold"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
               <div>
-                <Label className="text-slate-700 font-semibold">Khả năng xảy ra (1-3)</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_hz_likelihood")}</Label>
                 <select
                   value={hazardForm.likelihood}
                   onChange={(e) =>
@@ -6644,13 +6633,13 @@ function HACCPModule() {
                   }
                   className="w-full mt-1 bg-white border border-slate-300 rounded p-1.5 text-xs text-slate-900"
                 >
-                  <option value={1}>1 - Thấp</option>
-                  <option value={2}>2 - Vừa</option>
-                  <option value={3}>3 - Cao</option>
+                  <option value={1}>{t("haccp_ext.opt_1_low")}</option>
+                  <option value={2}>{t("haccp_ext.opt_2_med")}</option>
+                  <option value={3}>{t("haccp_ext.opt_3_high")}</option>
                 </select>
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Mức độ nghiêm trọng (1-3)</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_hz_severity")}</Label>
                 <select
                   value={hazardForm.severity}
                   onChange={(e) =>
@@ -6658,36 +6647,36 @@ function HACCPModule() {
                   }
                   className="w-full mt-1 bg-white border border-slate-300 rounded p-1.5 text-xs text-slate-900"
                 >
-                  <option value={1}>1 - Thấp</option>
-                  <option value={2}>2 - Vừa</option>
-                  <option value={3}>3 - Cao</option>
+                  <option value={1}>{t("haccp_ext.opt_1_low")}</option>
+                  <option value={2}>{t("haccp_ext.opt_2_med")}</option>
+                  <option value={3}>{t("haccp_ext.opt_3_high")}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-700 font-semibold">Biện pháp kiểm soát *</Label>
+              <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_hz_control")}</Label>
               <textarea
                 rows={2}
                 value={hazardForm.control_measure}
                 onChange={(e) => setHazardForm({ ...hazardForm, control_measure: e.target.value })}
-                placeholder="Duy trì nhiệt độ tâm >= 75°C trong >= 15 giây..."
+                placeholder={t("haccp_ext.ph_hz_control")}
                 className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Phân loại kết luận</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_hz_class")}</Label>
                 <select
                   value={hazardForm.classification}
                   onChange={(e) => setHazardForm({ ...hazardForm, classification: e.target.value })}
                   className="w-full mt-1 bg-white border border-slate-300 rounded p-2 text-xs text-slate-900 font-bold"
                 >
-                  <option value="CCP">Điểm CCP</option>
-                  <option value="OPRP">Chương trình oPRP</option>
-                  <option value="PRP">Chương trình PRP/GMP</option>
-                  <option value="NOT_SIGNIFICANT">Không đáng kể</option>
+                  <option value="CCP">{t("haccp_ext.opt_cls_ccp")}</option>
+                  <option value="OPRP">{t("haccp_ext.opt_cls_oprp")}</option>
+                  <option value="PRP">{t("haccp_ext.opt_cls_prp")}</option>
+                  <option value="NOT_SIGNIFICANT">{t("haccp_ext.opt_cls_not_sig")}</option>
                 </select>
               </div>
             </div>
@@ -6700,14 +6689,14 @@ function HACCPModule() {
                 onClick={() => setShowHazardModal(false)}
                 className="border-slate-300 text-slate-700"
               >
-                Hủy
+                {t("haccp_ext.btn_cancel")}
               </Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold"
               >
-                Lưu Mối Nguy
+                {t("haccp_ext.btn_save_hazard")}
               </Button>
             </DialogFooter>
           </form>
@@ -6720,12 +6709,12 @@ function HACCPModule() {
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Thermometer className="h-4 w-4 text-emerald-600" />
-              Ghi Nhật Ký Đo Đạc CCP
+              {t("haccp_ext.modal_log_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveLog} className="space-y-3 py-2 text-xs">
             <div>
-              <Label className="text-slate-700 font-bold">Chọn Điểm Kiểm Soát CCP *</Label>
+              <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_log_select_ccp")}</Label>
               <select
                 value={logForm.ccp_id}
                 onChange={(e) => {
@@ -6750,7 +6739,7 @@ function HACCPModule() {
             </div>
 
             <div>
-              <Label className="text-slate-700 font-semibold">Mã Lô / Mẻ Sản Xuất *</Label>
+              <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_log_batch")}</Label>
               <Input
                 value={logForm.batch_number}
                 onChange={(e) => setLogForm({ ...logForm, batch_number: e.target.value })}
@@ -6760,7 +6749,7 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Phân Nhóm Mối Nguy (Thuyết minh An Giang) *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_log_group")}</Label>
                 <select
                   value={logForm.hazard_group}
                   onChange={(e) => {
@@ -6768,13 +6757,13 @@ function HACCPModule() {
                     let defaultParam = logForm.parameter_name;
                     let defaultUnit = logForm.unit;
                     if (group === "PHYSICAL") {
-                      defaultParam = "Nhiệt độ cấp đông tâm IQF";
+                      defaultParam = t("haccp_ext.default_iqf_core_temp");
                       defaultUnit = "°C";
                     } else if (group === "CHEMICAL") {
-                      defaultParam = "Nồng độ Chlorine tự do khử trùng";
+                      defaultParam = t("haccp_ext.default_chlorine_disinfect");
                       defaultUnit = "ppm";
                     } else if (group === "BIOLOGICAL") {
-                      defaultParam = "Tổng vi khuẩn hiếu khí (TPC)";
+                      defaultParam = t("haccp_ext.default_tpc_full");
                       defaultUnit = "CFU/g";
                     }
                     setLogForm({
@@ -6786,18 +6775,18 @@ function HACCPModule() {
                   }}
                   className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-900 font-bold"
                 >
-                  <option value="PHYSICAL">🔬 Vật lý (Physical)</option>
-                  <option value="CHEMICAL">🧪 Hóa học (Chemical)</option>
-                  <option value="BIOLOGICAL">🧫 Vi sinh (Biological)</option>
+                  <option value="PHYSICAL">{t("haccp_ext.opt_log_phys")}</option>
+                  <option value="CHEMICAL">{t("haccp_ext.opt_log_chem")}</option>
+                  <option value="BIOLOGICAL">{t("haccp_ext.opt_log_bio")}</option>
                 </select>
               </div>
 
               <div>
-                <Label className="text-slate-700 font-bold">Tên Chỉ Tiêu Đo Lường *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_log_param")}</Label>
                 <Input
                   value={logForm.parameter_name}
                   onChange={(e) => setLogForm({ ...logForm, parameter_name: e.target.value })}
-                  placeholder="Ví dụ: Nhiệt độ tâm, Chlorine, TPC..."
+                  placeholder={t("haccp_ext.ph_log_param")}
                   className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-medium"
                 />
               </div>
@@ -6805,7 +6794,7 @@ function HACCPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-700 font-bold">Giá trị đo thực tế *</Label>
+                <Label className="text-slate-700 font-bold">{t("haccp_ext.lbl_log_val")}</Label>
                 <Input
                   type="number"
                   step="any"
@@ -6815,11 +6804,11 @@ function HACCPModule() {
                 />
               </div>
               <div>
-                <Label className="text-slate-700 font-semibold">Đơn vị đo</Label>
+                <Label className="text-slate-700 font-semibold">{t("haccp_ext.lbl_log_unit")}</Label>
                 <Input
                   value={logForm.unit}
                   onChange={(e) => setLogForm({ ...logForm, unit: e.target.value })}
-                  placeholder="°C, ppm, CFU/g..."
+                  placeholder={t("haccp_ext.ph_log_unit")}
                   className="mt-1 text-xs bg-white border-slate-300 text-slate-800 font-mono font-bold"
                 />
               </div>
@@ -6827,12 +6816,12 @@ function HACCPModule() {
 
             <div>
               <Label className="text-slate-700 font-semibold">
-                Hành động khắc phục (nếu vượt ngưỡng)
+                {t("haccp_ext.lbl_log_capa")}
               </Label>
               <Input
                 value={logForm.deviation_action}
                 onChange={(e) => setLogForm({ ...logForm, deviation_action: e.target.value })}
-                placeholder="Gia nhiệt bổ sung..."
+                placeholder={t("haccp_ext.ph_log_capa")}
                 className="mt-1 text-xs bg-white border-slate-300 text-slate-900"
               />
             </div>
@@ -6845,14 +6834,14 @@ function HACCPModule() {
                 onClick={() => setShowLogModal(false)}
                 className="border-slate-300 text-slate-700"
               >
-                Hủy
+                {t("haccp_ext.btn_cancel")}
               </Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
-                Xác Nhận Lưu Nhật Ký
+                {t("haccp_ext.btn_confirm_save_log")}
               </Button>
             </DialogFooter>
           </form>
@@ -6866,7 +6855,7 @@ function HACCPModule() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-emerald-600" />
-                Phiếu Giám Sát CCP (Biểu Mẫu Tùy Biến)
+                {t("haccp_ext.modal_dyn_title")}
               </h3>
               <Button
                 size="sm"
@@ -6874,7 +6863,7 @@ function HACCPModule() {
                 onClick={() => setShowDynamicFormLog(false)}
                 className="text-xs border-slate-300 text-slate-700 hover:bg-slate-100"
               >
-                Đóng
+                {t("haccp_ext.btn_close")}
               </Button>
             </div>
 
@@ -6883,7 +6872,7 @@ function HACCPModule() {
               template={formTemplateCCP}
               initialValues={{
                 batch_number: "LOT-2026-B01",
-                retort_number: "Nồi Retort #01",
+                retort_number: t("haccp_ext.dyn_retort"),
                 core_temperature_c: 85.5,
                 measured_temp: 85.5,
                 holding_time_min: 15,
@@ -6923,12 +6912,12 @@ function HACCPModule() {
                         typeof navigator !== "undefined" && !navigator.onLine ? "OFFLINE" : "MANUAL",
                       idempotency_key: idempotencyKey,
                       deviation_action: !isPass
-                        ? "Biệt trữ lô hàng, tái gia nhiệt lại hoặc xử lý theo quy trình ứng phó sai lệch CCP"
+                        ? t("haccp_ext.dyn_capa_quarantine")
                         : null,
                       notes: String(
                         formData["notes"] ||
                           formData["qc_signature"] ||
-                          `Ghi nhận qua phiếu kiểm soát CCP ${formTemplateCCP.code}`,
+                          t("haccp_ext.dyn_recorded_via", { code: formTemplateCCP.code }),
                       ),
                     };
 
@@ -6937,9 +6926,9 @@ function HACCPModule() {
                         endpoint: "/haccp/ccp-logs",
                         payload: logPayload,
                         idempotencyKey,
-                        label: `Đo CCP ${targetCcp.ccp_code} - ${logPayload.batch_number}`,
+                        label: t("haccp_ext.dyn_offline_label", { code: targetCcp.ccp_code, batch: logPayload.batch_number }),
                       });
-                      toast.info("Đang mất mạng: Đã lưu kết quả đo CCP trên thiết bị để đồng bộ sau.");
+                      toast.info(t("haccp_ext.toast_offline_saved"));
                       setShowDynamicFormLog(false);
                       return;
                     }
@@ -6950,25 +6939,25 @@ function HACCPModule() {
                     const saved = res.data;
                     if (saved.status === "CRITICAL") {
                       toast.error(
-                        `CẢNH BÁO VI PHẠM: Giá trị ${saved.measured_value}${saved.unit} vượt ngoài giới hạn tới hạn!`,
+                        t("haccp_ext.toast_log_critical", { val: saved.measured_value, unit: saved.unit }),
                       );
                     } else if (saved.status === "WARNING") {
                       toast.warning(
-                        `LƯU Ý: Giá trị ${saved.measured_value}${saved.unit} sát ngưỡng tới hạn.`,
+                        t("haccp_ext.toast_log_warning", { val: saved.measured_value, unit: saved.unit }),
                       );
                     } else {
                       toast.success(
-                        `Đã ghi nhận nhật ký đo CCP [${targetCcp.ccp_code}] thành công!`,
+                        t("haccp_ext.toast_ccp_log_code_ok", { code: targetCcp.ccp_code }),
                       );
                     }
                   } else {
-                    toast.success("Đã ghi nhận phiếu giám sát CCP vào cơ sở dữ liệu!");
+                    toast.success(t("haccp_ext.toast_ccp_form_saved"));
                   }
 
                   setShowDynamicFormLog(false);
                   await fetchData();
                 } catch (err: any) {
-                  toast.error("Lỗi khi gửi phiếu: " + (err.response?.data?.detail || err.message));
+                  toast.error(t("haccp_ext.toast_form_submit_error") + (err.response?.data?.detail || err.message));
                 }
               }}
             />
@@ -6996,13 +6985,13 @@ function HACCPModule() {
                     <div>
                       <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">
                         {printPlanType === "MASTER_SUMMARY"
-                          ? "BÁO CÁO TỔNG HỢP KẾ HOẠCH HACCP & KIỂM SOÁT ATTP"
-                          : "BẢNG KẾ HOẠCH KIỂM SOÁT MỐI NGUY & ĐIỂM CCP (HACCP PLAN)"}
+                          ? t("haccp_ext.pp_master_title")
+                          : t("haccp_ext.pp_single_title")}
                       </h2>
                       <p className="text-xs text-slate-600 font-medium">
                         {printPlanType === "MASTER_SUMMARY"
-                          ? "Tiêu chuẩn ISO 22000:2018 Điều khoản 8.5.4 & 9.3 • Biểu mẫu: BM-HACCP-MASTER-01"
-                          : `Tiêu chuẩn ISO 22000:2018 Điều khoản 8.5.4 • Mã hồ sơ: BM-HACCP-01 [${activePlan?.plan_code || "HACCP"}]`}
+                          ? t("haccp_ext.pp_master_sub")
+                          : t("haccp_ext.pp_single_sub", { code: activePlan?.plan_code || "HACCP" })}
                       </p>
                     </div>
                   </div>
@@ -7013,7 +7002,7 @@ function HACCPModule() {
                       onClick={handlePrintHaccpPlan}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 shadow-sm"
                     >
-                      <FileDown className="w-3.5 h-3.5" /> Xuất File PDF
+                      <FileDown className="w-3.5 h-3.5" /> {t("haccp_ext.btn_export_pdf_file")}
                     </Button>
                     <Button
                       variant="outline"
@@ -7021,7 +7010,7 @@ function HACCPModule() {
                       onClick={() => setShowPrintPlanModal(false)}
                       className="text-xs border-slate-300 text-slate-700"
                     >
-                      Đóng
+                      {t("haccp_ext.btn_close")}
                     </Button>
                   </div>
                 </div>
@@ -7030,7 +7019,7 @@ function HACCPModule() {
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                   <div>
                     <span className="text-xs font-bold text-slate-700 block mb-1.5 uppercase tracking-wider">
-                      Hình thức tài liệu xuất:
+                      {t("haccp_ext.pp_export_mode")}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
@@ -7043,7 +7032,7 @@ function HACCPModule() {
                         }`}
                       >
                         <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                        <span>📋 Báo Cáo Tổng Hợp Toàn Nhà Máy ({plans.length} Kế Hoạch)</span>
+                        <span>{t("haccp_ext.pp_mode_master", { count: plans.length })}</span>
                       </button>
                       <button
                         type="button"
@@ -7055,7 +7044,7 @@ function HACCPModule() {
                         }`}
                       >
                         <FileText className="w-4 h-4 shrink-0" />
-                        <span>📑 Kế Hoạch Chi Tiết 1 Dây Chuyền (BM-HACCP-01)</span>
+                        <span>{t("haccp_ext.pp_mode_single")}</span>
                       </button>
                     </div>
                   </div>
@@ -7063,7 +7052,7 @@ function HACCPModule() {
                   {printPlanType === "SINGLE_PLAN" && plans.length > 0 && (
                     <div className="pt-2.5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <label className="text-xs font-bold text-slate-800 shrink-0">
-                        Chọn Kế hoạch HACCP cần xuất:
+                        {t("haccp_ext.pp_select_plan")}
                       </label>
                       <select
                         value={activePlan?.plan_id || ""}
@@ -7089,32 +7078,32 @@ function HACCPModule() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                       <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                         <span className="text-slate-600 block text-[10px] uppercase font-bold">
-                          Đơn vị ban hành:
+                          {t("haccp_ext.pp_issuer")}
                         </span>
                         <strong className="text-slate-900 mt-0.5 block">
-                          Ban ATTP Nhà Máy WCERT
+                          {t("haccp_ext.pp_issuer_val")}
                         </strong>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                         <span className="text-slate-600 block text-[10px] uppercase font-bold">
-                          Tiêu chuẩn áp dụng:
+                          {t("haccp_ext.pp_std")}
                         </span>
                         <strong className="text-emerald-800 mt-0.5 block">ISO 22000:2018</strong>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                         <span className="text-slate-600 block text-[10px] uppercase font-bold">
-                          Tổng số kế hoạch:
+                          {t("haccp_ext.pp_total_plans")}
                         </span>
                         <strong className="text-slate-900 mt-0.5 block">
-                          {plans.length} dây chuyền / sản phẩm
+                          {t("haccp_ext.pp_lines_products", { count: plans.length })}
                         </strong>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                         <span className="text-slate-600 block text-[10px] uppercase font-bold">
-                          Quy mô kiểm soát:
+                          {t("haccp_ext.pp_scale")}
                         </span>
                         <strong className="text-slate-900 mt-0.5 block">
-                          {steps.length} công đoạn •{" "}
+                          {t("haccp_ext.pp_scale_steps", { count: steps.length })}
                           {steps.filter((s) => s.is_ccp_or_oprp).length + ccps.length} CCP
                         </strong>
                       </div>
@@ -7127,20 +7116,20 @@ function HACCPModule() {
                             <th className="p-2.5 border-r border-slate-300 text-center w-10">
                               STT
                             </th>
-                            <th className="p-2.5 border-r border-slate-300">Mã Kế Hoạch</th>
+                            <th className="p-2.5 border-r border-slate-300">{t("haccp_ext.print_col_plan_code")}</th>
                             <th className="p-2.5 border-r border-slate-300">
-                              Tên Kế Hoạch / Sản Phẩm
+                              {t("haccp_ext.print_col_plan_name")}
                             </th>
-                            <th className="p-2.5 border-r border-slate-300">Dây Chuyền</th>
-                            <th className="p-2.5 border-r border-slate-300">Trưởng Ban HACCP</th>
-                            <th className="p-2.5 border-r border-slate-300 text-center">Quy Mô</th>
+                            <th className="p-2.5 border-r border-slate-300">{t("haccp_ext.th_line")}</th>
+                            <th className="p-2.5 border-r border-slate-300">{t("haccp_ext.print_col_lead")}</th>
+                            <th className="p-2.5 border-r border-slate-300 text-center">{t("haccp_ext.th_scale")}</th>
                             <th className="p-2.5 border-r border-slate-300 text-center">
-                              Phiên Bản
+                              {t("haccp_ext.print_col_version")}
                             </th>
                             <th className="p-2.5 border-r border-slate-300 text-center">
-                              Ngày Hiệu Lực
+                              {t("haccp_ext.pp_th_eff_date")}
                             </th>
-                            <th className="p-2.5 text-center">Trạng Thái</th>
+                            <th className="p-2.5 text-center">{t("haccp_ext.th_status")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 text-slate-800">
@@ -7150,7 +7139,7 @@ function HACCPModule() {
                                 colSpan={9}
                                 className="text-center py-8 text-slate-500 italic bg-slate-50"
                               >
-                                Chưa có kế hoạch HACCP nào được tạo trong hệ thống.
+                                ${t("haccp_ext.print_no_plans_sys")}
                               </td>
                             </tr>
                           ) : (
@@ -7182,7 +7171,7 @@ function HACCPModule() {
                                     {p.team_leader}
                                   </td>
                                   <td className="p-2.5 border-r border-slate-300 text-center font-bold">
-                                    {pSteps.length} bước •{" "}
+                                    {t("haccp_ext.pp_steps_short", { count: pSteps.length })}
                                     <span className="text-rose-700 font-black">
                                       {pCcps.length} CCP
                                     </span>
@@ -7222,7 +7211,7 @@ function HACCPModule() {
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Tên Kế hoạch:
+                              {t("haccp_ext.pp_lbl_plan_name")}
                             </span>
                             <strong className="text-slate-900 block truncate font-black mt-0.5">
                               {activePlan.plan_name}
@@ -7230,7 +7219,7 @@ function HACCPModule() {
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Mã hiệu & Phiên bản:
+                              {t("haccp_ext.pp_lbl_code_ver")}
                             </span>
                             <strong className="text-emerald-800 font-mono block mt-0.5">
                               {activePlan.plan_code} (Ver {activePlan.version})
@@ -7238,7 +7227,7 @@ function HACCPModule() {
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Dây chuyền áp dụng:
+                              {t("haccp_ext.pp_lbl_line")}
                             </span>
                             <strong className="text-slate-900 block truncate mt-0.5">
                               {activePlan.product_line}
@@ -7246,7 +7235,7 @@ function HACCPModule() {
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Trưởng ban HACCP:
+                              {t("haccp_ext.pp_lbl_lead")}
                             </span>
                             <strong className="text-slate-900 block truncate mt-0.5">
                               {activePlan.team_leader}
@@ -7254,15 +7243,15 @@ function HACCPModule() {
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Lãnh đạo phê duyệt:
+                              {t("haccp_ext.pp_lbl_approver")}
                             </span>
                             <strong className="text-slate-900 block truncate mt-0.5">
-                              {activePlan.approved_by || "Lê Hoàng Quân (Giám đốc)"}
+                              {activePlan.approved_by || t("haccp_ext.default_approved_by")}
                             </strong>
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Ngày ban hành:
+                              {t("haccp_ext.pp_lbl_eff_date")}
                             </span>
                             <strong className="text-slate-900 block mt-0.5">
                               {activePlan.effective_date || "15/01/2026"}
@@ -7270,11 +7259,11 @@ function HACCPModule() {
                           </div>
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs sm:col-span-2">
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
-                              Phạm vi kiểm soát:
+                              {t("haccp_ext.pp_lbl_scope")}
                             </span>
                             <span className="text-slate-700 block text-[11px] truncate mt-0.5">
                               {activePlan.scope_description ||
-                                "Toàn bộ dây chuyền sản xuất từ tiếp nhận đến thành phẩm"}
+                                t("haccp_ext.pp_default_scope")}
                             </span>
                           </div>
                         </div>
@@ -7284,23 +7273,23 @@ function HACCPModule() {
                             <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-800">
                               <tr>
                                 <th className="p-2 border-r border-slate-300 text-center w-20">
-                                  Mã Kiểm Soát
+                                  {t("haccp_ext.pp_th_ctrl_code")}
                                 </th>
-                                <th className="p-2 border-r border-slate-300">Công đoạn Lưu đồ</th>
+                                <th className="p-2 border-r border-slate-300">{t("haccp_ext.print_col_flow_step")}</th>
                                 <th className="p-2 border-r border-slate-300 text-center w-16">
-                                  Phân loại
+                                  {t("haccp_ext.print_col_class")}
                                 </th>
                                 <th className="p-2 border-r border-slate-300">
-                                  Mối nguy cần kiểm soát
+                                  {t("haccp_ext.pp_th_hazards")}
                                 </th>
                                 <th className="p-2 border-r border-slate-300">
-                                  Giới hạn kiểm soát / Tới hạn (CL)
+                                  {t("haccp_ext.pp_th_cl")}
                                 </th>
-                                <th className="p-2 border-r border-slate-300">Giám sát</th>
+                                <th className="p-2 border-r border-slate-300">{t("haccp_ext.pp_th_mon")}</th>
                                 <th className="p-2 border-r border-slate-300">
-                                  Hành động khắc phục
+                                  {t("haccp_ext.pp_th_capa")}
                                 </th>
-                                <th className="p-2 text-center w-28">Phụ trách</th>
+                                <th className="p-2 text-center w-28">{t("haccp_ext.pp_th_owner")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-200">
@@ -7311,13 +7300,10 @@ function HACCPModule() {
                                     className="text-center py-8 px-4 text-slate-600 bg-slate-50"
                                   >
                                     <div className="font-bold text-slate-800 text-xs">
-                                      Kế hoạch [{activePlan.plan_code}] chưa có công đoạn nào được
-                                      thiết lập trong lưu đồ.
+                                      {t("haccp_ext.pp_no_steps_title", { code: activePlan.plan_code })}
                                     </div>
                                     <p className="text-[11px] text-slate-500 mt-1 max-w-lg mx-auto">
-                                      Vui lòng thêm các bước công đoạn sản xuất vào lưu đồ quy trình
-                                      để hệ thống tự động kết xuất bảng kế hoạch kiểm soát mối nguy
-                                      chi tiết.
+                                      {t("haccp_ext.pp_no_steps_desc")}
                                     </p>
                                   </td>
                                 </tr>
@@ -7348,34 +7334,34 @@ function HACCPModule() {
                                       ? stepHazards
                                           .map(
                                             (h) =>
-                                              `[${h.hazard_type || "Mối nguy"}] ${h.hazard_name}`,
+                                              `[${h.hazard_type || t("haccp_ext.print_hazard_default_type")}] ${h.hazard_name}`,
                                           )
                                           .join("; ")
                                       : isCCP
-                                        ? "Mối nguy sinh học / Vi sinh vật gây bệnh / Dị vật kim loại"
-                                        : "Mối nguy tạp nhiễm chéo từ môi trường & vệ sinh cá nhân";
+                                        ? t("haccp_ext.print_hazard_ccp_fallback")
+                                        : t("haccp_ext.print_hazard_prp_fallback");
                                   const limitText =
                                     ccpDef?.critical_limit?.condition_text ||
                                     (isCCP
                                       ? s.description ||
-                                        "Tuân thủ giới hạn an toàn kỹ thuật theo QCVN/TCVN"
-                                      : "Tuân thủ quy trình SOP & Chương trình tiên quyết ISO/TS 22002-1");
+                                        t("haccp_ext.print_cl_ccp_fallback")
+                                      : t("haccp_ext.print_cl_prp_fallback"));
                                   const monitoringText = ccpDef?.monitoring_frequency
                                     ? `${ccpDef.monitoring_frequency} (${ccpDef.monitoring_method})`
                                     : isCCP
-                                      ? "Mỗi mẻ / Giám sát liên tục bằng thiết bị đo kiểm"
-                                      : "Kiểm tra cảm quan & checklist vệ sinh định kỳ mỗi ca";
+                                      ? t("haccp_ext.print_mon_ccp_fallback")
+                                      : t("haccp_ext.pp_mon_prp_full");
                                   const correctiveText =
                                     ccpDef?.corrective_action_plan ||
                                     (isCCP
-                                      ? "Cô lập lô hàng nghi ngờ, hiệu chỉnh thiết bị và báo cáo Trưởng ban HACCP"
-                                      : "Dừng thao tác, tái vệ sinh khu vực và báo cáo tổ trưởng");
+                                      ? t("haccp_ext.print_capa_ccp_fallback")
+                                      : t("haccp_ext.pp_capa_prp_full"));
                                   const responsibleText =
                                     ccpDef?.responsible_role ||
                                     s.role ||
                                     (isCCP
-                                      ? "QC Công đoạn & Trưởng ca"
-                                      : "Công nhân vận hành & Tổ trưởng");
+                                      ? t("haccp_ext.pp_resp_ccp_full")
+                                      : t("haccp_ext.pp_resp_prp_full"));
 
                                   return (
                                     <tr
@@ -7390,7 +7376,7 @@ function HACCPModule() {
                                         </span>
                                       </td>
                                       <td className="p-2 border-r border-slate-300 font-bold text-slate-900">
-                                        Bước {s.step_number}: {s.step_name}
+                                        {t("haccp_ext.print_step_prefix")} {s.step_number}: {s.step_name}
                                       </td>
                                       <td className="p-2 border-r border-slate-300 text-center">
                                         <span
@@ -7430,7 +7416,7 @@ function HACCPModule() {
                       </>
                     ) : (
                       <div className="p-8 text-center text-slate-500 text-xs border border-dashed rounded-xl">
-                        Chưa có kế hoạch HACCP nào để hiển thị.
+                        {t("haccp_ext.pp_no_plan_display")}
                       </div>
                     )}
                   </div>
@@ -7443,7 +7429,7 @@ function HACCPModule() {
                     onClick={() => setShowPrintPlanModal(false)}
                     className="text-xs border-slate-300 text-slate-700 font-semibold"
                   >
-                    Đóng Hộp Thoại
+                    {t("haccp_ext.btn_close_dialog")}
                   </Button>
                 </div>
               </div>
@@ -7454,11 +7440,11 @@ function HACCPModule() {
       {showPrintLogModal &&
         (() => {
           let targetLogs = logs;
-          let scopeLogText = "Toàn bộ dây chuyền sản xuất nhà máy";
+          let scopeLogText = t("haccp_ext.print_logs_scope_all");
           if (logFilterPlanId !== "ALL") {
             const p = plans.find((x) => x.plan_id === logFilterPlanId);
             if (p) {
-              scopeLogText = `Kế hoạch [${p.plan_code}] ${p.plan_name} (${p.product_line})`;
+              scopeLogText = t("haccp_ext.print_logs_scope_plan", { code: p.plan_code, name: p.plan_name, line: p.product_line });
               const pStepIds = new Set(
                 steps.filter((s) => s.plan_id === p.plan_id).map((s) => s.step_id),
               );
@@ -7481,10 +7467,10 @@ function HACCPModule() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
                   <div>
                     <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">
-                      NHẬT KÝ THEO DÕI ĐO ĐẠC ĐIỂM KIỂM SOÁT TỚI HẠN CCP
+                      {t("haccp_ext.print_logs_title")}
                     </h2>
                     <p className="text-xs text-slate-600 font-medium">
-                      Biểu mẫu BM-CCP-LOG-01 • Nhà máy WCERT
+                      {t("haccp_ext.pp_logs_sub")}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -7493,7 +7479,7 @@ function HACCPModule() {
                       onClick={handlePrintCCPLogs}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 shadow-sm"
                     >
-                      <FileDown className="w-3.5 h-3.5" /> Xuất File PDF
+                      <FileDown className="w-3.5 h-3.5" /> {t("haccp_ext.btn_export_pdf_file")}
                     </Button>
                     <Button
                       variant="outline"
@@ -7501,7 +7487,7 @@ function HACCPModule() {
                       onClick={() => setShowPrintLogModal(false)}
                       className="text-xs border-slate-300 text-slate-700"
                     >
-                      Đóng
+                      {t("haccp_ext.btn_close")}
                     </Button>
                   </div>
                 </div>
@@ -7509,13 +7495,13 @@ function HACCPModule() {
                 {/* Filter bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-700">Lọc theo kế hoạch:</span>
+                    <span className="font-bold text-slate-700">{t("haccp_ext.pp_filter_by_plan")}</span>
                     <select
                       value={logFilterPlanId}
                       onChange={(e) => setLogFilterPlanId(e.target.value)}
                       className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900"
                     >
-                      <option value="ALL">Toàn bộ kế hoạch ({logs.length} bản ghi)</option>
+                      <option value="ALL">{t("haccp_ext.pp_all_plans_logs", { count: logs.length })}</option>
                       {plans.map((p) => (
                         <option key={p.plan_id} value={p.plan_id}>
                           {p.plan_code} - {p.plan_name}
@@ -7524,7 +7510,7 @@ function HACCPModule() {
                     </select>
                   </div>
                   <div className="text-slate-600 font-medium">
-                    Phạm vi: <strong className="text-slate-900">{scopeLogText}</strong>
+                    {t("haccp_ext.pp_scope_short")} <strong className="text-slate-900">{scopeLogText}</strong>
                   </div>
                 </div>
 
@@ -7532,13 +7518,13 @@ function HACCPModule() {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-800">
                       <tr>
-                        <th className="p-2 border-r border-slate-300">Mã CCP</th>
-                        <th className="p-2 border-r border-slate-300">Lô Hàng</th>
-                        <th className="p-2 border-r border-slate-300">Thời Gian</th>
-                        <th className="p-2 border-r border-slate-300">Giá Trị Đo</th>
-                        <th className="p-2 border-r border-slate-300">Giới Hạn Tới Hạn</th>
-                        <th className="p-2 border-r border-slate-300">Kết Luận</th>
-                        <th className="p-2">Người Giám Sát</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.th_log_ccp")}</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.pp_th_lot")}</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.pp_th_time")}</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.pp_th_val")}</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.pp_th_cl_short")}</th>
+                        <th className="p-2 border-r border-slate-300">{t("haccp_ext.print_col_conclusion")}</th>
+                        <th className="p-2">{t("haccp_ext.th_log_monitor")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -7549,13 +7535,10 @@ function HACCPModule() {
                             className="text-center py-8 px-4 text-slate-600 bg-slate-50"
                           >
                             <div className="font-bold text-slate-800 text-xs">
-                              Chưa có bản ghi giám sát đo đạc CCP nào được ghi nhận trong kỳ báo cáo
-                              này.
+                              {t("haccp_ext.print_no_logs_period")}
                             </div>
                             <p className="text-[11px] text-slate-600 mt-1 max-w-lg mx-auto">
-                              (Nhân viên QC/KCS ghi nhận thông số giám sát nhiệt độ, thời gian, kích
-                              thước mẫu thử... theo từng mẻ sản xuất bằng nút "+ Ghi Nhận Đo Đạc
-                              CCP" tại màn hình chính).
+                              {t("haccp_ext.pp_no_logs_hint")}
                             </p>
                           </td>
                         </tr>
@@ -7569,13 +7552,13 @@ function HACCPModule() {
                               {l.batch_number}
                             </td>
                             <td className="p-2 border-r border-slate-300 text-slate-600">
-                              {l.test_time || "Hôm nay"}
+                              {l.test_time || t("haccp_ext.print_today")}
                             </td>
                             <td className="p-2 font-bold border-r border-slate-300 text-slate-900">
                               {l.measured_value} {l.unit}
                             </td>
                             <td className="p-2 border-r border-slate-300">
-                              {l.critical_limit_text || "Tiêu chuẩn"}
+                              {l.critical_limit_text || t("haccp_ext.print_standard_val")}
                             </td>
                             <td className="p-2 font-bold border-r border-slate-300">
                               <span
@@ -7590,8 +7573,8 @@ function HACCPModule() {
                                 {l.status === "PASS" ||
                                 l.status === "PASSED" ||
                                 l.status === "NORMAL"
-                                  ? "✓ ĐẠT"
-                                  : "✕ KHÔNG ĐẠT"}
+                                  ? t("haccp_ext.print_pass_mark")
+                                  : t("haccp_ext.print_fail_mark")}
                               </span>
                             </td>
                             <td className="p-2 font-medium text-slate-800">
@@ -7611,7 +7594,7 @@ function HACCPModule() {
                     onClick={() => setShowPrintLogModal(false)}
                     className="text-xs border-slate-300 text-slate-700 font-semibold"
                   >
-                    Đóng Hộp Thoại
+                    {t("haccp_ext.btn_close_dialog")}
                   </Button>
                 </div>
               </div>
@@ -7629,9 +7612,9 @@ function HACCPModule() {
             setDeletingPlan(null);
           }
         }}
-        title="Xác nhận xóa kế hoạch HACCP"
-        description={`Bạn có chắc chắn muốn xóa kế hoạch HACCP [${deletingPlan?.plan_code}] - "${deletingPlan?.plan_name}" không? Toàn bộ các công đoạn và điểm kiểm soát liên kết sẽ bị ảnh hưởng.`}
-        confirmLabel="Xóa kế hoạch"
+        title={t("haccp_ext.del_plan_title")}
+        description={t("haccp_ext.del_plan_desc", { code: deletingPlan?.plan_code || "", name: deletingPlan?.plan_name || "" })}
+        confirmLabel={t("haccp_ext.del_plan_btn")}
         variant="destructive"
       />
 
@@ -7645,9 +7628,9 @@ function HACCPModule() {
             setDeletingStep(null);
           }
         }}
-        title="Xác nhận xóa công đoạn lưu đồ"
-        description={`Bạn có chắc chắn muốn xóa công đoạn '${deletingStep?.step_number}. ${deletingStep?.step_name}' khỏi lưu đồ HACCP không?`}
-        confirmLabel="Xóa công đoạn"
+        title={t("haccp_ext.del_step_title")}
+        description={t("haccp_ext.del_step_desc", { num: deletingStep?.step_number || "", name: deletingStep?.step_name || "" })}
+        confirmLabel={t("haccp_ext.del_step_btn")}
         variant="destructive"
       />
 
@@ -7661,9 +7644,9 @@ function HACCPModule() {
             setDeletingCCP(null);
           }
         }}
-        title="Xác nhận xóa điểm kiểm soát tới hạn"
-        description={`Bạn có chắc chắn muốn xóa điểm kiểm soát [${deletingCCP?.ccp_code}] - "${deletingCCP?.name}" khỏi kế hoạch HACCP không?`}
-        confirmLabel="Xóa điểm CCP"
+        title={t("haccp_ext.del_ccp_title")}
+        description={t("haccp_ext.del_ccp_desc", { code: deletingCCP?.ccp_code || "", name: deletingCCP?.name || "" })}
+        confirmLabel={t("haccp_ext.del_ccp_btn")}
         variant="destructive"
       />
 
@@ -7677,9 +7660,9 @@ function HACCPModule() {
             setDeletingHazard(null);
           }
         }}
-        title="Xác nhận xóa phân tích mối nguy"
-        description={`Bạn có chắc chắn muốn xóa mối nguy "${deletingHazard?.hazard_name}" khỏi ma trận đánh giá không?`}
-        confirmLabel="Xóa mối nguy"
+        title={t("haccp_ext.del_hz_title")}
+        description={t("haccp_ext.del_hz_desc", { name: deletingHazard?.hazard_name || "" })}
+        confirmLabel={t("haccp_ext.del_hz_btn")}
         variant="destructive"
       />
 

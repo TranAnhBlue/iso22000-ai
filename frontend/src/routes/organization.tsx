@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { CrudTable, Pill, type CrudField } from "@/components/CrudTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -168,24 +169,24 @@ interface QualityObjectiveItem {
   updated_at?: string;
 }
 
-function getContextRiskBadge(score: number) {
+function getContextRiskBadge(score: number, t: TFunction) {
   if (score >= 12) {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-        Rất cao ({score})
+        {t("org_ext.risk_very_high", { score })}
       </span>
     );
   }
   if (score >= 6) {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-        Trung bình ({score})
+        {t("org_ext.risk_medium", { score })}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-      Thấp ({score})
+      {t("org_ext.risk_low", { score })}
     </span>
   );
 }
@@ -401,7 +402,7 @@ function Org() {
       }
     } catch (err) {
       console.error("Lỗi tải dữ liệu tổ chức:", err);
-      toast.error("Không thể tải toàn bộ dữ liệu tổ chức & bối cảnh");
+      toast.error(t("org_ext.err_fetch"));
     } finally {
       setLoading(false);
     }
@@ -419,14 +420,14 @@ function Org() {
 
   // Cấu hình Fields cho Phòng ban
   const deptFields: CrudField[] = [
-    { key: "name", label: "Tên phòng ban", required: true },
+    { key: "name", label: t("org_ext.dept_name"), required: true },
     {
       key: "count",
-      label: "Số CBCNV trực thuộc",
+      label: t("org_ext.dept_count"),
       hideInForm: true,
       render: (v: number) => (
         <span className="inline-flex items-center rounded-md bg-muted px-2.5 py-1 font-semibold text-foreground">
-          {v || 0} thành viên
+          {t("org_ext.dept_members_count", { count: v || 0 })}
         </span>
       ),
     },
@@ -436,34 +437,34 @@ function Org() {
   const userFields: CrudField[] = [
     {
       key: "name",
-      label: "Họ và tên",
+      label: t("org_ext.user_full_name"),
       required: true,
       validate: (v) =>
-        String(v || "").trim().length < 2 ? "Họ và tên phải có ít nhất 2 ký tự." : null,
+        String(v || "").trim().length < 2 ? t("org_ext.user_full_name_err") : null,
     },
     {
       key: "username",
-      label: "Tên đăng nhập",
+      label: t("org_ext.user_username"),
       required: true,
       validate: (v) =>
         !/^[a-zA-Z0-9_.-]{3,50}$/.test(String(v || "").trim())
-          ? "3–50 ký tự (chữ, số, dấu chấm, _, -)."
+          ? t("org_ext.user_username_err")
           : null,
     },
     {
       key: "password",
-      label: "Mật khẩu",
+      label: t("org_ext.user_password"),
       type: "password",
-      placeholder: "Để trống để tự sinh",
+      placeholder: t("org_ext.user_password_placeholder"),
       hideInTable: true,
       hideOnEdit: true,
       passwordChecklist: true,
     },
-    { key: "dept", label: "Phòng ban", type: "select", options: deptNames },
-    { key: "role", label: "Vai trò", type: "select", options: STANDARD_ROLES },
+    { key: "dept", label: t("org_ext.user_dept"), type: "select", options: deptNames },
+    { key: "role", label: t("org_ext.user_role"), type: "select", options: STANDARD_ROLES },
     {
       key: "tenant_code",
-      label: "Doanh nghiệp",
+      label: t("org_ext.user_tenant"),
       hideInForm: true,
       render: (_v: any, row: any) =>
         row.tenant_code ? (
@@ -472,34 +473,40 @@ function Org() {
           </span>
         ) : (
           <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700 border border-purple-200 whitespace-nowrap">
-            Nền tảng (Admin Tổng)
+            {t("org_ext.user_platform_admin")}
           </span>
         ),
     },
     {
       key: "email",
-      label: "Email",
+      label: t("org_ext.user_email"),
       validate: (v) => {
         const s = String(v || "").trim();
-        return s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? "Email không đúng định dạng." : null;
+        return s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? t("org_ext.user_email_err") : null;
       },
     },
     {
       key: "phone",
-      label: "Số điện thoại",
+      label: t("org_ext.user_phone"),
       validate: (v) => {
         const s = String(v || "").trim();
-        return s && !/^[0-9+\-\s]{8,20}$/.test(s) ? "Số điện thoại gồm 8–20 ký tự số." : null;
+        return s && !/^[0-9+\-\s]{8,20}$/.test(s) ? t("org_ext.user_phone_err") : null;
       },
     },
     {
       key: "status",
-      label: "Trạng thái",
+      label: t("org_ext.user_status"),
       type: "select",
       options: ["Chờ duyệt", "Hoạt động", "Khoá"],
       render: (v: string) => (
         <Pill
-          value={v}
+          value={
+            v === "Hoạt động"
+              ? t("org_ext.status_active")
+              : v === "Chờ duyệt"
+                ? t("org_ext.status_pending")
+                : t("org_ext.status_locked")
+          }
           tone={
             v === "Hoạt động"
               ? "bg-emerald-500/10 text-emerald-700"
@@ -528,30 +535,30 @@ function Org() {
   const handleCreateDept = async (row: Record<string, any>) => {
     try {
       await api.post("/organization/departments", row);
-      toast.success("Đã thêm phòng ban mới");
+      toast.success(t("org_ext.toast_dept_created"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi tạo phòng ban"));
+      toast.error(extractApiError(err, t("org_ext.toast_dept_create_err")));
     }
   };
 
   const handleUpdateDept = async (id: string, patch: Record<string, any>) => {
     try {
       await api.put(`/organization/departments/${id}`, patch);
-      toast.success("Đã cập nhật thông tin phòng ban");
+      toast.success(t("org_ext.toast_dept_updated"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi cập nhật"));
+      toast.error(extractApiError(err, t("org_ext.toast_dept_update_err")));
     }
   };
 
   const handleDeleteDept = async (id: string) => {
     try {
       await api.delete(`/organization/departments/${id}`);
-      toast.success("Đã xoá phòng ban");
+      toast.success(t("org_ext.toast_dept_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi xoá"));
+      toast.error(extractApiError(err, t("org_ext.toast_dept_delete_err")));
     }
   };
 
@@ -564,23 +571,23 @@ function Org() {
     const cleanPassword = String(row.password || "").trim();
 
     if (cleanName.length < 2) {
-      toast.error("Họ và tên phải có ít nhất 2 ký tự.");
+      toast.error(t("org_ext.toast_user_name_min"));
       return;
     }
     if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(cleanUsername)) {
-      toast.error("Tên đăng nhập 3–50 ký tự, chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang.");
+      toast.error(t("org_ext.toast_user_username_fmt"));
       return;
     }
     if (cleanEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
-      toast.error("Địa chỉ email không hợp lệ.");
+      toast.error(t("org_ext.toast_user_email_fmt"));
       return;
     }
     if (cleanPhone && !/^[0-9+\-\s]{8,20}$/.test(cleanPhone)) {
-      toast.error("Số điện thoại không hợp lệ (8–20 ký tự số).");
+      toast.error(t("org_ext.toast_user_phone_fmt"));
       return;
     }
     if (cleanPassword && cleanPassword.length < 10) {
-      toast.error("Mật khẩu khởi tạo phải tối thiểu 10 ký tự (hoặc để trống để hệ thống tự sinh mật khẩu tạm).");
+      toast.error(t("org_ext.toast_user_pw_min"));
       return;
     }
 
@@ -598,15 +605,18 @@ function Org() {
       const created = res.data;
       if (created?.temporary_password) {
         toast.success(
-          `Đã tạo tài khoản ${created.username}. Mật khẩu tạm lần đầu: ${created.temporary_password}`,
+          t("org_ext.toast_user_created_temp", {
+            username: created.username,
+            password: created.temporary_password,
+          }),
           { duration: 15000 },
         );
       } else {
-        toast.success("Đã tạo tài khoản người dùng thành công.");
+        toast.success(t("org_ext.toast_user_created"));
       }
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi tạo tài khoản"));
+      toast.error(extractApiError(err, t("org_ext.toast_user_create_err")));
     }
   };
 
@@ -616,20 +626,20 @@ function Org() {
         ...patch,
         role_code: patch.role_code || patch.role,
       });
-      toast.success("Đã cập nhật người dùng");
+      toast.success(t("org_ext.toast_user_updated"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi cập nhật"));
+      toast.error(extractApiError(err, t("org_ext.toast_user_update_err")));
     }
   };
 
   const handleDeleteUser = async (id: string) => {
     try {
       await api.delete(`/organization/users/${id}`);
-      toast.success("Đã xoá tài khoản");
+      toast.success(t("org_ext.toast_user_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi xoá tài khoản"));
+      toast.error(extractApiError(err, t("org_ext.toast_user_delete_err")));
     }
   };
 
@@ -669,26 +679,26 @@ function Org() {
     try {
       if (editingParty) {
         await api.put(`/organization/interested-parties/${editingParty.id}`, partyForm);
-        toast.success("Đã cập nhật thông tin bên quan tâm");
+        toast.success(t("org_ext.toast_party_updated"));
       } else {
         await api.post("/organization/interested-parties", partyForm);
-        toast.success("Đã thêm bên quan tâm mới");
+        toast.success(t("org_ext.toast_party_created"));
       }
       setPartyModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi lưu bên quan tâm"));
+      toast.error(extractApiError(err, t("org_ext.toast_party_save_err")));
     }
   };
 
   const handleDeleteParty = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa bên quan tâm này?")) return;
+    if (!confirm(t("org_ext.confirm_party_delete"))) return;
     try {
       await api.delete(`/organization/interested-parties/${id}`);
-      toast.success("Đã xóa bên quan tâm");
+      toast.success(t("org_ext.toast_party_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Không thể xóa"));
+      toast.error(extractApiError(err, t("org_ext.toast_delete_err")));
     }
   };
 
@@ -754,26 +764,26 @@ function Org() {
 
       if (editingRisk) {
         await api.put(`/organization/context-risks/${editingRisk.id}`, payload);
-        toast.success("Đã cập nhật rủi ro bối cảnh");
+        toast.success(t("org_ext.toast_risk_updated"));
       } else {
         await api.post("/organization/context-risks", payload);
-        toast.success("Đã ghi nhận rủi ro bối cảnh mới");
+        toast.success(t("org_ext.toast_risk_created"));
       }
       setRiskModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi lưu rủi ro bối cảnh"));
+      toast.error(extractApiError(err, t("org_ext.toast_risk_save_err")));
     }
   };
 
   const handleDeleteRisk = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa rủi ro này?")) return;
+    if (!confirm(t("org_ext.confirm_risk_delete"))) return;
     try {
       await api.delete(`/organization/context-risks/${id}`);
-      toast.success("Đã xóa rủi ro bối cảnh");
+      toast.success(t("org_ext.toast_risk_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Không thể xóa"));
+      toast.error(extractApiError(err, t("org_ext.toast_delete_err")));
     }
   };
 
@@ -836,26 +846,26 @@ function Org() {
       };
       if (editingComm) {
         await api.put(`/organization/communications/${editingComm.id}`, payload);
-        toast.success("Đã cập nhật trao đổi thông tin");
+        toast.success(t("org_ext.toast_comm_updated"));
       } else {
         await api.post("/organization/communications", payload);
-        toast.success("Đã tạo nhật ký trao đổi thông tin mới");
+        toast.success(t("org_ext.toast_comm_created"));
       }
       setCommModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi lưu thông tin trao đổi"));
+      toast.error(extractApiError(err, t("org_ext.toast_comm_save_err")));
     }
   };
 
   const handleDeleteComm = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa bản ghi trao đổi thông tin này?")) return;
+    if (!confirm(t("org_ext.confirm_comm_delete"))) return;
     try {
       await api.delete(`/organization/communications/${id}`);
-      toast.success("Đã xóa nhật ký trao đổi thông tin");
+      toast.success(t("org_ext.toast_comm_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Không thể xóa"));
+      toast.error(extractApiError(err, t("org_ext.toast_delete_err")));
     }
   };
 
@@ -929,26 +939,26 @@ function Org() {
 
       if (editingFst) {
         await api.put(`/organization/food-safety-team/${editingFst.id}`, payload);
-        toast.success("Đã cập nhật thành viên Đội ATTP");
+        toast.success(t("org_ext.toast_fst_updated"));
       } else {
         await api.post("/organization/food-safety-team", payload);
-        toast.success("Đã bổ nhiệm thành viên Đội ATTP mới");
+        toast.success(t("org_ext.toast_fst_created"));
       }
       setFstModalOpen(false);
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Lỗi khi lưu thành viên Đội ATTP"));
+      toast.error(extractApiError(err, t("org_ext.toast_fst_save_err")));
     }
   };
 
   const handleDeleteFst = async (id: any) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa thành viên này khỏi Đội ATTP?")) return;
+    if (!confirm(t("org_ext.confirm_fst_delete"))) return;
     try {
       await api.delete(`/organization/food-safety-team/${id}`);
-      toast.success("Đã xóa thành viên Đội ATTP");
+      toast.success(t("org_ext.toast_fst_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(extractApiError(err, "Không thể xóa"));
+      toast.error(extractApiError(err, t("org_ext.toast_delete_err")));
     }
   };
 
@@ -1457,7 +1467,7 @@ function Org() {
               className="gap-2 border border-emerald-400/80 text-emerald-800 bg-emerald-50 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold text-xs shadow-sm transition-all duration-150"
             >
               <BookOpen className="h-4 w-4 transition-colors" />
-              Hướng Dẫn Nghiệp Vụ
+              {t("org_ext.btn_guide")}
             </Button>
             <Button
               variant="outline"
@@ -1469,7 +1479,7 @@ function Org() {
               <RefreshCw
                 className={`h-4 w-4 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
               />
-              Làm mới
+              {t("org_ext.btn_refresh")}
             </Button>
             {activeTab === "policy_objectives" && (
               <Button
@@ -1478,7 +1488,7 @@ function Org() {
                 onClick={handlePrintPolicy}
                 className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
               >
-                <FileDown className="h-4 w-4" /> Xuất PDF (01-CS & BM03)
+                <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_policy")}
               </Button>
             )}
             {activeTab === "food_safety_team" && (
@@ -1489,7 +1499,7 @@ function Org() {
                   onClick={handlePrintFSTDecision}
                   className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
-                  <FileDown className="h-4 w-4" /> Xuất PDF Đội ATTP (BM-FST-01)
+                  <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_fst")}
                 </Button>
                 {canEdit && (
                   <Button
@@ -1497,7 +1507,7 @@ function Org() {
                     onClick={openNewFst}
                     className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
                   >
-                    <Plus className="h-4 w-4" /> Thêm thành viên Đội ATTP
+                    <Plus className="h-4 w-4" /> {t("org_ext.btn_add_fst")}
                   </Button>
                 )}
               </>
@@ -1510,7 +1520,7 @@ function Org() {
                   onClick={handlePrintCommunications}
                   className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
-                  <FileDown className="h-4 w-4" /> Xuất PDF Nhật ký (BM-COMM-01)
+                  <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_comm")}
                 </Button>
                 {canEdit && (
                   <Button
@@ -1518,7 +1528,7 @@ function Org() {
                     onClick={openNewComm}
                     className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
                   >
-                    <Plus className="h-4 w-4" /> Thêm trao đổi thông tin
+                    <Plus className="h-4 w-4" /> {t("org_ext.btn_add_comm")}
                   </Button>
                 )}
               </>
@@ -1531,7 +1541,7 @@ function Org() {
                   onClick={handlePrintParties}
                   className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
-                  <FileDown className="h-4 w-4" /> Xuất PDF Phụ lục 1 (BM-01)
+                  <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_parties")}
                 </Button>
                 {canEdit && (
                   <Button
@@ -1539,7 +1549,7 @@ function Org() {
                     onClick={openNewParty}
                     className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
                   >
-                    <Plus className="h-4 w-4" /> Thêm bên quan tâm
+                    <Plus className="h-4 w-4" /> {t("org_ext.btn_add_party")}
                   </Button>
                 )}
               </>
@@ -1552,7 +1562,7 @@ function Org() {
                   onClick={handlePrintRisks}
                   className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
                 >
-                  <FileDown className="h-4 w-4" /> Xuất PDF Ma trận rủi ro (BM-02)
+                  <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_risks")}
                 </Button>
                 {canEdit && (
                   <Button
@@ -1560,7 +1570,7 @@ function Org() {
                     onClick={openNewRisk}
                     className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
                   >
-                    <Plus className="h-4 w-4" /> Ghi nhận rủi ro bối cảnh
+                    <Plus className="h-4 w-4" /> {t("org_ext.btn_add_risk")}
                   </Button>
                 )}
               </>
@@ -1575,25 +1585,35 @@ function Org() {
           icon={<Award className="h-5 w-5 text-emerald-600" />}
           v={String(objectives.length || 4)}
           l={t("org.kpi_obj")}
-          sub={`${objectives.filter((o) => o.status === "ACHIEVED").length} mục tiêu đạt chuẩn · BM 03`}
+          sub={t("org_ext.kpi_obj_sub", {
+            count: objectives.filter((o) => o.status === "ACHIEVED").length,
+          })}
         />
         <Kpi
           icon={<ShieldCheck className="h-5 w-5 text-blue-600" />}
           v={String(fstMembers.filter((m) => m.status === "ACTIVE").length)}
           l={t("org.kpi_fst")}
-          sub={`QĐ 02/QĐ-ATTP-2026 · ${fstMembers.filter((m) => m.role === "Đội trưởng").length} Đội trưởng`}
+          sub={t("org_ext.kpi_fst_sub", {
+            count: fstMembers.filter((m) => m.role === "Đội trưởng").length,
+          })}
         />
         <Kpi
           icon={<Globe className="h-5 w-5 text-teal-600" />}
           v={String(contextStats.total_parties)}
           l={t("org.kpi_parties")}
-          sub={`${contextStats.internal_parties} nội bộ · ${contextStats.external_parties} bên ngoài`}
+          sub={t("org_ext.kpi_parties_sub", {
+            internal: contextStats.internal_parties,
+            external: contextStats.external_parties,
+          })}
         />
         <Kpi
           icon={<MessageSquare className="h-5 w-5 text-purple-600" />}
           v={String(communications.length)}
           l={t("org.kpi_comm")}
-          sub={`${communications.filter((c) => c.status === "OPEN").length} đang mở · ${communications.filter((c) => c.action_required).length} cần xử lý`}
+          sub={t("org_ext.kpi_comm_sub", {
+            open: communications.filter((c) => c.status === "OPEN").length,
+            action: communications.filter((c) => c.action_required).length,
+          })}
         />
       </div>
 
@@ -1613,7 +1633,7 @@ function Org() {
             <Award className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>{t("org.tab_policy")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono font-medium">
-              Điều 5.2 & 6.2
+              {t("org_ext.tab_policy_badge")}
             </span>
           </button>
 
@@ -1631,9 +1651,9 @@ function Org() {
             }`}
           >
             <Compass className="h-4 w-4 text-teal-600 shrink-0" />
-            <span>Bối Cảnh & Rủi Ro FSMS</span>
+            <span>{t("org_ext.tab_context_risks")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-mono font-medium">
-              Điều 4 & 6.1
+              {t("org_ext.tab_context_risks_badge")}
             </span>
           </button>
 
@@ -1653,7 +1673,7 @@ function Org() {
             <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0" />
             <span>{t("org.tab_fst")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-mono font-medium">
-              Điều 5.3 & 7.4
+              {t("org_ext.tab_fst_badge")}
             </span>
           </button>
 
@@ -1673,7 +1693,7 @@ function Org() {
             <Users className="h-4 w-4 text-purple-600 shrink-0" />
             <span>{t("org.tab_hr")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-mono font-medium">
-              Phân quyền & Sơ đồ
+              {t("org_ext.tab_hr_badge")}
             </span>
           </button>
 
@@ -1690,7 +1710,7 @@ function Org() {
               <Building2 className="h-4 w-4 text-amber-600 shrink-0" />
               <span>{t("org.tab_tenants")}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono font-medium">
-                Admin Tổng
+                {t("org_ext.tab_tenants_badge")}
               </span>
             </button>
           )}
@@ -1708,7 +1728,7 @@ function Org() {
               }`}
             >
               <Globe className="h-3.5 w-3.5" />
-              Bên quan tâm (Phụ lục 1 / BM-01)
+              {t("org_ext.subtab_parties")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {parties.length}
               </span>
@@ -1722,7 +1742,7 @@ function Org() {
               }`}
             >
               <Target className="h-3.5 w-3.5" />
-              Ma trận Rủi ro bối cảnh (BM-02)
+              {t("org_ext.subtab_risks")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {risks.length}
               </span>
@@ -1741,7 +1761,7 @@ function Org() {
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Đội ATTP & Quyết định bổ nhiệm (QĐ 02)
+              {t("org_ext.subtab_fst")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {fstMembers.length}
               </span>
@@ -1755,7 +1775,7 @@ function Org() {
               }`}
             >
               <MessageSquare className="h-3.5 w-3.5" />
-              Sổ nhật ký Trao đổi thông tin (BM-COMM-01)
+              {t("org_ext.subtab_comm")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {communications.length}
               </span>
@@ -1774,7 +1794,7 @@ function Org() {
               }`}
             >
               <Users className="h-3.5 w-3.5" />
-              Tài khoản & Phân quyền RBAC
+              {t("org_ext.subtab_users")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {users.length}
               </span>
@@ -1788,7 +1808,7 @@ function Org() {
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
-              Phòng ban & Cơ cấu tổ chức
+              {t("org_ext.subtab_depts")}
               <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/15 font-mono">
                 {depts.length}
               </span>
@@ -1805,29 +1825,26 @@ function Org() {
             <div className="relative z-10 space-y-3 max-w-4xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm">
                 <Sparkles className="h-3.5 w-3.5" />
-                Hệ Thống Quản Lý An Toàn Thực Phẩm ISO 22000:2018
+                {t("org_ext.policy_hero_badge")}
               </div>
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
-                Chính Sách & Mục Tiêu An Toàn Thực Phẩm Năm 2026
+                {t("org_ext.policy_hero_title")}
               </h2>
               <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                Thiết lập bởi Ban Giám đốc Công ty TNHH SX TM Tiến Anh theo yêu cầu của Điều khoản
-                5.2 (Chính sách ATTP), Điều khoản 6.2 (Mục tiêu ATTP & Kế hoạch BM03) và Điều khoản
-                4.3 (Phạm vi áp dụng FSMS). Toàn bộ cán bộ nhân viên có trách nhiệm thấu hiểu và
-                thực thi nghiêm ngặt.
+                {t("org_ext.policy_hero_desc")}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
                   <FileCheck className="h-4 w-4 text-emerald-400" />
-                  Mã hiệu: CS-ATTP & MT-ATTP-2026
+                  {t("org_ext.policy_meta_code")}
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
                   <Calendar className="h-4 w-4 text-teal-400" />
-                  Hiệu lực từ: 15/01/2026
+                  {t("org_ext.policy_meta_effective")}
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
                   <UserCheck className="h-4 w-4 text-cyan-400" />
-                  Phê duyệt: Tổng Giám Đốc Võ Văn Tiến
+                  {t("org_ext.policy_meta_approved")}
                 </span>
               </div>
             </div>
@@ -1846,10 +1863,10 @@ function Org() {
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                        5 Cam Kết Chính Sách ATTP (01- CS ATTP.doc)
+                        {t("org_ext.policy_card_title")}
                       </h3>
                       <p className="text-xs text-slate-500">
-                        Cam kết cao nhất của Tổng Giám Đốc đối với sự an toàn của người tiêu dùng
+                        {t("org_ext.policy_card_sub")}
                       </p>
                     </div>
                   </div>
@@ -1859,7 +1876,7 @@ function Org() {
                     onClick={handlePrintPolicy}
                     className="gap-1.5 text-xs font-semibold"
                   >
-                    <FileDown className="h-3.5 w-3.5" /> Xuất PDF Chính Sách
+                    <FileDown className="h-3.5 w-3.5" /> {t("org_ext.policy_btn_export")}
                   </Button>
                 </div>
 
@@ -1867,33 +1884,33 @@ function Org() {
                   {[
                     {
                       num: "01",
-                      title: "Tuân thủ nghiêm ngặt Luật Định & Khách Hàng",
-                      desc: "Chấp hành đầy đủ Luật ATTP số 55/2010/QH12, các Nghị định, Thông tư của Bộ Nông nghiệp & PTNT, Bộ Y tế và các yêu cầu kỹ thuật nghiêm ngặt thỏa thuận với khách hàng xuất khẩu.",
-                      tag: "Luật pháp & Quy chuẩn",
+                      title: t("org_ext.policy_c1_title"),
+                      desc: t("org_ext.policy_c1_desc"),
+                      tag: t("org_ext.policy_c1_tag"),
                     },
                     {
                       num: "02",
-                      title: "Áp dụng & Cải tiến liên tục chuẩn ISO 22000:2018",
-                      desc: "Xây dựng, duy trì hiệu lực và cải tiến không ngừng hệ thống quản lý ATTP trên toàn bộ các công đoạn chế biến, cấp đông, đóng gói và bảo quản chuỗi lạnh.",
-                      tag: "Cải tiến liên tục",
+                      title: t("org_ext.policy_c2_title"),
+                      desc: t("org_ext.policy_c2_desc"),
+                      tag: t("org_ext.policy_c2_tag"),
                     },
                     {
                       num: "03",
-                      title: "Nâng cao năng lực & Xây dựng văn hóa ATTP",
-                      desc: "100% cán bộ công nhân viên được đào tạo định kỳ, am hiểu quy trình kỹ thuật, nắm vững các quy phạm thực hành chuẩn (PRP), chương trình tiên quyết (OPRP) và kiểm soát điểm tới hạn (CCP).",
-                      tag: "Đào tạo & Nhân lực",
+                      title: t("org_ext.policy_c3_title"),
+                      desc: t("org_ext.policy_c3_desc"),
+                      tag: t("org_ext.policy_c3_tag"),
                     },
                     {
                       num: "04",
-                      title: "Trao đổi thông tin minh bạch 2 chiều",
-                      desc: "Duy trì kênh trao đổi thông tin thông suốt, chính xác và kịp thời với khách hàng, nhà cung cấp, cơ quan chức năng và các đối tác liên quan trong toàn bộ chuỗi thực phẩm.",
-                      tag: "Truyền thông chuỗi",
+                      title: t("org_ext.policy_c4_title"),
+                      desc: t("org_ext.policy_c4_desc"),
+                      tag: t("org_ext.policy_c4_tag"),
                     },
                     {
                       num: "05",
-                      title: "Bảo đảm đầy đủ nguồn lực tốt nhất",
-                      desc: "Đầu tư cơ sở hạ tầng, hệ thống kho lạnh chuẩn nhiệt độ (-18°C đến -22°C), máy dò kim loại, trang thiết bị kiểm nghiệm vi sinh và tài chính tối ưu nhất cho sự an toàn của sản phẩm.",
-                      tag: "Nguồn lực & Cơ sở",
+                      title: t("org_ext.policy_c5_title"),
+                      desc: t("org_ext.policy_c5_desc"),
+                      tag: t("org_ext.policy_c5_tag"),
                     },
                   ].map((item) => (
                     <div
@@ -1924,16 +1941,12 @@ function Org() {
                 <div className="mt-4 p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 space-y-2">
                   <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-bold text-xs sm:text-sm">
                     <Compass className="h-4 w-4" />
-                    Phạm Vi Áp Dụng Hệ Thống (Tài liệu 04- Phạm vi.doc)
+                    {t("org_ext.scope_title")}
                   </div>
                   <p className="text-xs text-teal-900/90 dark:text-teal-200/90 leading-relaxed">
-                    Hệ thống Quản lý An toàn Thực phẩm ISO 22000:2018 áp dụng cho:{" "}
-                    <strong>
-                      Sơ chế, cấp đông (IQF, cấp đông tiếp xúc), đóng gói, dán nhãn và lưu trữ bảo
-                      quản các mặt hàng thủy hải sản (cá tra/basa phi lê đông lạnh)
-                    </strong>{" "}
-                    tại Nhà máy chế biến và hệ thống Kho lạnh bảo quản 1 & 2 của Công ty TNHH SX TM
-                    Tiến Anh.
+                    {t("org_ext.scope_prefix")}{" "}
+                    <strong>{t("org_ext.scope_highlight")}</strong>{" "}
+                    {t("org_ext.scope_suffix")}
                   </p>
                 </div>
               </div>
@@ -1949,15 +1962,15 @@ function Org() {
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                        Mục Tiêu ATTP 2026 (02- Mục tiêu.doc)
+                        {t("org_ext.obj_card_title")}
                       </h3>
                       <p className="text-xs text-slate-500">
-                        Chỉ tiêu định lượng & Kế hoạch thực hiện BM 03
+                        {t("org_ext.obj_card_sub")}
                       </p>
                     </div>
                   </div>
                   <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                    4/4 Đang Giám Sát
+                    {t("org_ext.obj_monitoring_badge")}
                   </span>
                 </div>
 
@@ -1993,7 +2006,7 @@ function Org() {
                                 {obj.objective_code}
                               </span>
                               <span className="text-[10px] text-slate-500">
-                                Điều khoản {obj.clause_reference || "6.2"}
+                                {t("org_ext.obj_clause", { clause: obj.clause_reference || "6.2" })}
                               </span>
                             </div>
                             <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
@@ -2009,7 +2022,9 @@ function Org() {
                                   : "bg-amber-100 text-amber-800 border border-amber-300"
                             }`}
                           >
-                            {obj.status === "ACHIEVED" ? "ĐẠT CHỈ TIÊU" : "ĐÚNG TIẾN ĐỘ"}
+                            {obj.status === "ACHIEVED"
+                              ? t("org_ext.obj_status_achieved")
+                              : t("org_ext.obj_status_on_track")}
                           </span>
                         </div>
 
@@ -2017,7 +2032,7 @@ function Org() {
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-center text-xs">
                             <span className="text-slate-500">
-                              Kế hoạch:{" "}
+                              {t("org_ext.obj_target")}{" "}
                               <strong className="text-slate-700 dark:text-slate-300">
                                 {isInverse ? "< " : ""}
                                 {target}
@@ -2025,7 +2040,7 @@ function Org() {
                               </strong>
                             </span>
                             <span className="text-slate-500">
-                              Hiện tại:{" "}
+                              {t("org_ext.obj_actual")}{" "}
                               <strong
                                 className={
                                   obj.status === "ACHIEVED"
@@ -2056,14 +2071,14 @@ function Org() {
                         <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 text-[11px] space-y-1 text-slate-600 dark:text-slate-400">
                           <div className="flex justify-between">
                             <span>
-                              Bộ phận: <strong>{obj.department}</strong>
+                              {t("org_ext.obj_dept")} <strong>{obj.department}</strong>
                             </span>
                             <span>
-                              Chịu trách nhiệm: <strong>{obj.responsible_person}</strong>
+                              {t("org_ext.obj_owner")} <strong>{obj.responsible_person}</strong>
                             </span>
                           </div>
                           <div className="text-[10.5px] text-slate-500 italic bg-slate-50 dark:bg-slate-800 p-2 rounded border border-slate-100 dark:border-slate-700">
-                            <strong>Biện pháp:</strong> {obj.action_plan}
+                            <strong>{t("org_ext.obj_action")}</strong> {obj.action_plan}
                           </div>
                         </div>
                       </div>
@@ -2081,11 +2096,11 @@ function Org() {
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
                   <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                    Biểu Mẫu BM 03: Kế Hoạch & Ma Trận Thực Hiện Mục Tiêu ATTP 2026
+                    {t("org_ext.bm03_title")}
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Đối chiếu theo tài liệu 03- Kế hoạch thực hiện Mục tiêu ATTP.docx
+                  {t("org_ext.bm03_sub")}
                 </p>
               </div>
               <Button
@@ -2094,7 +2109,7 @@ function Org() {
                 onClick={handlePrintPolicy}
                 className="gap-1.5 text-xs font-semibold"
               >
-                <FileDown className="h-3.5 w-3.5" /> Xuất PDF (BM 03)
+                <FileDown className="h-3.5 w-3.5" /> {t("org_ext.bm03_export")}
               </Button>
             </div>
 
@@ -2102,15 +2117,15 @@ function Org() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-bold uppercase border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    <th className="px-3 py-2.5 text-center w-12">STT</th>
-                    <th className="px-3 py-2.5 w-24">Mã số</th>
-                    <th className="px-4 py-2.5">Mục tiêu & Yêu cầu đo lường</th>
-                    <th className="px-3 py-2.5 text-center">Chỉ tiêu</th>
-                    <th className="px-3 py-2.5 text-center">Hiện tại</th>
-                    <th className="px-3 py-2.5">Phòng ban</th>
-                    <th className="px-3 py-2.5">Người phụ trách</th>
-                    <th className="px-4 py-2.5">Phương pháp tính & Kế hoạch hành động</th>
-                    <th className="px-3 py-2.5 text-center">Đánh giá</th>
+                    <th className="px-3 py-2.5 text-center w-12">{t("org_ext.bm03_col_no")}</th>
+                    <th className="px-3 py-2.5 w-24">{t("org_ext.bm03_col_code")}</th>
+                    <th className="px-4 py-2.5">{t("org_ext.bm03_col_metric")}</th>
+                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_target")}</th>
+                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_actual")}</th>
+                    <th className="px-3 py-2.5">{t("org_ext.bm03_col_dept")}</th>
+                    <th className="px-3 py-2.5">{t("org_ext.bm03_col_owner")}</th>
+                    <th className="px-4 py-2.5">{t("org_ext.bm03_col_plan")}</th>
+                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_eval")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2128,7 +2143,7 @@ function Org() {
                           {obj.metric_name}
                         </span>
                         <span className="text-[10px] text-slate-500">
-                          Điều khoản ISO: {obj.clause_reference || "6.2"}
+                          {t("org_ext.bm03_iso_clause", { clause: obj.clause_reference || "6.2" })}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-center font-bold text-slate-700 dark:text-slate-300">
@@ -2151,7 +2166,9 @@ function Org() {
                       </td>
                       <td className="px-3 py-3 text-center">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                          {obj.status === "ACHIEVED" ? "ĐẠT" : "ĐÚNG HẠN"}
+                          {obj.status === "ACHIEVED"
+                            ? t("org_ext.bm03_eval_achieved")
+                            : t("org_ext.bm03_eval_on_time")}
                         </span>
                       </td>
                     </tr>
@@ -2170,10 +2187,10 @@ function Org() {
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-amber-600" />
-                Quản lý Doanh Nghiệp (Tenant) — Admin Tổng
+                {t("org_ext.tenants_title")}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tạo doanh nghiệp mới, khóa/mở khóa và bổ nhiệm Admin Doanh Nghiệp (tenant_admin).
+                {t("org_ext.tenants_desc")}
               </p>
             </div>
             <Button
@@ -2182,7 +2199,7 @@ function Org() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <Plus className="h-4 w-4 mr-1.5" />
-              Tạo doanh nghiệp mới
+              {t("org_ext.tenants_btn_new")}
             </Button>
           </div>
 
@@ -2190,42 +2207,46 @@ function Org() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 text-left">Mã DN</th>
-                  <th className="px-4 py-3 text-left">Tên doanh nghiệp</th>
-                  <th className="px-4 py-3 text-left">Mã số thuế</th>
-                  <th className="px-4 py-3 text-left">Phạm vi ISO 22000</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                  <th className="px-4 py-3 text-left">{t("org_ext.tenants_col_code")}</th>
+                  <th className="px-4 py-3 text-left">{t("org_ext.tenants_col_name")}</th>
+                  <th className="px-4 py-3 text-left">{t("org_ext.tenants_col_tax")}</th>
+                  <th className="px-4 py-3 text-left">{t("org_ext.tenants_col_scope")}</th>
+                  <th className="px-4 py-3 text-left">{t("org_ext.tenants_col_status")}</th>
+                  <th className="px-4 py-3 text-right">{t("org_ext.tenants_col_actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {tenants.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                      Chưa có doanh nghiệp nào.
+                      {t("org_ext.tenants_empty")}
                     </td>
                   </tr>
                 ) : (
-                  tenants.map((t) => (
-                    <tr key={t.tenant_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  tenants.map((tn) => (
+                    <tr key={tn.tenant_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                       <td className="px-4 py-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                        {t.tenant_code}
+                        {tn.tenant_code}
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                        <div>{t.tenant_name}</div>
-                        {t.address && <div className="text-xs text-slate-500">{t.address}</div>}
+                        <div>{tn.tenant_name}</div>
+                        {tn.address && <div className="text-xs text-slate-500">{tn.address}</div>}
                       </td>
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                        {t.tax_code || "—"}
+                        {tn.tax_code || "—"}
                       </td>
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">
-                        {t.iso_scope || "—"}
+                        {tn.iso_scope || "—"}
                       </td>
                       <td className="px-4 py-3">
                         <Pill
-                          value={t.status === "ACTIVE" ? "Hoạt động" : "Đã khóa"}
+                          value={
+                            tn.status === "ACTIVE"
+                              ? t("org_ext.tenants_status_active")
+                              : t("org_ext.tenants_status_locked")
+                          }
                           tone={
-                            t.status === "ACTIVE"
+                            tn.status === "ACTIVE"
                               ? "bg-emerald-500/10 text-emerald-700"
                               : "bg-rose-500/10 text-rose-700"
                           }
@@ -2236,34 +2257,36 @@ function Org() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            setAssignAdminTenant(t);
+                            setAssignAdminTenant(tn);
                             setAssignAdminUserId("");
                           }}
                         >
                           <Shield className="h-3.5 w-3.5 mr-1" />
-                          Gán Admin DN
+                          {t("org_ext.tenants_btn_assign_admin")}
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={async () => {
-                            const nextStatus = t.status === "ACTIVE" ? "LOCKED" : "ACTIVE";
+                            const nextStatus = tn.status === "ACTIVE" ? "LOCKED" : "ACTIVE";
                             try {
-                              await api.patch(`/organization/tenants/${t.tenant_id}`, {
+                              await api.patch(`/organization/tenants/${tn.tenant_id}`, {
                                 status: nextStatus,
                               });
                               toast.success(
                                 nextStatus === "LOCKED"
-                                  ? `Đã khóa ${t.tenant_code}`
-                                  : `Đã mở khóa ${t.tenant_code}`,
+                                  ? t("org_ext.tenants_toast_locked", { code: tn.tenant_code })
+                                  : t("org_ext.tenants_toast_unlocked", { code: tn.tenant_code }),
                               );
                               fetchData();
                             } catch (err: any) {
-                              toast.error(extractApiError(err, "Không thể cập nhật trạng thái"));
+                              toast.error(extractApiError(err, t("org_ext.tenants_toast_status_err")));
                             }
                           }}
                         >
-                          {t.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
+                          {tn.status === "ACTIVE"
+                            ? t("org_ext.tenants_btn_lock")
+                            : t("org_ext.tenants_btn_unlock")}
                         </Button>
                       </td>
                     </tr>
@@ -2277,48 +2300,48 @@ function Org() {
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-base">Tạo Doanh Nghiệp Mới</h4>
+                  <h4 className="font-bold text-base">{t("org_ext.tenants_modal_create_title")}</h4>
                   <button onClick={() => setTenantModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="space-y-3 text-sm">
                   <div>
-                    <label className="block text-xs font-medium mb-1">Mã doanh nghiệp *</label>
+                    <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_code")}</label>
                     <Input
-                      placeholder="VD: DN-AG-03"
+                      placeholder={t("org_ext.tenants_ph_code")}
                       value={tenantForm.tenant_code}
                       onChange={(e) => setTenantForm({ ...tenantForm, tenant_code: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Tên doanh nghiệp *</label>
+                    <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_name")}</label>
                     <Input
-                      placeholder="VD: Công ty TNHH Thủy sản An Giang"
+                      placeholder={t("org_ext.tenants_ph_name")}
                       value={tenantForm.tenant_name}
                       onChange={(e) => setTenantForm({ ...tenantForm, tenant_name: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Mã số thuế</label>
+                    <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_tax")}</label>
                     <Input
-                      placeholder="1600xxxxxx"
+                      placeholder={t("org_ext.tenants_ph_tax")}
                       value={tenantForm.tax_code}
                       onChange={(e) => setTenantForm({ ...tenantForm, tax_code: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Địa chỉ</label>
+                    <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_address")}</label>
                     <Input
-                      placeholder="Long Xuyên, An Giang"
+                      placeholder={t("org_ext.tenants_ph_address")}
                       value={tenantForm.address}
                       onChange={(e) => setTenantForm({ ...tenantForm, address: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Phạm vi chứng nhận ISO 22000</label>
+                    <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_scope")}</label>
                     <Input
-                      placeholder="Chế biến & đóng gói thủy sản đông lạnh"
+                      placeholder={t("org_ext.tenants_ph_scope")}
                       value={tenantForm.iso_scope}
                       onChange={(e) => setTenantForm({ ...tenantForm, iso_scope: e.target.value })}
                     />
@@ -2326,19 +2349,19 @@ function Org() {
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <Button variant="outline" size="sm" onClick={() => setTenantModalOpen(false)}>
-                    Hủy
+                    {t("org_ext.tenants_btn_cancel")}
                   </Button>
                   <Button
                     size="sm"
                     className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     onClick={async () => {
                       if (!tenantForm.tenant_code.trim() || !tenantForm.tenant_name.trim()) {
-                        toast.error("Vui lòng nhập mã và tên doanh nghiệp.");
+                        toast.error(t("org_ext.tenants_err_required"));
                         return;
                       }
                       try {
                         await api.post("/organization/tenants", tenantForm);
-                        toast.success("Đã tạo doanh nghiệp mới");
+                        toast.success(t("org_ext.tenants_toast_created"));
                         setTenantModalOpen(false);
                         setTenantForm({
                           tenant_code: "",
@@ -2349,11 +2372,11 @@ function Org() {
                         });
                         fetchData();
                       } catch (err: any) {
-                        toast.error(extractApiError(err, "Không thể tạo doanh nghiệp"));
+                        toast.error(extractApiError(err, t("org_ext.tenants_err_create")));
                       }
                     }}
                   >
-                    Tạo doanh nghiệp
+                    {t("org_ext.tenants_btn_submit_create")}
                   </Button>
                 </div>
               </div>
@@ -2365,20 +2388,20 @@ function Org() {
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-base">
-                    Gán Admin DN cho {assignAdminTenant.tenant_code}
+                    {t("org_ext.tenants_modal_assign_title", { code: assignAdminTenant.tenant_code })}
                   </h4>
                   <button onClick={() => setAssignAdminTenant(null)} className="text-slate-400 hover:text-slate-600">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="space-y-2 text-sm">
-                  <label className="block text-xs font-medium">Chọn tài khoản người dùng</label>
+                  <label className="block text-xs font-medium">{t("org_ext.tenants_label_select_user")}</label>
                   <select
                     className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                     value={assignAdminUserId}
                     onChange={(e) => setAssignAdminUserId(e.target.value)}
                   >
-                    <option value="">-- Chọn người dùng --</option>
+                    <option value="">{t("org_ext.tenants_select_user_ph")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.username} ({u.full_name || u.email || u.role})
@@ -2388,29 +2411,31 @@ function Org() {
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <Button variant="outline" size="sm" onClick={() => setAssignAdminTenant(null)}>
-                    Hủy
+                    {t("org_ext.tenants_btn_cancel")}
                   </Button>
                   <Button
                     size="sm"
                     className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     onClick={async () => {
                       if (!assignAdminUserId) {
-                        toast.error("Vui lòng chọn người dùng.");
+                        toast.error(t("org_ext.tenants_err_select_user"));
                         return;
                       }
                       try {
                         await api.post(`/organization/tenants/${assignAdminTenant.tenant_id}/admin`, {
                           user_id: assignAdminUserId,
                         });
-                        toast.success(`Đã gán Admin DN cho ${assignAdminTenant.tenant_code}`);
+                        toast.success(
+                          t("org_ext.tenants_toast_assigned", { code: assignAdminTenant.tenant_code }),
+                        );
                         setAssignAdminTenant(null);
                         fetchData();
                       } catch (err: any) {
-                        toast.error(extractApiError(err, "Không thể gán Admin doanh nghiệp"));
+                        toast.error(extractApiError(err, t("org_ext.tenants_err_assign")));
                       }
                     }}
                   >
-                    Xác nhận gán
+                    {t("org_ext.tenants_btn_confirm_assign")}
                   </Button>
                 </div>
               </div>
@@ -2447,26 +2472,28 @@ function Org() {
             </div>
           )}
           <CrudTable
-            title="Tài khoản người dùng & Phân quyền RBAC"
+            title={t("org_ext.users_table_title")}
             fields={userFields}
             rows={paginatedUsers}
             onCreate={handleCreateUser}
             onUpdate={handleUpdateUser}
             onDelete={handleDeleteUser}
-            addLabel="Thêm người dùng"
+            addLabel={t("org_ext.users_add_label")}
             canEdit={canEdit}
           />
 
           {/* Phân trang */}
           <div className="flex flex-col items-center justify-between gap-4 rounded-xl border bg-card p-3 sm:flex-row">
             <div className="text-xs text-slate-700 font-medium">
-              Hiển thị <b>{(currentPage - 1) * pageSize + 1}</b> -{" "}
-              <b>{Math.min(currentPage * pageSize, users.length)}</b> trên <b>{users.length}</b> tài
-              khoản
+              {t("org_ext.pagination_showing")} <b>{(currentPage - 1) * pageSize + 1}</b> -{" "}
+              <b>{Math.min(currentPage * pageSize, users.length)}</b> {t("org_ext.pagination_of")}{" "}
+              <b>{users.length}</b> {t("org_ext.pagination_accounts")}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-700 font-bold">Số dòng/trang:</span>
+              <span className="text-xs text-slate-700 font-bold">
+                {t("org_ext.pagination_rows_per_page")}
+              </span>
               <select
                 className="h-8 rounded-md border border-slate-300 bg-white text-slate-900 font-semibold px-2 text-xs shadow-2xs"
                 value={pageSize}
@@ -2488,7 +2515,7 @@ function Org() {
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <span className="text-xs font-medium">
-                Trang {currentPage} / {totalPages}
+                {t("org_ext.pagination_page", { current: currentPage, total: totalPages })}
               </span>
               <button
                 disabled={currentPage === totalPages}
@@ -2506,13 +2533,13 @@ function Org() {
       {activeTab === "depts" && (
         <div className="space-y-4">
           <CrudTable
-            title="Phòng ban & Cơ cấu tổ chức"
+            title={t("org_ext.depts_table_title")}
             fields={deptFields}
             rows={depts}
             onCreate={handleCreateDept}
             onUpdate={handleUpdateDept}
             onDelete={handleDeleteDept}
-            addLabel="Thêm phòng ban"
+            addLabel={t("org_ext.depts_add_label")}
             canEdit={canEdit}
           />
         </div>
@@ -2527,18 +2554,20 @@ function Org() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white uppercase">
-                    QĐ 02/QĐ-ATTP-2026
+                    {t("org_ext.fst_banner_code")}
                   </span>
                   <span className="text-xs text-slate-500 font-medium">
-                    Ban hành: 15/01/2026 · Hiệu lực thi hành
+                    {t("org_ext.fst_banner_meta")}
                   </span>
                 </div>
                 <h3 className="text-base font-bold text-slate-900 mt-1">
-                  Đội An Toàn Thực Phẩm FSMS (Food Safety Team)
+                  {t("org_ext.fst_banner_title")}
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Căn cứ Quyết định số 02 của Ban Giám Đốc. Đội gồm 3 nhóm vai trò chính thức:{" "}
-                  <b>Đội trưởng</b>, <b>Thư ký</b>, và <b>Đội viên</b>.
+                  {t("org_ext.fst_banner_desc_prefix")}{" "}
+                  <b>{t("org_ext.fst_banner_role_leader")}</b>,{" "}
+                  <b>{t("org_ext.fst_banner_role_secretary")}</b>,{" "}
+                  <b>{t("org_ext.fst_banner_role_member")}</b>.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -2548,7 +2577,7 @@ function Org() {
                   onClick={handlePrintFSTDecision}
                   className="gap-1.5 text-slate-700 bg-white"
                 >
-                  <FileDown className="h-4 w-4" /> Xuất PDF (BM-FST-01)
+                  <FileDown className="h-4 w-4" /> {t("org_ext.fst_btn_export")}
                 </Button>
                 {canEdit && (
                   <Button
@@ -2556,7 +2585,7 @@ function Org() {
                     onClick={openNewFst}
                     className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    <Plus className="h-4 w-4" /> Thêm thành viên
+                    <Plus className="h-4 w-4" /> {t("org_ext.fst_btn_add")}
                   </Button>
                 )}
               </div>
@@ -2568,7 +2597,7 @@ function Org() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm thành viên, chức danh, nhiệm vụ..."
+                placeholder={t("org_ext.fst_search_ph")}
                 value={fstSearch}
                 onChange={(e) => setFstSearch(e.target.value)}
                 className="pl-9 h-9 bg-white"
@@ -2583,7 +2612,15 @@ function Org() {
                   onClick={() => setFstRoleFilter(r)}
                   className={fstRoleFilter === r ? "bg-emerald-600 text-white" : ""}
                 >
-                  {r === "ALL" ? "Tất cả" : r}
+                  {r === "ALL"
+                    ? t("org_ext.fst_filter_all")
+                    : r === "Đội trưởng"
+                      ? t("org_ext.fst_role_leader")
+                      : r === "Đội phó"
+                        ? t("org_ext.fst_role_vice")
+                        : r === "Thư ký"
+                          ? t("org_ext.fst_role_secretary")
+                          : t("org_ext.fst_role_member")}
                 </Button>
               ))}
             </div>
@@ -2593,9 +2630,9 @@ function Org() {
             <EmptyState
               loading={loading && fstMembers.length === 0}
               icon={ShieldCheck}
-              title="Chưa có thành viên Đội ATTP nào"
-              description="Hệ thống chưa ghi nhận danh sách thành viên Đội An toàn thực phẩm theo Quyết định số 02. Hãy bắt đầu bổ nhiệm Đội trưởng và các thành viên phụ trách."
-              actionLabel="+ Thêm thành viên Đội ATTP"
+              title={t("org_ext.fst_empty_title")}
+              description={t("org_ext.fst_empty_desc")}
+              actionLabel={t("org_ext.fst_empty_action")}
               onAction={openNewFst}
               onOpenGuide={() => setShowGuide(true)}
             />
@@ -2605,15 +2642,15 @@ function Org() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-4 w-12 text-center">STT</th>
-                    <th className="py-3 px-4">Họ và tên</th>
-                    <th className="py-3 px-4 text-center">Vai trò trong Đội</th>
-                    <th className="py-3 px-4">Chức vụ & Phòng ban</th>
-                    <th className="py-3 px-4">Trình độ / Năng lực</th>
-                    <th className="py-3 px-4">Phân công nhiệm vụ chính</th>
-                    <th className="py-3 px-4">Liên hệ</th>
-                    <th className="py-3 px-4 text-center">Trạng thái</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-3 px-4 w-12 text-center">{t("org_ext.fst_col_no")}</th>
+                    <th className="py-3 px-4">{t("org_ext.fst_col_name")}</th>
+                    <th className="py-3 px-4 text-center">{t("org_ext.fst_col_role")}</th>
+                    <th className="py-3 px-4">{t("org_ext.fst_col_position")}</th>
+                    <th className="py-3 px-4">{t("org_ext.fst_col_qual")}</th>
+                    <th className="py-3 px-4">{t("org_ext.fst_col_resp")}</th>
+                    <th className="py-3 px-4">{t("org_ext.fst_col_contact")}</th>
+                    <th className="py-3 px-4 text-center">{t("org_ext.fst_col_status")}</th>
+                    <th className="py-3 px-4 text-right">{t("org_ext.fst_col_actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2644,7 +2681,13 @@ function Org() {
                                     : "bg-blue-100 text-blue-800 border-blue-200"
                             }`}
                           >
-                            {m.role}
+                            {m.role === "Đội trưởng"
+                              ? t("org_ext.fst_role_leader")
+                              : m.role === "Đội phó"
+                                ? t("org_ext.fst_role_vice")
+                                : m.role === "Thư ký"
+                                  ? t("org_ext.fst_role_secretary")
+                                  : t("org_ext.fst_role_member")}
                           </span>
                         </td>
                         <td className="py-3 px-4">
@@ -2670,7 +2713,9 @@ function Org() {
                                 : "bg-slate-100 text-slate-600 border border-slate-200"
                             }`}
                           >
-                            {m.status === "ACTIVE" ? "Đang công tác" : "Miễn nhiệm"}
+                            {m.status === "ACTIVE"
+                              ? t("org_ext.fst_status_active")
+                              : t("org_ext.fst_status_inactive")}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -2711,7 +2756,7 @@ function Org() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm bên quan tâm, yêu cầu luật định..."
+                placeholder={t("org_ext.parties_search_ph")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 h-9 bg-white"
@@ -2724,7 +2769,7 @@ function Org() {
                 onClick={() => setPartyTypeFilter("ALL")}
                 className={partyTypeFilter === "ALL" ? "bg-emerald-600 text-white" : ""}
               >
-                Tất cả
+                {t("org_ext.parties_filter_all")}
               </Button>
               <Button
                 variant={partyTypeFilter === "INTERNAL" ? "default" : "outline"}
@@ -2732,7 +2777,7 @@ function Org() {
                 onClick={() => setPartyTypeFilter("INTERNAL")}
                 className={partyTypeFilter === "INTERNAL" ? "bg-emerald-600 text-white" : ""}
               >
-                Nội bộ
+                {t("org_ext.parties_filter_internal")}
               </Button>
               <Button
                 variant={partyTypeFilter === "EXTERNAL" ? "default" : "outline"}
@@ -2740,7 +2785,7 @@ function Org() {
                 onClick={() => setPartyTypeFilter("EXTERNAL")}
                 className={partyTypeFilter === "EXTERNAL" ? "bg-emerald-600 text-white" : ""}
               >
-                Bên ngoài
+                {t("org_ext.parties_filter_external")}
               </Button>
             </div>
           </div>
@@ -2749,9 +2794,9 @@ function Org() {
             <EmptyState
               loading={loading && parties.length === 0}
               icon={Globe}
-              title="Chưa có bên quan tâm nào"
-              description="Chưa xác định danh sách các bên quan tâm nội bộ và bên ngoài (khách hàng, cơ quan nhà nước, nhà cung cấp) cùng kỳ vọng và luật định tương ứng."
-              actionLabel="+ Thêm bên quan tâm mới"
+              title={t("org_ext.parties_empty_title")}
+              description={t("org_ext.parties_empty_desc")}
+              actionLabel={t("org_ext.parties_empty_action")}
               onAction={openNewParty}
               onOpenGuide={() => setShowGuide(true)}
             />
@@ -2760,13 +2805,13 @@ function Org() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-4">Tên bên quan tâm</th>
-                    <th className="py-3 px-4">Phân loại</th>
-                    <th className="py-3 px-4">Nhu cầu & Kỳ vọng ATTP</th>
-                    <th className="py-3 px-4">Yêu cầu luật định liên quan</th>
-                    <th className="py-3 px-4">Phương pháp & Tần suất</th>
-                    <th className="py-3 px-4">Phụ trách</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_name")}</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_type")}</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_needs")}</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_statutory")}</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_method")}</th>
+                    <th className="py-3 px-4">{t("org_ext.parties_col_owner")}</th>
+                    <th className="py-3 px-4 text-right">{t("org_ext.parties_col_actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2796,7 +2841,9 @@ function Org() {
                                 : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             }`}
                           >
-                            {p.party_type === "INTERNAL" ? "Nội bộ" : "Bên ngoài"}
+                            {p.party_type === "INTERNAL"
+                              ? t("org_ext.parties_type_internal")
+                              : t("org_ext.parties_type_external")}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-700 max-w-sm">
@@ -2852,7 +2899,7 @@ function Org() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm mã rủi ro, vấn đề bối cảnh, kế hoạch..."
+                placeholder={t("org_ext.risks_search_ph")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 h-9 bg-white"
@@ -2865,7 +2912,7 @@ function Org() {
                 onClick={() => setRiskCategoryFilter("ALL")}
                 className={riskCategoryFilter === "ALL" ? "bg-emerald-600 text-white" : ""}
               >
-                Tất cả
+                {t("org_ext.risks_filter_all")}
               </Button>
               <Button
                 variant={riskCategoryFilter === "INTERNAL" ? "default" : "outline"}
@@ -2873,7 +2920,7 @@ function Org() {
                 onClick={() => setRiskCategoryFilter("INTERNAL")}
                 className={riskCategoryFilter === "INTERNAL" ? "bg-emerald-600 text-white" : ""}
               >
-                Bối cảnh nội bộ
+                {t("org_ext.risks_filter_internal")}
               </Button>
               <Button
                 variant={riskCategoryFilter === "EXTERNAL" ? "default" : "outline"}
@@ -2881,7 +2928,7 @@ function Org() {
                 onClick={() => setRiskCategoryFilter("EXTERNAL")}
                 className={riskCategoryFilter === "EXTERNAL" ? "bg-emerald-600 text-white" : ""}
               >
-                Bối cảnh bên ngoài
+                {t("org_ext.risks_filter_external")}
               </Button>
             </div>
           </div>
@@ -2890,9 +2937,9 @@ function Org() {
             <EmptyState
               loading={loading && risks.length === 0}
               icon={Target}
-              title="Chưa có rủi ro & cơ hội bối cảnh nào"
-              description="Chưa có bảng đánh giá rủi ro và cơ hội từ bối cảnh hoạt động. Hãy lập ma trận rủi ro L x S và kế hoạch hành động kiểm soát tương ứng."
-              actionLabel="+ Ghi nhận rủi ro bối cảnh"
+              title={t("org_ext.risks_empty_title")}
+              description={t("org_ext.risks_empty_desc")}
+              actionLabel={t("org_ext.risks_empty_action")}
               onAction={openNewRisk}
               onOpenGuide={() => setShowGuide(true)}
             />
@@ -2901,15 +2948,15 @@ function Org() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-3">Mã</th>
-                    <th className="py-3 px-3">Bối cảnh</th>
-                    <th className="py-3 px-3">Vấn đề & Rủi ro ATTP</th>
-                    <th className="py-3 px-3">Cơ hội cải tiến</th>
-                    <th className="py-3 px-3 text-center">Ma trận (L x S)</th>
-                    <th className="py-3 px-3">Chiến lược</th>
-                    <th className="py-3 px-3">Kế hoạch hành động kiểm soát</th>
-                    <th className="py-3 px-3 text-center">Rủi ro dư</th>
-                    <th className="py-3 px-3 text-right">Thao tác</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_code")}</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_context")}</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_issue")}</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_opp")}</th>
+                    <th className="py-3 px-3 text-center">{t("org_ext.risks_col_matrix")}</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_strategy")}</th>
+                    <th className="py-3 px-3">{t("org_ext.risks_col_plan")}</th>
+                    <th className="py-3 px-3 text-center">{t("org_ext.risks_col_residual")}</th>
+                    <th className="py-3 px-3 text-right">{t("org_ext.risks_col_actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2937,7 +2984,9 @@ function Org() {
                                 : "bg-purple-50 text-purple-700 border border-purple-200"
                             }`}
                           >
-                            {r.issue_category === "INTERNAL" ? "Nội bộ" : "Bên ngoài"}
+                            {r.issue_category === "INTERNAL"
+                              ? t("org_ext.parties_type_internal")
+                              : t("org_ext.parties_type_external")}
                           </span>
                         </td>
                         <td className="py-3 px-3 max-w-xs">
@@ -2945,7 +2994,7 @@ function Org() {
                             {r.issue_description}
                           </div>
                           <div className="text-xs text-rose-700 mt-0.5">
-                            Rủi ro: {r.risk_description}
+                            {t("org_ext.risks_risk_prefix")} {r.risk_description}
                           </div>
                         </td>
                         <td className="py-3 px-3 text-xs text-emerald-800 max-w-xs">
@@ -2955,7 +3004,7 @@ function Org() {
                           <div className="text-xs font-semibold">
                             {r.likelihood} × {r.severity}
                           </div>
-                          <div className="mt-0.5">{getContextRiskBadge(r.risk_score)}</div>
+                          <div className="mt-0.5">{getContextRiskBadge(r.risk_score, t)}</div>
                         </td>
                         <td className="py-3 px-3 text-xs font-bold text-slate-700">
                           {r.treatment_strategy}
@@ -2963,7 +3012,9 @@ function Org() {
                         <td className="py-3 px-3 text-xs text-slate-700 max-w-sm">
                           <div>{r.action_plan}</div>
                           <div className="text-[11px] text-slate-500 mt-0.5">
-                            Hạn: <strong>{r.target_date || "--"}</strong> · Phụ trách:{" "}
+                            {t("org_ext.risks_due_prefix")}{" "}
+                            <strong>{r.target_date || "--"}</strong> ·{" "}
+                            {t("org_ext.risks_owner_prefix")}{" "}
                             <strong>{r.responsible_role}</strong>
                           </div>
                         </td>
@@ -3015,7 +3066,7 @@ function Org() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Tìm mã, chủ đề, đối tác, nội dung..."
+                placeholder={t("org_ext.comm_search_ph")}
                 value={commSearch}
                 onChange={(e) => setCommSearch(e.target.value)}
                 className="pl-9 h-9 bg-white"
@@ -3031,7 +3082,11 @@ function Org() {
                     onClick={() => setCommDirectionFilter(d)}
                     className={commDirectionFilter === d ? "bg-emerald-600 text-white" : ""}
                   >
-                    {d === "ALL" ? "Tất cả hướng" : d === "INTERNAL" ? "Nội bộ" : "Bên ngoài"}
+                    {d === "ALL"
+                      ? t("org_ext.comm_dir_all")
+                      : d === "INTERNAL"
+                        ? t("org_ext.comm_dir_internal")
+                        : t("org_ext.comm_dir_external")}
                   </Button>
                 ))}
               </div>
@@ -3045,12 +3100,12 @@ function Org() {
                     className={commStatusFilter === s ? "bg-emerald-600 text-white" : ""}
                   >
                     {s === "ALL"
-                      ? "Mọi trạng thái"
+                      ? t("org_ext.comm_status_all")
                       : s === "OPEN"
-                        ? "Mở"
+                        ? t("org_ext.comm_status_open")
                         : s === "IN_PROGRESS"
-                          ? "Đang xử lý"
-                          : "Đã đóng"}
+                          ? t("org_ext.comm_status_in_progress")
+                          : t("org_ext.comm_status_closed")}
                   </Button>
                 ))}
               </div>
@@ -3061,9 +3116,9 @@ function Org() {
             <EmptyState
               loading={loading && communications.length === 0}
               icon={MessageSquare}
-              title="Chưa có nhật ký trao đổi thông tin nào"
-              description="Chưa ghi nhận nội dung trao đổi thông tin ATTP nội bộ hoặc bên ngoài. Hãy lập nhật ký lưu vết các thông tin trao đổi quan trọng."
-              actionLabel="+ Thêm trao đổi thông tin"
+              title={t("org_ext.comm_empty_title")}
+              description={t("org_ext.comm_empty_desc")}
+              actionLabel={t("org_ext.comm_empty_action")}
               onAction={openNewComm}
               onOpenGuide={() => setShowGuide(true)}
             />
@@ -3072,15 +3127,15 @@ function Org() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-4 w-12 text-center">STT</th>
-                    <th className="py-3 px-4">Mã & Ngày</th>
-                    <th className="py-3 px-4 text-center">Hướng / Phân loại</th>
-                    <th className="py-3 px-4">Tên đối tác & Liên hệ</th>
-                    <th className="py-3 px-4">Chủ đề & Nội dung</th>
-                    <th className="py-3 px-4 text-center">Hình thức</th>
-                    <th className="py-3 px-4">Phản hồi / Hành động</th>
-                    <th className="py-3 px-4 text-center">Trạng thái</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-3 px-4 w-12 text-center">{t("org_ext.comm_col_no")}</th>
+                    <th className="py-3 px-4">{t("org_ext.comm_col_code_date")}</th>
+                    <th className="py-3 px-4 text-center">{t("org_ext.comm_col_dir_type")}</th>
+                    <th className="py-3 px-4">{t("org_ext.comm_col_party")}</th>
+                    <th className="py-3 px-4">{t("org_ext.comm_col_subject")}</th>
+                    <th className="py-3 px-4 text-center">{t("org_ext.comm_col_method")}</th>
+                    <th className="py-3 px-4">{t("org_ext.comm_col_response")}</th>
+                    <th className="py-3 px-4 text-center">{t("org_ext.comm_col_status")}</th>
+                    <th className="py-3 px-4 text-right">{t("org_ext.comm_col_actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -3117,7 +3172,9 @@ function Org() {
                                 : "bg-purple-50 text-purple-700 border-purple-200"
                             }`}
                           >
-                            {c.direction === "INTERNAL" ? "Nội bộ" : "Bên ngoài"}
+                            {c.direction === "INTERNAL"
+                              ? t("org_ext.comm_dir_internal")
+                              : t("org_ext.comm_dir_external")}
                           </span>
                           <div className="text-[10px] text-slate-500 mt-0.5 uppercase font-medium">
                             {c.party_type}
@@ -3145,15 +3202,18 @@ function Org() {
                         <td className="py-3 px-4 text-xs max-w-xs">
                           {c.response_content ? (
                             <div className="text-emerald-700">
-                              <span className="font-semibold">Phản hồi:</span> {c.response_content}
+                              <span className="font-semibold">{t("org_ext.comm_response_prefix")}</span>{" "}
+                              {c.response_content}
                             </div>
                           ) : (
-                            <span className="text-slate-400 italic">Chưa phản hồi</span>
+                            <span className="text-slate-400 italic">
+                              {t("org_ext.comm_no_response")}
+                            </span>
                           )}
                           {c.action_required && (
                             <div className="mt-1 text-rose-700 font-semibold flex items-center gap-1">
                               <AlertTriangle className="h-3 w-3 inline" />
-                              {c.action_details || "Cần xử lý"}
+                              {c.action_details || t("org_ext.comm_action_needed")}
                             </div>
                           )}
                         </td>
@@ -3168,10 +3228,10 @@ function Org() {
                             }`}
                           >
                             {c.status === "CLOSED"
-                              ? "Đã đóng"
+                              ? t("org_ext.comm_status_closed")
                               : c.status === "IN_PROGRESS"
-                                ? "Đang xử lý"
-                                : "Mở"}
+                                ? t("org_ext.comm_status_in_progress")
+                                : t("org_ext.comm_status_open")}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -3211,7 +3271,7 @@ function Org() {
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-lg text-slate-900">
-                {editingParty ? "Cập nhật bên quan tâm" : "Thêm bên quan tâm mới"}
+                {editingParty ? t("org_ext.party_modal_edit") : t("org_ext.party_modal_add")}
               </h3>
               <button
                 onClick={() => setPartyModalOpen(false)}
@@ -3225,20 +3285,20 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phân loại bối cảnh *
+                    {t("org_ext.party_label_type")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={partyForm.party_type}
                     onChange={(e) => setPartyForm({ ...partyForm, party_type: e.target.value })}
                   >
-                    <option value="EXTERNAL">Bên ngoài (Cơ quan, Khách hàng, NCC...)</option>
-                    <option value="INTERNAL">Nội bộ (BGĐ, CBCNV, Cổ đông...)</option>
+                    <option value="EXTERNAL">{t("org_ext.party_opt_external")}</option>
+                    <option value="INTERNAL">{t("org_ext.party_opt_internal")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tần suất rà soát
+                    {t("org_ext.party_label_freq")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
@@ -3247,20 +3307,20 @@ function Org() {
                       setPartyForm({ ...partyForm, review_frequency: e.target.value })
                     }
                   >
-                    <option value="Hàng quý">Hàng quý</option>
-                    <option value="6 tháng/lần">6 tháng/lần</option>
-                    <option value="Hàng năm">Hàng năm</option>
+                    <option value="Hàng quý">{t("org_ext.party_freq_quarterly")}</option>
+                    <option value="6 tháng/lần">{t("org_ext.party_freq_semiannual")}</option>
+                    <option value="Hàng năm">{t("org_ext.party_freq_annual")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Tên bên quan tâm *
+                  {t("org_ext.party_label_name")}
                 </label>
                 <Input
                   required
-                  placeholder="Ví dụ: Cơ quan quản lý ATTP, Chuỗi bán lẻ..."
+                  placeholder={t("org_ext.party_ph_name")}
                   value={partyForm.party_name}
                   onChange={(e) => setPartyForm({ ...partyForm, party_name: e.target.value })}
                 />
@@ -3268,13 +3328,13 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nhu cầu và mong đợi về ATTP *
+                  {t("org_ext.party_label_needs")}
                 </label>
                 <textarea
                   required
                   rows={3}
                   className="w-full border rounded-md p-2 text-xs"
-                  placeholder="Yêu cầu chất lượng, hồ sơ chứng nhận, thời gian giao hàng..."
+                  placeholder={t("org_ext.party_ph_needs")}
                   value={partyForm.needs_and_expectations}
                   onChange={(e) =>
                     setPartyForm({ ...partyForm, needs_and_expectations: e.target.value })
@@ -3284,10 +3344,10 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Yêu cầu luật định & quy chuẩn liên quan
+                  {t("org_ext.party_label_statutory")}
                 </label>
                 <Input
-                  placeholder="Luật ATTP 55/2010, Nghị định 15/2018, QCVN..."
+                  placeholder={t("org_ext.party_ph_statutory")}
                   value={partyForm.statutory_requirements}
                   onChange={(e) =>
                     setPartyForm({ ...partyForm, statutory_requirements: e.target.value })
@@ -3298,10 +3358,10 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phương pháp theo dõi
+                    {t("org_ext.party_label_method")}
                   </label>
                   <Input
-                    placeholder="Kiểm tra định kỳ, khảo sát..."
+                    placeholder={t("org_ext.party_ph_method")}
                     value={partyForm.monitoring_method}
                     onChange={(e) =>
                       setPartyForm({ ...partyForm, monitoring_method: e.target.value })
@@ -3310,10 +3370,10 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Bộ phận phụ trách
+                    {t("org_ext.party_label_owner")}
                   </label>
                   <Input
-                    placeholder="Ban QLCL & ATTP"
+                    placeholder={t("org_ext.party_ph_owner")}
                     value={partyForm.responsible_role}
                     onChange={(e) =>
                       setPartyForm({ ...partyForm, responsible_role: e.target.value })
@@ -3324,10 +3384,10 @@ function Org() {
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <Button type="button" variant="outline" onClick={() => setPartyModalOpen(false)}>
-                  Hủy bỏ
+                  {t("org_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700">
-                  Lưu thông tin
+                  {t("org_ext.party_btn_save")}
                 </Button>
               </div>
             </form>
@@ -3341,7 +3401,7 @@ function Org() {
           <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-lg text-slate-900">
-                {editingRisk ? "Cập nhật rủi ro bối cảnh" : "Ghi nhận rủi ro & cơ hội bối cảnh mới"}
+                {editingRisk ? t("org_ext.risk_modal_edit") : t("org_ext.risk_modal_add")}
               </h3>
               <button
                 onClick={() => setRiskModalOpen(false)}
@@ -3355,7 +3415,7 @@ function Org() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mã rủi ro *
+                    {t("org_ext.risk_label_code")}
                   </label>
                   <Input
                     required
@@ -3366,20 +3426,20 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Bối cảnh phát sinh
+                    {t("org_ext.risk_label_cat")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={riskForm.issue_category}
                     onChange={(e) => setRiskForm({ ...riskForm, issue_category: e.target.value })}
                   >
-                    <option value="EXTERNAL">Bối cảnh bên ngoài</option>
-                    <option value="INTERNAL">Bối cảnh nội bộ</option>
+                    <option value="EXTERNAL">{t("org_ext.risk_opt_external")}</option>
+                    <option value="INTERNAL">{t("org_ext.risk_opt_internal")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Chiến lược xử lý
+                    {t("org_ext.risk_label_strategy")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
@@ -3388,21 +3448,21 @@ function Org() {
                       setRiskForm({ ...riskForm, treatment_strategy: e.target.value })
                     }
                   >
-                    <option value="MITIGATE">Giảm thiểu (Mitigate)</option>
-                    <option value="ACCEPT">Chấp nhận (Accept)</option>
-                    <option value="AVOID">Né tránh (Avoid)</option>
-                    <option value="TRANSFER">Chuyển giao (Transfer)</option>
+                    <option value="MITIGATE">{t("org_ext.risk_strat_mitigate")}</option>
+                    <option value="ACCEPT">{t("org_ext.risk_strat_accept")}</option>
+                    <option value="AVOID">{t("org_ext.risk_strat_avoid")}</option>
+                    <option value="TRANSFER">{t("org_ext.risk_strat_transfer")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Vấn đề bối cảnh (Issue) *
+                  {t("org_ext.risk_label_issue")}
                 </label>
                 <Input
                   required
-                  placeholder="Ví dụ: Hạn mặn ảnh hưởng nguồn cung nông sản tươi..."
+                  placeholder={t("org_ext.risk_ph_issue")}
                   value={riskForm.issue_description}
                   onChange={(e) => setRiskForm({ ...riskForm, issue_description: e.target.value })}
                 />
@@ -3411,25 +3471,25 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Nguy cơ/Rủi ro ATTP *
+                    {t("org_ext.risk_label_desc")}
                   </label>
                   <textarea
                     required
                     rows={2}
                     className="w-full border rounded-md p-2 text-xs"
-                    placeholder="Dư lượng hoạt chất BVTV vượt ngưỡng MRLs..."
+                    placeholder={t("org_ext.risk_ph_desc")}
                     value={riskForm.risk_description}
                     onChange={(e) => setRiskForm({ ...riskForm, risk_description: e.target.value })}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Cơ hội cải tiến (Opportunity)
+                    {t("org_ext.risk_label_opp")}
                   </label>
                   <textarea
                     rows={2}
                     className="w-full border rounded-md p-2 text-xs"
-                    placeholder="Xây dựng vùng trồng bao tiêu công nghệ cao..."
+                    placeholder={t("org_ext.risk_ph_opp")}
                     value={riskForm.opportunity_description}
                     onChange={(e) =>
                       setRiskForm({ ...riskForm, opportunity_description: e.target.value })
@@ -3441,12 +3501,12 @@ function Org() {
               {/* Ma trận L x S */}
               <div className="p-3 bg-slate-50 border rounded-lg">
                 <div className="text-xs font-bold text-slate-700 mb-2">
-                  Đánh giá ma trận rủi ro ban đầu (L × S):
+                  {t("org_ext.risk_matrix_title")}
                 </div>
                 <div className="grid grid-cols-3 gap-3 items-center">
                   <div>
                     <label className="block text-[11px] text-slate-600 mb-1">
-                      Khả năng (L: 1-5)
+                      {t("org_ext.risk_label_l")}
                     </label>
                     <select
                       className="w-full border rounded p-1.5 bg-white text-xs"
@@ -3455,16 +3515,16 @@ function Org() {
                         setRiskForm({ ...riskForm, likelihood: Number(e.target.value) })
                       }
                     >
-                      <option value={1}>1 - Hiếm khi</option>
-                      <option value={2}>2 - Ít khi</option>
-                      <option value={3}>3 - Thỉnh thoảng</option>
-                      <option value={4}>4 - Thường xuyên</option>
-                      <option value={5}>5 - Rất thường xuyên</option>
+                      <option value={1}>{t("org_ext.risk_l_1")}</option>
+                      <option value={2}>{t("org_ext.risk_l_2")}</option>
+                      <option value={3}>{t("org_ext.risk_l_3")}</option>
+                      <option value={4}>{t("org_ext.risk_l_4")}</option>
+                      <option value={5}>{t("org_ext.risk_l_5")}</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-[11px] text-slate-600 mb-1">
-                      Mức độ nghiêm trọng (S: 1-5)
+                      {t("org_ext.risk_label_s")}
                     </label>
                     <select
                       className="w-full border rounded p-1.5 bg-white text-xs"
@@ -3473,19 +3533,19 @@ function Org() {
                         setRiskForm({ ...riskForm, severity: Number(e.target.value) })
                       }
                     >
-                      <option value={1}>1 - Rất nhỏ</option>
-                      <option value={2}>2 - Nhỏ</option>
-                      <option value={3}>3 - Trung bình</option>
-                      <option value={4}>4 - Lớn</option>
-                      <option value={5}>5 - Rất nghiêm trọng</option>
+                      <option value={1}>{t("org_ext.risk_s_1")}</option>
+                      <option value={2}>{t("org_ext.risk_s_2")}</option>
+                      <option value={3}>{t("org_ext.risk_s_3")}</option>
+                      <option value={4}>{t("org_ext.risk_s_4")}</option>
+                      <option value={5}>{t("org_ext.risk_s_5")}</option>
                     </select>
                   </div>
                   <div className="text-center">
                     <div className="text-[11px] text-slate-500 font-medium">
-                      Điểm rủi ro (R = L × S):
+                      {t("org_ext.risk_score_label")}
                     </div>
                     <div className="mt-1">
-                      {getContextRiskBadge(riskForm.likelihood * riskForm.severity)}
+                      {getContextRiskBadge(riskForm.likelihood * riskForm.severity, t)}
                     </div>
                   </div>
                 </div>
@@ -3493,13 +3553,13 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Kế hoạch hành động ứng phó & kiểm soát *
+                  {t("org_ext.risk_label_plan")}
                 </label>
                 <textarea
                   required
                   rows={3}
                   className="w-full border rounded-md p-2 text-xs"
-                  placeholder="Tăng cường test nhanh IQC, ký cam kết kỹ thuật vùng trồng..."
+                  placeholder={t("org_ext.risk_ph_plan")}
                   value={riskForm.action_plan}
                   onChange={(e) => setRiskForm({ ...riskForm, action_plan: e.target.value })}
                 />
@@ -3508,7 +3568,7 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Người / Bộ phận phụ trách
+                    {t("org_ext.risk_label_owner")}
                   </label>
                   <Input
                     value={riskForm.responsible_role}
@@ -3517,7 +3577,7 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Thời hạn hoàn thành
+                    {t("org_ext.risk_label_due")}
                   </label>
                   <Input
                     type="date"
@@ -3530,7 +3590,7 @@ function Org() {
               <div className="grid grid-cols-3 gap-3 p-3 bg-emerald-50/50 border border-emerald-100 rounded-lg">
                 <div>
                   <label className="block text-[11px] text-emerald-800 mb-1 font-semibold">
-                    Khả năng sau xử lý
+                    {t("org_ext.risk_label_res_l")}
                   </label>
                   <select
                     className="w-full border rounded p-1.5 bg-white text-xs"
@@ -3539,14 +3599,14 @@ function Org() {
                       setRiskForm({ ...riskForm, residual_likelihood: Number(e.target.value) })
                     }
                   >
-                    <option value={1}>1 - Hiếm khi</option>
-                    <option value={2}>2 - Ít khi</option>
-                    <option value={3}>3 - Thỉnh thoảng</option>
+                    <option value={1}>{t("org_ext.risk_l_1")}</option>
+                    <option value={2}>{t("org_ext.risk_l_2")}</option>
+                    <option value={3}>{t("org_ext.risk_l_3")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] text-emerald-800 mb-1 font-semibold">
-                    Mức độ sau xử lý
+                    {t("org_ext.risk_label_res_s")}
                   </label>
                   <select
                     className="w-full border rounded p-1.5 bg-white text-xs"
@@ -3555,25 +3615,29 @@ function Org() {
                       setRiskForm({ ...riskForm, residual_severity: Number(e.target.value) })
                     }
                   >
-                    <option value={1}>1 - Rất nhỏ</option>
-                    <option value={2}>2 - Nhỏ</option>
-                    <option value={3}>3 - Trung bình</option>
+                    <option value={1}>{t("org_ext.risk_s_1")}</option>
+                    <option value={2}>{t("org_ext.risk_s_2")}</option>
+                    <option value={3}>{t("org_ext.risk_s_3")}</option>
                   </select>
                 </div>
                 <div className="text-center pt-2">
-                  <div className="text-[11px] text-emerald-800 font-semibold">Rủi ro còn lại:</div>
+                  <div className="text-[11px] text-emerald-800 font-semibold">
+                    {t("org_ext.risk_res_score_label")}
+                  </div>
                   <div className="font-bold text-emerald-700 mt-1">
-                    {riskForm.residual_likelihood * riskForm.residual_severity} điểm
+                    {t("org_ext.risk_res_points", {
+                      score: riskForm.residual_likelihood * riskForm.residual_severity,
+                    })}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <Button type="button" variant="outline" onClick={() => setRiskModalOpen(false)}>
-                  Hủy bỏ
+                  {t("org_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700">
-                  Lưu rủi ro
+                  {t("org_ext.risk_btn_save")}
                 </Button>
               </div>
             </form>
@@ -3587,9 +3651,7 @@ function Org() {
           <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-lg text-slate-900">
-                {editingComm
-                  ? "Cập nhật trao đổi thông tin ATTP"
-                  : "Ghi nhận trao đổi thông tin ATTP mới"}
+                {editingComm ? t("org_ext.comm_modal_edit") : t("org_ext.comm_modal_add")}
               </h3>
               <button
                 onClick={() => setCommModalOpen(false)}
@@ -3603,7 +3665,7 @@ function Org() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mã theo dõi *
+                    {t("org_ext.comm_label_code")}
                   </label>
                   <Input
                     required
@@ -3613,32 +3675,32 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Hướng thông tin *
+                    {t("org_ext.comm_label_dir")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={commForm.direction}
                     onChange={(e) => setCommForm({ ...commForm, direction: e.target.value })}
                   >
-                    <option value="EXTERNAL">Bên ngoài (External)</option>
-                    <option value="INTERNAL">Nội bộ (Internal)</option>
+                    <option value="EXTERNAL">{t("org_ext.comm_opt_dir_ext")}</option>
+                    <option value="INTERNAL">{t("org_ext.comm_opt_dir_int")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phân loại đối tượng *
+                    {t("org_ext.comm_label_party_type")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={commForm.party_type}
                     onChange={(e) => setCommForm({ ...commForm, party_type: e.target.value })}
                   >
-                    <option value="CUSTOMER">Khách hàng (Customer)</option>
-                    <option value="SUPPLIER">Nhà cung cấp (Supplier)</option>
-                    <option value="AUTHORITY">Cơ quan thẩm quyền (Authority)</option>
-                    <option value="EMPLOYEE">Cán bộ công nhân viên (Employee)</option>
-                    <option value="COMMUNITY">Cộng đồng dân cư (Community)</option>
-                    <option value="OTHER">Khác (Other)</option>
+                    <option value="CUSTOMER">{t("org_ext.comm_opt_customer")}</option>
+                    <option value="SUPPLIER">{t("org_ext.comm_opt_supplier")}</option>
+                    <option value="AUTHORITY">{t("org_ext.comm_opt_authority")}</option>
+                    <option value="EMPLOYEE">{t("org_ext.comm_opt_employee")}</option>
+                    <option value="COMMUNITY">{t("org_ext.comm_opt_community")}</option>
+                    <option value="OTHER">{t("org_ext.comm_opt_other")}</option>
                   </select>
                 </div>
               </div>
@@ -3646,21 +3708,21 @@ function Org() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tên cơ quan / Đối tác / Cá nhân *
+                    {t("org_ext.comm_label_party_name")}
                   </label>
                   <Input
                     required
-                    placeholder="Chi cục ATVSTP, Khách hàng..."
+                    placeholder={t("org_ext.comm_ph_party_name")}
                     value={commForm.party_name}
                     onChange={(e) => setCommForm({ ...commForm, party_name: e.target.value })}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Người / Thông tin liên hệ
+                    {t("org_ext.comm_label_contact")}
                   </label>
                   <Input
-                    placeholder="SĐT, Email, Người đại diện..."
+                    placeholder={t("org_ext.comm_ph_contact")}
                     value={commForm.contact_person}
                     onChange={(e) => setCommForm({ ...commForm, contact_person: e.target.value })}
                   />
@@ -3669,11 +3731,11 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Chủ đề trao đổi *
+                  {t("org_ext.comm_label_subject")}
                 </label>
                 <Input
                   required
-                  placeholder="Kế hoạch thanh tra, phản hồi chất lượng, cảnh báo thu hồi..."
+                  placeholder={t("org_ext.comm_ph_subject")}
                   value={commForm.subject}
                   onChange={(e) => setCommForm({ ...commForm, subject: e.target.value })}
                 />
@@ -3681,13 +3743,13 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nội dung chi tiết *
+                  {t("org_ext.comm_label_content")}
                 </label>
                 <textarea
                   required
                   rows={3}
                   className="w-full border rounded-md p-2 text-xs"
-                  placeholder="Nội dung cụ thể cuộc gọi, công văn, email hoặc biên bản làm việc..."
+                  placeholder={t("org_ext.comm_ph_content")}
                   value={commForm.content}
                   onChange={(e) => setCommForm({ ...commForm, content: e.target.value })}
                 />
@@ -3696,25 +3758,25 @@ function Org() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Hình thức tiếp nhận/gửi *
+                    {t("org_ext.comm_label_method")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={commForm.method}
                     onChange={(e) => setCommForm({ ...commForm, method: e.target.value })}
                   >
-                    <option value="EMAIL">Email</option>
-                    <option value="DISPATCH">Công văn / Văn bản</option>
-                    <option value="MEETING">Họp trực tiếp</option>
-                    <option value="HOTLINE">Hotline / Điện thoại</option>
-                    <option value="INSPECTION">Đoàn thanh kiểm tra</option>
-                    <option value="NOTICE">Thông báo nội bộ</option>
-                    <option value="OTHER">Khác</option>
+                    <option value="EMAIL">{t("org_ext.comm_opt_email")}</option>
+                    <option value="DISPATCH">{t("org_ext.comm_opt_dispatch")}</option>
+                    <option value="MEETING">{t("org_ext.comm_opt_meeting")}</option>
+                    <option value="HOTLINE">{t("org_ext.comm_opt_hotline")}</option>
+                    <option value="INSPECTION">{t("org_ext.comm_opt_inspection")}</option>
+                    <option value="NOTICE">{t("org_ext.comm_opt_notice")}</option>
+                    <option value="OTHER">{t("org_ext.comm_opt_other_method")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ngày phát sinh *
+                    {t("org_ext.comm_label_date")}
                   </label>
                   <Input
                     type="date"
@@ -3725,7 +3787,7 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Người/Bộ phận phụ trách *
+                    {t("org_ext.comm_label_owner")}
                   </label>
                   <Input
                     required
@@ -3739,17 +3801,17 @@ function Org() {
 
               <div className="p-3 bg-slate-50 border rounded-lg space-y-3">
                 <div className="font-semibold text-xs text-slate-700">
-                  Phản hồi & Hành động xử lý:
+                  {t("org_ext.comm_section_response")}
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nội dung phản hồi / Giải quyết
+                      {t("org_ext.comm_label_resp_content")}
                     </label>
                     <textarea
                       rows={2}
                       className="w-full border rounded-md p-2 text-xs bg-white"
-                      placeholder="Nội dung đã phản hồi hoặc xử lý cho đối tác..."
+                      placeholder={t("org_ext.comm_ph_resp_content")}
                       value={commForm.response_content}
                       onChange={(e) =>
                         setCommForm({ ...commForm, response_content: e.target.value })
@@ -3758,7 +3820,7 @@ function Org() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Ngày phản hồi
+                      {t("org_ext.comm_label_resp_date")}
                     </label>
                     <Input
                       type="date"
@@ -3776,7 +3838,7 @@ function Org() {
                           }
                           className="rounded border-slate-300 text-rose-600 h-4 w-4"
                         />
-                        Cần hành động khắc phục/CAPA
+                        {t("org_ext.comm_label_action_req")}
                       </label>
                     </div>
                   </div>
@@ -3785,10 +3847,10 @@ function Org() {
                 {commForm.action_required && (
                   <div>
                     <label className="block text-xs font-semibold text-rose-800 mb-1">
-                      Chi tiết hành động yêu cầu:
+                      {t("org_ext.comm_label_action_details")}
                     </label>
                     <Input
-                      placeholder="Mô tả hành động cần thực hiện, liên kết CAPA..."
+                      placeholder={t("org_ext.comm_ph_action_details")}
                       value={commForm.action_details}
                       onChange={(e) => setCommForm({ ...commForm, action_details: e.target.value })}
                       className="bg-white border-rose-200"
@@ -3800,24 +3862,24 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Trạng thái hồ sơ *
+                    {t("org_ext.comm_label_status")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={commForm.status}
                     onChange={(e) => setCommForm({ ...commForm, status: e.target.value })}
                   >
-                    <option value="OPEN">Mở (Open - Đang chờ xử lý)</option>
-                    <option value="IN_PROGRESS">Đang xử lý (In Progress)</option>
-                    <option value="CLOSED">Đã đóng (Closed - Hoàn tất)</option>
+                    <option value="OPEN">{t("org_ext.comm_opt_open")}</option>
+                    <option value="IN_PROGRESS">{t("org_ext.comm_opt_in_progress")}</option>
+                    <option value="CLOSED">{t("org_ext.comm_opt_closed")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ghi chú thêm
+                    {t("org_ext.comm_label_notes")}
                   </label>
                   <Input
-                    placeholder="Ghi chú hồ sơ lưu trữ..."
+                    placeholder={t("org_ext.comm_ph_notes")}
                     value={commForm.notes}
                     onChange={(e) => setCommForm({ ...commForm, notes: e.target.value })}
                   />
@@ -3826,10 +3888,10 @@ function Org() {
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <Button type="button" variant="outline" onClick={() => setCommModalOpen(false)}>
-                  Hủy bỏ
+                  {t("org_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  Lưu nhật ký
+                  {t("org_ext.comm_btn_save")}
                 </Button>
               </div>
             </form>
@@ -3844,9 +3906,9 @@ function Org() {
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 className="font-bold text-lg text-slate-900">
-                  {editingFst ? "Cập nhật thành viên Đội ATTP" : "Bổ nhiệm thành viên Đội ATTP"}
+                  {editingFst ? t("org_ext.fst_modal_edit") : t("org_ext.fst_modal_add")}
                 </h3>
-                <p className="text-xs text-slate-500">Căn cứ Quyết định 02/QĐ-ATTP-2026</p>
+                <p className="text-xs text-slate-500">{t("org_ext.fst_modal_sub")}</p>
               </div>
               <button
                 onClick={() => setFstModalOpen(false)}
@@ -3859,11 +3921,11 @@ function Org() {
             <form onSubmit={handleSaveFst} className="space-y-3.5 text-sm">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Họ và tên *
+                  {t("org_ext.fst_label_name")}
                 </label>
                 <Input
                   required
-                  placeholder="Ví dụ: Trần Minh Hoàng"
+                  placeholder={t("org_ext.fst_ph_name")}
                   value={fstForm.full_name}
                   onChange={(e) => setFstForm({ ...fstForm, full_name: e.target.value })}
                 />
@@ -3872,30 +3934,30 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Vai trò trong Đội (QĐ 02) *
+                    {t("org_ext.fst_label_role")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm font-semibold"
                     value={fstForm.role}
                     onChange={(e) => setFstForm({ ...fstForm, role: e.target.value })}
                   >
-                    <option value="Đội trưởng">Đội trưởng (Team Leader)</option>
-                    <option value="Đội phó">Đội phó (Vice Leader)</option>
-                    <option value="Thư ký">Thư ký (Team Secretary)</option>
-                    <option value="Đội viên">Đội viên (Team Member)</option>
+                    <option value="Đội trưởng">{t("org_ext.fst_opt_leader")}</option>
+                    <option value="Đội phó">{t("org_ext.fst_opt_vice")}</option>
+                    <option value="Thư ký">{t("org_ext.fst_opt_secretary")}</option>
+                    <option value="Đội viên">{t("org_ext.fst_opt_member")}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Trạng thái bổ nhiệm *
+                    {t("org_ext.fst_label_status")}
                   </label>
                   <select
                     className="w-full border rounded-md p-2 bg-white text-sm"
                     value={fstForm.status}
                     onChange={(e) => setFstForm({ ...fstForm, status: e.target.value })}
                   >
-                    <option value="ACTIVE">Đang công tác (Active)</option>
-                    <option value="INACTIVE">Miễn nhiệm (Inactive)</option>
+                    <option value="ACTIVE">{t("org_ext.fst_opt_active")}</option>
+                    <option value="INACTIVE">{t("org_ext.fst_opt_inactive")}</option>
                   </select>
                 </div>
               </div>
@@ -3903,22 +3965,22 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phòng ban công tác *
+                    {t("org_ext.fst_label_dept")}
                   </label>
                   <Input
                     required
-                    placeholder="Phòng QLCL, Phòng Sản xuất..."
+                    placeholder={t("org_ext.fst_ph_dept")}
                     value={fstForm.department}
                     onChange={(e) => setFstForm({ ...fstForm, department: e.target.value })}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Chức vụ chuyên môn *
+                    {t("org_ext.fst_label_job")}
                   </label>
                   <Input
                     required
-                    placeholder="Trưởng phòng, Kỹ sư, Giám sát..."
+                    placeholder={t("org_ext.fst_ph_job")}
                     value={fstForm.job_title}
                     onChange={(e) => setFstForm({ ...fstForm, job_title: e.target.value })}
                   />
@@ -3928,7 +3990,7 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Số quyết định
+                    {t("org_ext.fst_label_dec_num")}
                   </label>
                   <Input
                     value={fstForm.decision_number}
@@ -3937,7 +3999,7 @@ function Org() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ngày quyết định
+                    {t("org_ext.fst_label_dec_date")}
                   </label>
                   <Input
                     type="date"
@@ -3949,10 +4011,10 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Trình độ chuyên môn & Đào tạo ATTP
+                  {t("org_ext.fst_label_qual")}
                 </label>
                 <Input
-                  placeholder="Kỹ sư CNSH, Chứng chỉ HACCP/ISO 22000 Lead Auditor..."
+                  placeholder={t("org_ext.fst_ph_qual")}
                   value={fstForm.qualification}
                   onChange={(e) => setFstForm({ ...fstForm, qualification: e.target.value })}
                 />
@@ -3960,12 +4022,12 @@ function Org() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nhiệm vụ phân công trong Đội ATTP
+                  {t("org_ext.fst_label_resp")}
                 </label>
                 <textarea
                   rows={3}
                   className="w-full border rounded-md p-2 text-xs"
-                  placeholder="Chịu trách nhiệm phân tích mối nguy, giám sát điểm CCP, thẩm tra kế hoạch PRP..."
+                  placeholder={t("org_ext.fst_ph_resp")}
                   value={fstForm.responsibilities}
                   onChange={(e) => setFstForm({ ...fstForm, responsibilities: e.target.value })}
                 />
@@ -3974,7 +4036,7 @@ function Org() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Số điện thoại
+                    {t("org_ext.fst_label_phone")}
                   </label>
                   <Input
                     placeholder="0908 xxx xxx"
@@ -3983,7 +4045,9 @@ function Org() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {t("org_ext.fst_label_email")}
+                  </label>
                   <Input
                     type="email"
                     placeholder="email@company.com"
@@ -3995,10 +4059,10 @@ function Org() {
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <Button type="button" variant="outline" onClick={() => setFstModalOpen(false)}>
-                  Hủy bỏ
+                  {t("org_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  Lưu thành viên
+                  {t("org_ext.fst_btn_save")}
                 </Button>
               </div>
             </form>

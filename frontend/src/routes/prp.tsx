@@ -475,7 +475,7 @@ function PRPModule() {
       if (faRes.status === "fulfilled") setFirstAidLogs(faRes.value.data);
     } catch (err: any) {
       console.error(err);
-      toast.error("Không thể tải dữ liệu PRP: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_load_error") + (err.response?.data?.detail || err.message));
     } finally {
       setLoading(false);
     }
@@ -700,25 +700,25 @@ function PRPModule() {
 
       if (editingPestLog) {
         await api.put(`/haccp/pest-control-logs/${editingPestLog.log_id}`, payload);
-        toast.success("Cập nhật nhật ký bẫy chuột & côn trùng thành công!");
+        toast.success(t("prp_ext.toast_pest_updated"));
       } else {
         await api.post("/haccp/pest-control-logs", payload);
-        toast.success("Lập báo cáo kiểm tra bẫy côn trùng thành công!");
+        toast.success(t("prp_ext.toast_pest_created"));
       }
       setShowPestModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi lưu nhật ký bẫy côn trùng: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_pest_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const executeDeletePestLog = async (item: PestControlLog) => {
     try {
       await api.delete(`/haccp/pest-control-logs/${item.log_id}`);
-      toast.success("Đã xóa báo cáo kiểm tra bẫy côn trùng!");
+      toast.success(t("prp_ext.toast_pest_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể xóa: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -732,48 +732,48 @@ function PRPModule() {
               <div style="font-size: 11px; margin-top: 4px;">ISO 22000:2018 / HACCP</div>
             </td>
             <td style="width: 50%; text-align: center; border: 1px solid #333; padding: 8px;">
-              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">BÁO CÁO KIỂM TRA BẪY CHUỘT, CÔN TRÙNG & ĐÈN BẮT MUỖI</h2>
-              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">(Kèm theo Quy trình Kiểm soát Sinh vật gây hại QT-SVGH)</div>
+              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">${t("prp_ext.print_pest_title")}</h2>
+              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">${t("prp_ext.print_pest_subtitle")}</div>
             </td>
             <td style="width: 25%; font-size: 11px; border: 1px solid #333; padding: 8px;">
-              <div><strong>Mã biểu mẫu:</strong> BM01-SVGH</div>
-              <div><strong>Lần ban hành:</strong> 02</div>
-              <div><strong>Mã phiếu:</strong> ${log.log_code}</div>
-              <div><strong>Ngày kiểm:</strong> ${log.check_date}</div>
+              <div><strong>${t("prp_ext.print_form_code")}</strong> BM01-SVGH</div>
+              <div><strong>${t("prp_ext.print_issue_no")}</strong> 02</div>
+              <div><strong>${t("prp_ext.print_doc_code")}</strong> ${log.log_code}</div>
+              <div><strong>${t("prp_ext.print_check_date")}</strong> ${log.check_date}</div>
             </td>
           </tr>
         </table>
 
         <div style="margin-bottom: 12px; display: flex; justify-content: space-between;">
-          <div><strong>Người kiểm tra:</strong> ${log.inspector_name}</div>
-          <div><strong>Tổng số sinh vật bắt được:</strong> <span style="font-weight: bold; color: #b91c1c;">${log.total_pests_caught}</span> con</div>
-          <div><strong>Trạng thái:</strong> ${log.status === "COMPLETED" ? "ĐÃ HOÀN TẤT" : log.status}</div>
+          <div><strong>${t("prp_ext.print_inspector")}</strong> ${log.inspector_name}</div>
+          <div><strong>${t("prp_ext.print_total_caught")}</strong> <span style="font-weight: bold; color: #b91c1c;">${log.total_pests_caught}</span> ${t("prp_ext.print_unit_pests")}</div>
+          <div><strong>${t("prp_ext.print_status")}</strong> ${log.status === "COMPLETED" ? t("prp_ext.print_status_done") : log.status}</div>
         </div>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;">
           <thead>
             <tr style="background: #f1f5f9; text-align: center;">
-              <th style="border: 1px solid #333; padding: 6px; width: 40px;">STT</th>
-              <th style="border: 1px solid #333; padding: 6px;">Vị trí đặt bẫy / đèn</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 140px;">Loại bẫy / Thiết bị</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px;">Tình trạng bẫy</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px;">Tình trạng mồi / keo</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 70px;">Bắt được</th>
-              <th style="border: 1px solid #333; padding: 6px;">Ghi chú / Hành động tại chỗ</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 40px;">${t("prp_ext.print_th_no")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_pest_th_loc")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 140px;">${t("prp_ext.print_pest_th_type")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px;">${t("prp_ext.print_pest_th_cond")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px;">${t("prp_ext.print_pest_th_bait")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 70px;">${t("prp_ext.print_pest_th_caught")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_pest_th_note")}</th>
             </tr>
           </thead>
           <tbody>
             ${(log.trap_locations || [])
               .map(
-                (t, idx) => `
+                (trap, idx) => `
               <tr>
-                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${t.trap_number || idx + 1}</td>
-                <td style="border: 1px solid #333; padding: 6px;">${t.location}</td>
-                <td style="border: 1px solid #333; padding: 6px;">${t.trap_type}</td>
-                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${t.status}</td>
-                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${t.bait_status}</td>
-                <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold; ${t.pests_caught > 0 ? "color: red;" : ""}">${t.pests_caught}</td>
-                <td style="border: 1px solid #333; padding: 6px;">${t.notes || ""}</td>
+                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${trap.trap_number || idx + 1}</td>
+                <td style="border: 1px solid #333; padding: 6px;">${trap.location}</td>
+                <td style="border: 1px solid #333; padding: 6px;">${trap.trap_type}</td>
+                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${trap.status}</td>
+                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${trap.bait_status}</td>
+                <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold; ${trap.pests_caught > 0 ? "color: red;" : ""}">${trap.pests_caught}</td>
+                <td style="border: 1px solid #333; padding: 6px;">${trap.notes || ""}</td>
               </tr>
             `,
               )
@@ -782,21 +782,21 @@ function PRPModule() {
         </table>
 
         <div style="border: 1px solid #333; padding: 10px; margin-bottom: 30px; background: #fafafa;">
-          <strong>Biện pháp khắc phục / Hành động phòng ngừa:</strong>
-          <p style="margin: 6px 0 0 0;">${log.corrective_actions || "Hệ thống bẫy hoạt động bình thường, không phát hiện vi phạm quy chuẩn an toàn sinh học."}</p>
+          <strong>${t("prp_ext.print_pest_corr_title")}</strong>
+          <p style="margin: 6px 0 0 0;">${log.corrective_actions || t("prp_ext.print_pest_corr_default")}</p>
         </div>
 
         <table style="width: 100%; text-align: center; border: none;">
           <tr>
             <td style="width: 50%;">
-              <strong>NGƯỜI KIỂM TRA</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_pest_sig_left")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>${log.inspector_name}</strong>
             </td>
             <td style="width: 50%;">
-              <strong>TRƯỞNG BAN ISO / QA DUYỆT</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_pest_sig_right")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>Nguyễn Văn An</strong>
             </td>
@@ -846,25 +846,25 @@ function PRPModule() {
 
       if (editingAllergen) {
         await api.put(`/haccp/allergen-controls/${editingAllergen.allergen_id}`, payload);
-        toast.success("Cập nhật danh mục dị nguyên thành công!");
+        toast.success(t("prp_ext.toast_allergen_updated"));
       } else {
         await api.post("/haccp/allergen-controls", payload);
-        toast.success("Thêm mới kiểm soát chất gây dị ứng thành công!");
+        toast.success(t("prp_ext.toast_allergen_created"));
       }
       setShowAllergenModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi lưu dị nguyên: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_allergen_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const executeDeleteAllergen = async (item: AllergenControl) => {
     try {
       await api.delete(`/haccp/allergen-controls/${item.allergen_id}`);
-      toast.success("Đã xóa chất gây dị ứng!");
+      toast.success(t("prp_ext.toast_allergen_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể xóa: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -878,13 +878,13 @@ function PRPModule() {
               <div style="font-size: 11px; margin-top: 4px;">ISO 22000:2018 / PRP</div>
             </td>
             <td style="width: 50%; text-align: center; border: 1px solid #333; padding: 8px;">
-              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">DANH MỤC NHẬN DIỆN VÀ KIỂM SOÁT CHẤT GÂY DỊ ỨNG (ALLERGENS)</h2>
-              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">(Kèm theo Quy trình Kiểm soát Chất gây Dị ứng QT-CGDU)</div>
+              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">${t("prp_ext.print_alg_title")}</h2>
+              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">${t("prp_ext.print_alg_subtitle")}</div>
             </td>
             <td style="width: 25%; font-size: 11px; border: 1px solid #333; padding: 8px;">
-              <div><strong>Mã biểu mẫu:</strong> BM01-CGDU</div>
-              <div><strong>Lần ban hành:</strong> 01</div>
-              <div><strong>Ngày in:</strong> ${new Date().toLocaleDateString("vi-VN")}</div>
+              <div><strong>${t("prp_ext.print_form_code")}</strong> BM01-CGDU</div>
+              <div><strong>${t("prp_ext.print_issue_no")}</strong> 01</div>
+              <div><strong>${t("prp_ext.print_date_label")}</strong> ${new Date().toLocaleDateString("vi-VN")}</div>
             </td>
           </tr>
         </table>
@@ -892,14 +892,14 @@ function PRPModule() {
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 12px;">
           <thead>
             <tr style="background: #f1f5f9; text-align: center;">
-              <th style="border: 1px solid #333; padding: 6px; width: 40px;">STT</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px;">Mã</th>
-              <th style="border: 1px solid #333; padding: 6px;">Tên nguyên liệu / Bán thành phẩm</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 140px;">Nhóm chất gây dị ứng</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px;">Có trong SP</th>
-              <th style="border: 1px solid #333; padding: 6px;">Công đoạn nguy cơ lây nhiễm chéo</th>
-              <th style="border: 1px solid #333; padding: 6px;">Biện pháp kiểm soát & Ngăn ngừa</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 110px;">Phụ trách</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 40px;">${t("prp_ext.print_th_no")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px;">${t("prp_ext.print_alg_th_code")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_alg_th_material")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 140px;">${t("prp_ext.print_alg_th_group")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px;">${t("prp_ext.print_alg_th_in_prod")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_alg_th_cross")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_alg_th_measures")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 110px;">${t("prp_ext.print_alg_th_resp")}</th>
             </tr>
           </thead>
           <tbody>
@@ -911,7 +911,7 @@ function PRPModule() {
                 <td style="border: 1px solid #333; padding: 6px; font-weight: bold; text-align: center;">${a.allergen_code}</td>
                 <td style="border: 1px solid #333; padding: 6px; font-weight: 600;">${a.material_name}</td>
                 <td style="border: 1px solid #333; padding: 6px; color: #b45309; font-weight: bold;">${a.allergen_types}</td>
-                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${a.is_contained_in_product ? "CÓ" : "KHÔNG"}</td>
+                <td style="border: 1px solid #333; padding: 6px; text-align: center;">${a.is_contained_in_product ? t("prp_ext.yes") : t("prp_ext.no")}</td>
                 <td style="border: 1px solid #333; padding: 6px;">${a.cross_contact_risk_stage || "-"}</td>
                 <td style="border: 1px solid #333; padding: 6px;">${a.preventive_measures}</td>
                 <td style="border: 1px solid #333; padding: 6px;">${a.responsible_person}</td>
@@ -925,14 +925,14 @@ function PRPModule() {
         <table style="width: 100%; text-align: center; border: none;">
           <tr>
             <td style="width: 50%;">
-              <strong>NGƯỜI LẬP DANH MỤC</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_alg_sig_left")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>Huỳnh Quốc Bảo</strong>
             </td>
             <td style="width: 50%;">
-              <strong>ĐỘI TRƯỞNG ĐỘI ATTP DUYỆT</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_alg_sig_right")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>Nguyễn Văn An</strong>
             </td>
@@ -994,25 +994,25 @@ function PRPModule() {
           `/haccp/visitor-health-declarations/${editingVisitor.declaration_id}`,
           payload,
         );
-        toast.success("Cập nhật phiếu khai báo y tế thành công!");
+        toast.success(t("prp_ext.toast_visitor_updated"));
       } else {
         await api.post("/haccp/visitor-health-declarations", payload);
-        toast.success("Lập phiếu khai báo y tế khách thành công!");
+        toast.success(t("prp_ext.toast_visitor_created"));
       }
       setShowVisitorModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi lưu phiếu khai báo: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_visitor_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const executeDeleteVisitor = async (item: VisitorHealthDeclaration) => {
     try {
       await api.delete(`/haccp/visitor-health-declarations/${item.declaration_id}`);
-      toast.success("Đã xóa phiếu khai báo y tế!");
+      toast.success(t("prp_ext.toast_visitor_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể xóa: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -1026,66 +1026,66 @@ function PRPModule() {
               <div style="font-size: 11px; margin-top: 4px;">ISO 22000:2018 / PRP</div>
             </td>
             <td style="width: 50%; text-align: center; border: 1px solid #333; padding: 8px;">
-              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">PHIẾU KÊ KHAI SỨC KHỎE KHÁCH VÀO KHU VỰC SẢN XUẤT</h2>
-              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">(Ban hành kèm theo Quy trình Kiểm soát Sức khỏe QT-KSSK)</div>
+              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">${t("prp_ext.print_vis_title")}</h2>
+              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">${t("prp_ext.print_vis_subtitle")}</div>
             </td>
             <td style="width: 25%; font-size: 11px; border: 1px solid #333; padding: 8px;">
-              <div><strong>Mã biểu mẫu:</strong> BM03-KSSK</div>
-              <div><strong>Mã phiếu:</strong> ${v.declaration_code}</div>
-              <div><strong>Ngày thăm:</strong> ${v.visit_date}</div>
+              <div><strong>${t("prp_ext.print_form_code")}</strong> BM03-KSSK</div>
+              <div><strong>${t("prp_ext.print_doc_code")}</strong> ${v.declaration_code}</div>
+              <div><strong>${t("prp_ext.print_vis_date")}</strong> ${v.visit_date}</div>
             </td>
           </tr>
         </table>
 
         <p style="font-style: italic; margin-bottom: 16px;">
-          Chào mừng Quý khách đến thăm Công ty chúng tôi! Vì lý do đảm bảo vệ sinh an toàn thực phẩm và phòng ngừa nguy cơ lây nhiễm chéo vào thực phẩm, xin Quý khách vui lòng điền các thông tin dưới đây:
+          ${t("prp_ext.print_vis_intro")}
         </p>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
           <tr>
-            <td style="padding: 6px 0; width: 50%;"><strong>1. Họ và tên khách:</strong> ${v.visitor_name}</td>
-            <td style="padding: 6px 0; width: 50%;"><strong>2. Cơ quan / Đơn vị:</strong> ${v.company_name}</td>
+            <td style="padding: 6px 0; width: 50%;"><strong>${t("prp_ext.print_vis_f1")}</strong> ${v.visitor_name}</td>
+            <td style="padding: 6px 0; width: 50%;"><strong>${t("prp_ext.print_vis_f2")}</strong> ${v.company_name}</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>3. Mục đích vào khu vực sản xuất:</strong> ${v.purpose_of_visit}</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_vis_f3")}</strong> ${v.purpose_of_visit}</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>4. Người tiếp đón / Bảo lãnh:</strong> ${v.escort_person || "Ban ISO / KTV QA"}</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_vis_f4")}</strong> ${v.escort_person || t("prp_ext.vis_default_escort")}</td>
           </tr>
         </table>
 
-        <div style="font-weight: bold; margin-bottom: 8px;">5. Tình trạng sức khỏe hiện tại (Đánh dấu X vào ô thích hợp):</div>
+        <div style="font-weight: bold; margin-bottom: 8px;">${t("prp_ext.print_vis_f5")}</div>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;">
           <thead>
             <tr style="background: #f1f5f9;">
-              <th style="border: 1px solid #333; padding: 6px; width: 40px; text-align: center;">STT</th>
-              <th style="border: 1px solid #333; padding: 6px;">Nội dung triệu chứng / Yếu tố dịch tễ</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px; text-align: center;">Có</th>
-              <th style="border: 1px solid #333; padding: 6px; width: 80px; text-align: center;">Không</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 40px; text-align: center;">${t("prp_ext.print_th_no")}</th>
+              <th style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_vis_th_symp")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px; text-align: center;">${t("prp_ext.print_vis_th_yes")}</th>
+              <th style="border: 1px solid #333; padding: 6px; width: 80px; text-align: center;">${t("prp_ext.print_vis_th_no")}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td style="border: 1px solid #333; padding: 6px; text-align: center;">1</td>
-              <td style="border: 1px solid #333; padding: 6px;">Quý khách có đang bị tiêu chảy, đau bụng hoặc rối loạn tiêu hóa?</td>
+              <td style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_vis_q1")}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${v.has_diarrhea ? "X" : ""}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${!v.has_diarrhea ? "X" : ""}</td>
             </tr>
             <tr>
               <td style="border: 1px solid #333; padding: 6px; text-align: center;">2</td>
-              <td style="border: 1px solid #333; padding: 6px;">Quý khách có bị sốt, cảm cúm, ho nhiều hoặc viêm đường hô hấp?</td>
+              <td style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_vis_q2")}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${v.has_fever_cough ? "X" : ""}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${!v.has_fever_cough ? "X" : ""}</td>
             </tr>
             <tr>
               <td style="border: 1px solid #333; padding: 6px; text-align: center;">3</td>
-              <td style="border: 1px solid #333; padding: 6px;">Quý khách có vết thương hở, vết bỏng hoặc bệnh ngoài da chưa băng kín chống thấm?</td>
+              <td style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_vis_q3")}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${v.has_open_wound ? "X" : ""}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${!v.has_open_wound ? "X" : ""}</td>
             </tr>
             <tr>
               <td style="border: 1px solid #333; padding: 6px; text-align: center;">4</td>
-              <td style="border: 1px solid #333; padding: 6px;">Trong 14 ngày qua, Quý khách có tiếp xúc với người bệnh truyền nhiễm nguy hiểm?</td>
+              <td style="border: 1px solid #333; padding: 6px;">${t("prp_ext.print_vis_q4")}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${v.visited_epidemic_area ? "X" : ""}</td>
               <td style="border: 1px solid #333; padding: 6px; text-align: center; font-weight: bold;">${!v.visited_epidemic_area ? "X" : ""}</td>
             </tr>
@@ -1093,28 +1093,28 @@ function PRPModule() {
         </table>
 
         <div style="border: 2px solid #333; padding: 12px; margin-bottom: 20px; background: ${v.is_approved_entry ? "#f0fdf4" : "#fef2f2"};">
-          <div style="font-weight: bold; font-size: 14px;">KẾT LUẬN CỦA BỘ PHẬN KIỂM SOÁT AN TOÀN VỆ SINH:</div>
+          <div style="font-weight: bold; font-size: 14px;">${t("prp_ext.print_vis_conc_title")}</div>
           <div style="margin-top: 6px; font-size: 13px;">
-            ${v.is_approved_entry ? "<strong>[X] ĐỦ ĐIỀU KIỆN VÀO KHU VỰC SẢN XUẤT</strong> (Yêu cầu trang bị đầy đủ bảo hộ, rửa tay sát khuẩn 6 bước)" : "<strong style='color: red;'>[X] TỪ CHỐI CHO PHÉP VÀO KHU VỰC SẢN XUẤT</strong> (Do có triệu chứng bệnh truyền nhiễm / vết thương hở)"}
+            ${v.is_approved_entry ? t("prp_ext.print_vis_conc_ok") : t("prp_ext.print_vis_conc_no")}
           </div>
-          ${v.notes ? `<div style="margin-top: 4px; font-style: italic;">Ghi chú: ${v.notes}</div>` : ""}
+          ${v.notes ? `<div style="margin-top: 4px; font-style: italic;">${t("prp_ext.print_vis_note")} ${v.notes}</div>` : ""}
         </div>
 
         <p style="font-size: 12px; margin-bottom: 25px;">
-          <strong>Cam kết của khách:</strong> Tôi xin cam đoan các thông tin kê khai trên là hoàn toàn chính xác. Tôi cam kết tuân thủ nghiêm ngặt mọi nội quy an toàn thực phẩm, mang đầy đủ trang phục bảo hộ và sự hướng dẫn của cán bộ công ty trong suốt thời gian có mặt tại xưởng.
+          <strong>${t("prp_ext.print_vis_commit_title")}</strong> ${t("prp_ext.print_vis_commit_body")}
         </p>
 
         <table style="width: 100%; text-align: center; border: none;">
           <tr>
             <td style="width: 50%;">
-              <strong>KHÁCH THĂM QUAN</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_vis_sig_left")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>${v.visitor_name}</strong>
             </td>
             <td style="width: 50%;">
-              <strong>NGƯỜI TIẾP ĐÓN / KTV BẢO LÃNH</strong><br/>
-              <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+              <strong>${t("prp_ext.print_vis_sig_right")}</strong><br/>
+              <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
               <div style="height: 60px;"></div>
               <strong>${v.escort_person || "Nguyễn Văn An"}</strong>
             </td>
@@ -1169,25 +1169,25 @@ function PRPModule() {
 
       if (editingFirstAid) {
         await api.put(`/haccp/first-aid-logs/${editingFirstAid.log_id}`, payload);
-        toast.success("Cập nhật bản ghi cấp phát thuốc sơ cứu thành công!");
+        toast.success(t("prp_ext.toast_first_aid_updated"));
       } else {
         await api.post("/haccp/first-aid-logs", payload);
-        toast.success("Ghi sổ cấp phát thuốc sơ cứu thành công!");
+        toast.success(t("prp_ext.toast_first_aid_created"));
       }
       setShowFirstAidModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi lưu sổ cấp thuốc: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_first_aid_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
   const executeDeleteFirstAid = async (item: FirstAidLog) => {
     try {
       await api.delete(`/haccp/first-aid-logs/${item.log_id}`);
-      toast.success("Đã xóa bản ghi cấp phát tủ thuốc!");
+      toast.success(t("prp_ext.toast_first_aid_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error("Không thể xóa: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_delete_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -1201,49 +1201,49 @@ function PRPModule() {
               <div style="font-size: 11px; margin-top: 4px;">ISO 22000:2018 / PRP</div>
             </td>
             <td style="width: 50%; text-align: center; border: 1px solid #333; padding: 8px;">
-              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">SỔ THEO DÕI CẤP PHÁT THUỐC VÀ DỤNG CỤ Y TẾ SƠ CỨU XƯỞNG</h2>
-              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">(Theo dõi Tủ thuốc Sơ cứu Hiện trường BM01-KSSK)</div>
+              <h2 style="margin: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">${t("prp_ext.print_fa_title")}</h2>
+              <div style="font-style: italic; font-size: 12px; margin-top: 4px;">${t("prp_ext.print_fa_subtitle")}</div>
             </td>
             <td style="width: 25%; font-size: 11px; border: 1px solid #333; padding: 8px;">
-              <div><strong>Mã biểu mẫu:</strong> BM01-KSSK</div>
-              <div><strong>Mã phiếu:</strong> ${f.log_code}</div>
-              <div><strong>Ngày cấp:</strong> ${f.issue_date}</div>
+              <div><strong>${t("prp_ext.print_form_code")}</strong> BM01-KSSK</div>
+              <div><strong>${t("prp_ext.print_doc_code")}</strong> ${f.log_code}</div>
+              <div><strong>${t("prp_ext.print_fa_date")}</strong> ${f.issue_date}</div>
             </td>
           </tr>
         </table>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
           <tr>
-            <td style="padding: 6px 0; width: 50%;"><strong>Họ và tên người nhận thuốc:</strong> ${f.recipient_name}</td>
-            <td style="padding: 6px 0; width: 50%;"><strong>Bộ phận / Dây chuyền:</strong> ${f.department}</td>
+            <td style="padding: 6px 0; width: 50%;"><strong>${t("prp_ext.print_fa_f_recipient")}</strong> ${f.recipient_name}</td>
+            <td style="padding: 6px 0; width: 50%;"><strong>${t("prp_ext.print_fa_f_dept")}</strong> ${f.department}</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>Lý do / Triệu chứng tai nạn:</strong> ${f.reason_symptom}</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_fa_f_reason")}</strong> ${f.reason_symptom}</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>Thuốc và dụng cụ y tế đã cấp phát:</strong> ${f.supplies_provided} (Số lượng: ${f.quantity})</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_fa_f_supplies")}</strong> ${f.supplies_provided} (${t("prp_ext.print_fa_f_qty")} ${f.quantity})</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>Người cấp phát thuốc:</strong> ${f.dispenser_name}</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_fa_f_dispenser")}</strong> ${f.dispenser_name}</td>
           </tr>
           <tr>
-            <td style="padding: 6px 0;" colspan="2"><strong>Tình trạng người bệnh sau sơ cứu:</strong> ${f.status_after_aid}</td>
+            <td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_fa_f_status")}</strong> ${f.status_after_aid}</td>
           </tr>
-          ${f.notes ? `<tr><td style="padding: 6px 0;" colspan="2"><strong>Ghi chú:</strong> ${f.notes}</td></tr>` : ""}
+          ${f.notes ? `<tr><td style="padding: 6px 0;" colspan="2"><strong>${t("prp_ext.print_fa_f_note")}</strong> ${f.notes}</td></tr>` : ""}
         </table>
 
         <div style="margin-top: 40px;">
           <table style="width: 100%; text-align: center; border: none;">
             <tr>
               <td style="width: 50%;">
-                <strong>NGƯỜI NHẬN THUỐC</strong><br/>
-                <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+                <strong>${t("prp_ext.print_fa_sig_left")}</strong><br/>
+                <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
                 <div style="height: 60px;"></div>
                 <strong>${f.recipient_name}</strong>
               </td>
               <td style="width: 50%;">
-                <strong>CÁN BỘ PHỤ TRÁCH TỦ THUỐC</strong><br/>
-                <span style="font-size: 11px; font-style: italic;">(Ký và ghi rõ họ tên)</span>
+                <strong>${t("prp_ext.print_fa_sig_right")}</strong><br/>
+                <span style="font-size: 11px; font-style: italic;">${t("prp_ext.print_sig_note")}</span>
                 <div style="height: 60px;"></div>
                 <strong>${f.dispenser_name}</strong>
               </td>
@@ -1302,25 +1302,25 @@ function PRPModule() {
 
       if (editingProg) {
         await api.put(`/haccp/prp-programs/${editingProg.program_id}`, payload);
-        toast.success(`Đã cập nhật chương trình '${payload.program_code}' thành công`);
+        toast.success(t("prp_ext.toast_prog_updated", { code: payload.program_code }));
       } else {
         await api.post("/haccp/prp-programs", payload);
-        toast.success(`Đã tạo chương trình '${payload.program_code}' thành công`);
+        toast.success(t("prp_ext.toast_prog_created", { code: payload.program_code }));
       }
       setShowProgModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu chương trình PRP");
+      toast.error(err.response?.data?.detail || t("prp_ext.toast_prog_save_error"));
     }
   };
 
   const executeDeleteProg = async (p: PRPProgram) => {
     try {
       await api.delete(`/haccp/prp-programs/${p.program_id}`);
-      toast.success("Đã xóa chương trình thành công");
+      toast.success(t("prp_ext.toast_prog_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa chương trình");
+      toast.error(err.response?.data?.detail || t("prp_ext.toast_prog_delete_error"));
     }
   };
 
@@ -1328,7 +1328,7 @@ function PRPModule() {
   const handleOpenCreateChecklist = (p?: PRPProgram) => {
     const target = p || programs[0];
     if (!target) {
-      toast.error("Vui lòng tạo ít nhất 1 chương trình PRP trước");
+      toast.error(t("prp_ext.toast_need_program"));
       return;
     }
     const defaultQs = DEFAULT_CHECKLIST_QUESTIONS[target.group] || DEFAULT_CHECKLIST_QUESTIONS.GMP;
@@ -1358,26 +1358,26 @@ function PRPModule() {
       const res = await api.post("/haccp/prp-checklists", payload);
       const saved = res.data;
       if (saved.status === "COMPLIANT") {
-        toast.success(`Đã lưu checklist! Tỷ lệ tuân thủ: ${saved.compliance_rate}%`);
+        toast.success(t("prp_ext.toast_checklist_saved", { rate: saved.compliance_rate }));
       } else {
         toast.warning(
-          `Checklist có hạng mục cần khắc phục! Tỷ lệ tuân thủ: ${saved.compliance_rate}%`,
+          t("prp_ext.toast_checklist_warning", { rate: saved.compliance_rate }),
         );
       }
       setShowCheckModal(false);
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lưu checklist");
+      toast.error(err.response?.data?.detail || t("prp_ext.toast_checklist_save_error"));
     }
   };
 
   const executeDeleteChecklist = async (c: PRPChecklistLog) => {
     try {
       await api.delete(`/haccp/prp-checklists/${c.check_id}`);
-      toast.success("Đã xóa bản ghi checklist thành công");
+      toast.success(t("prp_ext.toast_checklist_deleted"));
       fetchData();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi xóa checklist");
+      toast.error(err.response?.data?.detail || t("prp_ext.toast_checklist_delete_error"));
     }
   };
 
@@ -1388,9 +1388,8 @@ function PRPModule() {
       template_id: "FORM-GMP-01",
       module: "PRP",
       code: "FORM-GMP-01",
-      title: "Phiếu Kiểm Tra Vệ Sinh Nhà Xưởng & Thiết Bị (GMP-01)",
-      description:
-        "Giám sát tình trạng vệ sinh bề mặt tiếp xúc thực phẩm, bảo hộ lao động và hệ thống thoát sàn trước ca sản xuất.",
+      title: t("prp_ext.dyn_gmp_title"),
+      description: t("prp_ext.dyn_gmp_desc"),
       version: "1.0",
       status: "ACTIVE",
       is_approved: true,
@@ -1398,68 +1397,68 @@ function PRPModule() {
         {
           id: "g_shift",
           name: "shift_name",
-          label: "Ca Sản Xuất",
+          label: t("prp_ext.dyn_gmp_f_shift"),
           type: "SELECT",
           options: ["Ca 1 (06:00 - 14:00)", "Ca 2 (14:00 - 22:00)", "Ca 3 (22:00 - 06:00)"],
           required: true,
           default_value: "Ca 1 (06:00 - 14:00)",
-            },
-            {
-              id: "g_area",
-              name: "area_checked",
-              label: "Khu Vực / Dây Chuyền Giám Sát",
-              type: "TEXT",
-              required: true,
-              default_value: program ? program.program_name : "Khu vực sơ chế & chế biến chính",
-            },
-            {
-              id: "g_surface",
-              name: "surface_clean",
-              label: "Bề mặt bàn chế biến, dao, thớt đã khử trùng bằng Chlorine 200ppm?",
-              type: "YESNO",
-              required: true,
-              default_value: true,
-            },
-            {
-              id: "g_ppe",
-              name: "ppe_compliance",
-              label: "100% công nhân mang đầy đủ mũ trùm, khẩu trang, găng tay và ủng?",
-              type: "YESNO",
-              required: true,
-              default_value: true,
-            },
-            {
-              id: "g_drain",
-              name: "drain_clean",
-              label: "Hệ thống thoát sàn và rãnh thu gom phế thải thông thoáng, không ứ đọng?",
-              type: "YESNO",
-              required: true,
-              default_value: true,
-            },
-            {
-              id: "g_pest",
-              name: "no_pest_activity",
-              label: "Bẫy côn trùng, đèn diệt ruồi hoạt động tốt, không có dấu vết dịch hại?",
-              type: "YESNO",
-              required: true,
-              default_value: true,
-            },
-            {
-              id: "g_score",
-              name: "compliance_score",
-              label: "Đánh giá mức độ tuân thủ (Thang điểm 1-5 sao)",
-              type: "RATING",
-              required: true,
-              default_value: 5,
-            },
-            {
-              id: "g_notes",
-              name: "finding_notes",
-              label: "Ghi chú bất thường (nếu có)",
-              type: "TEXT",
-              required: false,
-              default_value: "Mọi tiêu chuẩn vệ sinh đều đạt yêu cầu trước khi bắt đầu ca.",
-            },
+        },
+        {
+          id: "g_area",
+          name: "area_checked",
+          label: t("prp_ext.dyn_gmp_f_area"),
+          type: "TEXT",
+          required: true,
+          default_value: program ? program.program_name : t("prp_ext.dyn_gmp_f_area_default"),
+        },
+        {
+          id: "g_surface",
+          name: "surface_clean",
+          label: t("prp_ext.dyn_gmp_f_surface"),
+          type: "YESNO",
+          required: true,
+          default_value: true,
+        },
+        {
+          id: "g_ppe",
+          name: "ppe_compliance",
+          label: t("prp_ext.dyn_gmp_f_ppe"),
+          type: "YESNO",
+          required: true,
+          default_value: true,
+        },
+        {
+          id: "g_drain",
+          name: "drain_clean",
+          label: t("prp_ext.dyn_gmp_f_drain"),
+          type: "YESNO",
+          required: true,
+          default_value: true,
+        },
+        {
+          id: "g_pest",
+          name: "no_pest_activity",
+          label: t("prp_ext.dyn_gmp_f_pest"),
+          type: "YESNO",
+          required: true,
+          default_value: true,
+        },
+        {
+          id: "g_score",
+          name: "compliance_score",
+          label: t("prp_ext.dyn_gmp_f_score"),
+          type: "RATING",
+          required: true,
+          default_value: 5,
+        },
+        {
+          id: "g_notes",
+          name: "finding_notes",
+          label: t("prp_ext.dyn_gmp_f_notes"),
+          type: "TEXT",
+          required: false,
+          default_value: t("prp_ext.dyn_gmp_f_notes_default"),
+        },
       ],
     });
     setShowDynamicGmpModal(true);
@@ -1507,7 +1506,7 @@ function PRPModule() {
         idempotencyKey,
         label: `Checklist PRP ${shift}`,
       });
-      toast.info("Đang mất mạng: Đã lưu phiếu PRP trên thiết bị để đồng bộ sau.");
+      toast.info(t("prp_ext.toast_offline_saved"));
       setShowDynamicGmpModal(false);
       return;
     }
@@ -1516,7 +1515,7 @@ function PRPModule() {
       await api.post("/haccp/prp-checklists", payload, {
         headers: { "Idempotency-Key": idempotencyKey },
       });
-      toast.success("Đã ghi nhận nhật ký checklist GMP thành công!");
+      toast.success(t("prp_ext.toast_gmp_saved"));
       setShowDynamicGmpModal(false);
       fetchData();
     } catch (err: any) {
@@ -1527,11 +1526,11 @@ function PRPModule() {
           idempotencyKey,
           label: `Checklist PRP ${shift}`,
         });
-        toast.info("Mất kết nối máy chủ: Đã lưu phiếu PRP trên thiết bị.");
+        toast.info(t("prp_ext.toast_network_lost_saved"));
         setShowDynamicGmpModal(false);
         return;
       }
-      toast.error("Lỗi khi lưu kết quả: " + (err.response?.data?.detail || err.message));
+      toast.error(t("prp_ext.toast_gmp_save_error") + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -1566,22 +1565,37 @@ function PRPModule() {
     if (status === "COMPLIANT") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-800 border border-emerald-300">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Tuân thủ
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {t("prp_ext.status_compliant")}
         </span>
       );
     }
     if (status === "ACTION_REQUIRED") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/10 text-amber-800 border border-amber-300">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> Cần khắc phục
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> {t("prp_ext.status_action_required")}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600 text-white">
-        <AlertOctagon className="h-3.5 w-3.5" /> Không phù hợp
+        <AlertOctagon className="h-3.5 w-3.5" /> {t("prp_ext.status_non_compliant")}
       </span>
     );
+  };
+
+  const translateResult = (result: string) => {
+    if (result === "Đạt") return t("prp_ext.result_pass");
+    if (result === "Không đạt") return t("prp_ext.result_fail");
+    if (result === "Cần khắc phục") return t("prp_ext.result_needs_fix");
+    if (result === "Chờ thực hiện") return t("prp_ext.result_pending");
+    return result;
+  };
+
+  const translateShift = (shift: string) => {
+    if (shift === "Ca sáng") return t("prp_ext.ck_shift_morning");
+    if (shift === "Ca chiều") return t("prp_ext.ck_shift_afternoon");
+    if (shift === "Ca đêm") return t("prp_ext.ck_shift_night");
+    return shift;
   };
 
   return (
@@ -1600,7 +1614,7 @@ function PRPModule() {
             className="border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 flex items-center gap-1.5 font-bold text-xs shadow-sm transition-all duration-150"
           >
             <BookOpen className="h-4 w-4 transition-colors" />
-            <span>Hướng Dẫn Nghiệp Vụ</span>
+            <span>{t("prp_ext.btn_guide")}</span>
           </Button>
           <Button
             variant="outline"
@@ -1609,7 +1623,7 @@ function PRPModule() {
             className="border border-blue-400/80 bg-blue-50 text-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 flex items-center gap-1.5 font-bold text-xs shadow-sm transition-all duration-150"
           >
             <Sliders className="h-4 w-4 transition-colors" />
-            <span>Ghi Nhật Ký Bằng Form Động (GMP-01)</span>
+            <span>{t("prp_ext.btn_dynamic_form")}</span>
           </Button>
 
           <Button
@@ -1622,7 +1636,7 @@ function PRPModule() {
             <RefreshCw
               className={`h-4 w-4 mr-1.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
             />
-            Làm mới
+            {t("prp_ext.btn_refresh")}
           </Button>
           <Button
             variant="outline"
@@ -1631,8 +1645,8 @@ function PRPModule() {
             className="border border-purple-400/80 bg-purple-50 text-purple-800 hover:bg-purple-600 hover:text-white hover:border-purple-600 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-600 dark:hover:text-white font-bold text-xs shadow-sm transition-all duration-150"
           >
             <FileDown className="h-4 w-4 mr-1.5 transition-colors" />
-            <span className="hidden sm:inline">Xuất PDF Đánh Giá PRP (BM-PRP-01)</span>
-            <span className="sm:hidden">Xuất PDF (BM-PRP-01)</span>
+            <span className="hidden sm:inline">{t("prp_ext.btn_export_pdf_full")}</span>
+            <span className="sm:hidden">{t("prp_ext.btn_export_pdf_short")}</span>
           </Button>
           <Button
             size="sm"
@@ -1640,7 +1654,7 @@ function PRPModule() {
             className="bg-emerald-600 hover:bg-emerald-700 text-white"
           >
             <Plus className="h-4 w-4 mr-1.5" />
-            Thực hiện Checklist Ca
+            {t("prp_ext.btn_run_shift_checklist")}
           </Button>
         </div>
       </div>
@@ -1650,7 +1664,7 @@ function PRPModule() {
         <div className="bg-card rounded-xl border p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Chương trình PRP / GMP / SSOP
+              {t("prp_ext.kpi_programs_title")}
             </span>
             <div className="p-2 bg-blue-500/10 rounded-lg text-blue-600">
               <Layers className="h-5 w-5" />
@@ -1661,16 +1675,16 @@ function PRPModule() {
               {programs.length}
             </span>
             <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-              100% Hoạt động
+              {t("prp_ext.kpi_programs_badge")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Bao phủ toàn bộ quy chuẩn nhà máy</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("prp_ext.kpi_programs_sub")}</p>
         </div>
 
         <div className="bg-card rounded-xl border p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Tỷ lệ Tuân thủ Trung bình
+              {t("prp_ext.kpi_compliance_title")}
             </span>
             <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-600">
               <Percent className="h-5 w-5" />
@@ -1680,15 +1694,17 @@ function PRPModule() {
             <span className="text-2xl sm:text-3xl font-extrabold text-emerald-600">
               {avgCompliance}%
             </span>
-            <span className="text-xs font-medium text-muted-foreground">Đạt chuẩn ISO</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {t("prp_ext.kpi_compliance_badge")}
+            </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Đánh giá trên toàn bộ ca kiểm tra</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("prp_ext.kpi_compliance_sub")}</p>
         </div>
 
         <div className="bg-card rounded-xl border p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Checklist Đã Hoàn Thành
+              {t("prp_ext.kpi_checklists_title")}
             </span>
             <div className="p-2 bg-purple-500/10 rounded-lg text-purple-600">
               <ClipboardCheck className="h-5 w-5" />
@@ -1699,16 +1715,16 @@ function PRPModule() {
               {checklists.length}
             </span>
             <span className="text-xs font-medium text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">
-              Ca sáng & Chiều
+              {t("prp_ext.kpi_checklists_badge")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Đầy đủ chữ ký & ảnh hiện trường</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("prp_ext.kpi_checklists_sub")}</p>
         </div>
 
         <div className="bg-card rounded-xl border p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Hạng mục Cần Khắc Phục
+              {t("prp_ext.kpi_action_title")}
             </span>
             <div
               className={`p-2 rounded-lg ${actionRequiredCount > 0 ? "bg-amber-500/10 text-amber-600" : "bg-emerald-500/10 text-emerald-600"}`}
@@ -1723,10 +1739,10 @@ function PRPModule() {
               {actionRequiredCount}
             </span>
             <span className="text-xs font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-              Đã xử lý bổ sung
+              {t("prp_ext.kpi_action_badge")}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Không có lỗi nghiêm trọng</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("prp_ext.kpi_action_sub")}</p>
         </div>
       </div>
 
@@ -1743,7 +1759,7 @@ function PRPModule() {
             }`}
           >
             <Layers className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Quy Chuẩn PRP / GMP / SSOP</span>
+            <span>{t("prp_ext.tab_programs")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "programs"
@@ -1765,7 +1781,7 @@ function PRPModule() {
             }`}
           >
             <ClipboardCheck className="h-4 w-4 shrink-0 text-teal-600" />
-            <span>Checklist Giám Sát Ca</span>
+            <span>{t("prp_ext.tab_checklists")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "checklists"
@@ -1791,7 +1807,7 @@ function PRPModule() {
             }`}
           >
             <Bug className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>Kiểm Soát Dịch Hại & Dị Ứng</span>
+            <span>{t("prp_ext.tab_pest_allergen")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "pest_control" || activeTab === "allergens"
@@ -1817,7 +1833,7 @@ function PRPModule() {
             }`}
           >
             <HeartPulse className="h-4 w-4 shrink-0 text-rose-600" />
-            <span>Sức Khỏe & Y Tế Lao Động</span>
+            <span>{t("prp_ext.tab_health_safety")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "visitor_health" || activeTab === "first_aid"
@@ -1839,7 +1855,7 @@ function PRPModule() {
             }`}
           >
             <Droplets className="h-4 w-4 shrink-0 text-cyan-600" />
-            <span>Nguồn Nước, Hóa Chất & Môi Trường</span>
+            <span>{t("prp_ext.tab_water_chemical")}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 activeTab === "water_chemical"
@@ -1864,7 +1880,7 @@ function PRPModule() {
               }`}
             >
               <Bug className="h-3.5 w-3.5" />
-              <span>1. Bẫy Chuột & Côn Trùng (BM01-SVGH) ({pestLogs.length})</span>
+              <span>{t("prp_ext.subtab_pest_control")} ({pestLogs.length})</span>
             </button>
             <button
               onClick={() => setActiveTab("allergens")}
@@ -1875,7 +1891,7 @@ function PRPModule() {
               }`}
             >
               <ShieldAlert className="h-3.5 w-3.5" />
-              <span>2. Kiểm Soát Chất Gây Dị Ứng (BM01-CGDU) ({allergens.length})</span>
+              <span>{t("prp_ext.subtab_allergens")} ({allergens.length})</span>
             </button>
           </div>
         )}
@@ -1892,7 +1908,7 @@ function PRPModule() {
               }`}
             >
               <UserCheck className="h-3.5 w-3.5" />
-              <span>1. Kê Khai Y Tế Khách (BM03-KSSK) ({visitorDeclarations.length})</span>
+              <span>{t("prp_ext.subtab_visitor_health")} ({visitorDeclarations.length})</span>
             </button>
             <button
               onClick={() => setActiveTab("first_aid")}
@@ -1903,7 +1919,7 @@ function PRPModule() {
               }`}
             >
               <HeartPulse className="h-3.5 w-3.5" />
-              <span>2. Tủ Thuốc Sơ Cứu Xưởng (BM01-KSSK) ({firstAidLogs.length})</span>
+              <span>{t("prp_ext.subtab_first_aid")} ({firstAidLogs.length})</span>
             </button>
           </div>
         )}
@@ -1915,9 +1931,9 @@ function PRPModule() {
           <EmptyState
             loading={loading && programs.length === 0}
             icon={ShieldCheck}
-            title="Chưa có chương trình tiên quyết (PRP / GMP / SSOP) nào"
-            description="Khởi tạo thư viện các chương trình thực hành sản xuất tốt GMP, kiểm soát vệ sinh chuẩn SSOP và 5S cho nhà máy."
-            actionLabel="+ Thêm Chương Trình Mới"
+            title={t("prp_ext.prog_empty_title")}
+            description={t("prp_ext.prog_empty_desc")}
+            actionLabel={t("prp_ext.prog_empty_action")}
             onAction={handleOpenCreateProg}
             onGuide={() => setShowGuide(true)}
           />
@@ -1927,7 +1943,7 @@ function PRPModule() {
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                 <Input
-                  placeholder="Tìm mã, tên chương trình..."
+                  placeholder={t("prp_ext.prog_search_placeholder")}
                   className="pl-9 text-sm border-slate-300 font-semibold text-slate-900 placeholder:text-slate-500"
                   value={progSearch}
                   onChange={(e) => setProgSearch(e.target.value)}
@@ -1939,17 +1955,17 @@ function PRPModule() {
                   value={progGroupFilter}
                   onChange={(e) => setProgGroupFilter(e.target.value)}
                 >
-                  <option value="ALL">Tất cả nhóm (GMP/SSOP/5S)</option>
-                  <option value="GMP">GMP (Thực hành sản xuất tốt)</option>
-                  <option value="SSOP">SSOP (Vệ sinh chuẩn)</option>
-                  <option value="5S">5S (Sắp xếp vệ sinh)</option>
+                  <option value="ALL">{t("prp_ext.prog_filter_all")}</option>
+                  <option value="GMP">{t("prp_ext.prog_filter_gmp")}</option>
+                  <option value="SSOP">{t("prp_ext.prog_filter_ssop")}</option>
+                  <option value="5S">{t("prp_ext.prog_filter_5s")}</option>
                 </select>
                 <Button
                   onClick={handleOpenCreateProg}
                   size="sm"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm"
                 >
-                  <Plus className="h-4 w-4 mr-2" /> Thêm chương trình mới
+                  <Plus className="h-4 w-4 mr-2" /> {t("prp_ext.prog_btn_add")}
                 </Button>
               </div>
             </div>
@@ -1973,7 +1989,7 @@ function PRPModule() {
                         size="icon"
                         onClick={() => handleOpenEditProg(p)}
                         className="h-7 w-7 text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg"
-                        title="Chỉnh sửa chương trình"
+                        title={t("prp_ext.prog_tooltip_edit")}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -1982,7 +1998,7 @@ function PRPModule() {
                         size="icon"
                         onClick={() => setDeletingProg(p)}
                         className="h-7 w-7 text-slate-700 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                        title="Xóa chương trình"
+                        title={t("prp_ext.prog_tooltip_delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -2000,21 +2016,23 @@ function PRPModule() {
 
                   <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs space-y-1">
                     <p>
-                      <span className="text-slate-600 font-semibold">Phạm vi:</span>{" "}
-                      <span className="font-bold text-slate-900">{p.scope || "Toàn nhà máy"}</span>
+                      <span className="text-slate-600 font-semibold">{t("prp_ext.prog_label_scope")}</span>{" "}
+                      <span className="font-bold text-slate-900">{p.scope || t("prp_ext.prog_default_scope")}</span>
                     </p>
                     <p>
-                      <span className="text-slate-600 font-semibold">Tần suất:</span>{" "}
+                      <span className="text-slate-600 font-semibold">{t("prp_ext.prog_label_frequency")}</span>{" "}
                       <span className="font-bold text-slate-900">{p.frequency}</span>
                     </p>
                     <p>
-                      <span className="text-slate-600 font-semibold">Phụ trách:</span>{" "}
+                      <span className="text-slate-600 font-semibold">{t("prp_ext.prog_label_dept")}</span>{" "}
                       <span className="font-bold text-slate-900">{p.responsible_dept}</span>
                     </p>
                   </div>
 
                   <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs gap-1.5">
-                    <span className="text-slate-800 font-bold">{p.checklist_count} lượt kiểm</span>
+                    <span className="text-slate-800 font-bold">
+                      {t("prp_ext.prog_check_count", { count: p.checklist_count })}
+                    </span>
                     <div className="flex items-center gap-1.5">
                       <Button
                         size="sm"
@@ -2022,7 +2040,7 @@ function PRPModule() {
                         onClick={() => handleOpenGmpDynamicForm(p)}
                         className="text-xs h-7.5 border-sky-400 bg-sky-50 text-sky-800 font-bold hover:bg-sky-600 hover:text-white hover:border-sky-600 transition-colors shadow-2xs"
                       >
-                        <Sliders className="h-3.5 w-3.5 mr-1" /> Form Động
+                        <Sliders className="h-3.5 w-3.5 mr-1" /> {t("prp_ext.prog_btn_dynamic_form")}
                       </Button>
                       <Button
                         size="sm"
@@ -2030,7 +2048,7 @@ function PRPModule() {
                         onClick={() => handleOpenCreateChecklist(p)}
                         className="text-xs h-7.5 border-emerald-500 bg-emerald-50 text-emerald-800 font-bold hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors shadow-2xs"
                       >
-                        <Plus className="h-3.5 w-3.5 mr-1" /> Checklist
+                        <Plus className="h-3.5 w-3.5 mr-1" /> {t("prp_ext.prog_btn_checklist")}
                       </Button>
                     </div>
                   </div>
@@ -2046,9 +2064,9 @@ function PRPModule() {
           <EmptyState
             loading={loading && checklists.length === 0}
             icon={ClipboardCheck}
-            title="Chưa có nhật ký checklist giám sát ca nào"
-            description="Thực hiện kiểm tra tuân thủ các quy định GMP, SSOP và 5S theo từng ca sản xuất trong ngày."
-            actionLabel="+ Thực Hiện Checklist Ca Mới"
+            title={t("prp_ext.ck_empty_title")}
+            description={t("prp_ext.ck_empty_desc")}
+            actionLabel={t("prp_ext.ck_empty_action")}
             onAction={() => handleOpenCreateChecklist()}
             onGuide={() => setShowGuide(true)}
           />
@@ -2061,7 +2079,7 @@ function PRPModule() {
                   value={ckProgFilter}
                   onChange={(e) => setCkProgFilter(e.target.value)}
                 >
-                  <option value="ALL">Tất cả chương trình</option>
+                  <option value="ALL">{t("prp_ext.ck_filter_all_programs")}</option>
                   {programs.map((p) => (
                     <option key={p.program_id} value={p.program_id}>
                       {p.program_code} - {p.program_name}
@@ -2073,19 +2091,19 @@ function PRPModule() {
                   value={ckShiftFilter}
                   onChange={(e) => setCkShiftFilter(e.target.value)}
                 >
-                  <option value="ALL">Tất cả ca</option>
-                  <option value="Ca sáng">Ca sáng</option>
-                  <option value="Ca chiều">Ca chiều</option>
-                  <option value="Ca đêm">Ca đêm</option>
+                  <option value="ALL">{t("prp_ext.ck_filter_all_shifts")}</option>
+                  <option value="Ca sáng">{t("prp_ext.ck_shift_morning")}</option>
+                  <option value="Ca chiều">{t("prp_ext.ck_shift_afternoon")}</option>
+                  <option value="Ca đêm">{t("prp_ext.ck_shift_night")}</option>
                 </select>
                 <select
                   className="border rounded-md px-3 py-2 text-sm bg-background text-foreground"
                   value={ckStatusFilter}
                   onChange={(e) => setCkStatusFilter(e.target.value)}
                 >
-                  <option value="ALL">Tất cả trạng thái</option>
-                  <option value="COMPLIANT">Tuân thủ (COMPLIANT)</option>
-                  <option value="ACTION_REQUIRED">Cần khắc phục</option>
+                  <option value="ALL">{t("prp_ext.ck_filter_all_status")}</option>
+                  <option value="COMPLIANT">{t("prp_ext.ck_filter_compliant")}</option>
+                  <option value="ACTION_REQUIRED">{t("prp_ext.ck_filter_action_required")}</option>
                 </select>
               </div>
               <Button
@@ -2093,7 +2111,7 @@ function PRPModule() {
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                <Plus className="h-4 w-4 mr-2" /> Thực hiện Checklist mới
+                <Plus className="h-4 w-4 mr-2" /> {t("prp_ext.ck_btn_add")}
               </Button>
             </div>
 
@@ -2107,12 +2125,12 @@ function PRPModule() {
                       </span>
                       <h4 className="font-bold text-sm text-foreground">{c.program_name}</h4>
                       <span className="text-xs px-2 py-0.5 bg-muted rounded font-medium">
-                        {c.shift_name} ({c.check_time || "07:30"})
+                        {translateShift(c.shift_name)} ({c.check_time || "07:30"})
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md">
-                        Tuân thủ: {c.compliance_rate}%
+                        {t("prp_ext.ck_compliance_label", { rate: c.compliance_rate })}
                       </span>
                       {getStatusBadge(c.status)}
                       <Button
@@ -2120,7 +2138,7 @@ function PRPModule() {
                         size="icon"
                         onClick={() => setDeletingChecklist(c)}
                         className="h-7 w-7 text-muted-foreground hover:text-rose-600"
-                        title="Xóa bản ghi checklist"
+                        title={t("prp_ext.ck_tooltip_delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -2144,7 +2162,7 @@ function PRPModule() {
                         <span
                           className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${it.result === "Đạt" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
                         >
-                          {it.result}
+                          {translateResult(it.result)}
                         </span>
                       </div>
                     ))}
@@ -2154,13 +2172,13 @@ function PRPModule() {
                     <div className="p-2.5 bg-amber-500/5 rounded-lg border border-amber-200 text-xs space-y-1">
                       {c.finding_notes && (
                         <p>
-                          <span className="font-bold text-amber-800">Ghi nhận:</span>{" "}
+                          <span className="font-bold text-amber-800">{t("prp_ext.ck_label_finding")}</span>{" "}
                           {c.finding_notes}
                         </p>
                       )}
                       {c.corrective_action && (
                         <p>
-                          <span className="font-bold text-emerald-800">Khắc phục:</span>{" "}
+                          <span className="font-bold text-emerald-800">{t("prp_ext.ck_label_corrective")}</span>{" "}
                           {c.corrective_action}
                         </p>
                       )}
@@ -2168,8 +2186,8 @@ function PRPModule() {
                   )}
 
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
-                    <span>Ngày kiểm tra: {c.check_date}</span>
-                    <span>Giám sát viên: {c.inspector_name || "QA/QC Lead"}</span>
+                    <span>{t("prp_ext.ck_label_date", { date: c.check_date })}</span>
+                    <span>{t("prp_ext.ck_label_inspector", { name: c.inspector_name || "QA/QC Lead" })}</span>
                   </div>
                 </div>
               ))}
@@ -2185,7 +2203,7 @@ function PRPModule() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo mã phiếu, người kiểm tra, biện pháp khắc phục..."
+                  placeholder={t("prp_ext.pest_search_placeholder")}
                   value={pestSearch}
                   onChange={(e) => setPestSearch(e.target.value)}
                   className="pl-9 text-xs sm:text-sm"
@@ -2199,7 +2217,7 @@ function PRPModule() {
               className="gap-2 shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
             >
               <Plus className="h-4 w-4" />
-              Lập Báo Cáo Kiểm Tra Bẫy (BM01-SVGH)
+              {t("prp_ext.pest_btn_add")}
             </Button>
           </div>
 
@@ -2207,9 +2225,9 @@ function PRPModule() {
             <EmptyState
               loading={loading && filteredPestLogs.length === 0}
               icon={Bug}
-              title="Chưa có nhật ký kiểm tra bẫy côn trùng / chuột nào"
-              description="Theo quy trình kiểm soát sinh vật gây hại BM01-SVGH, định kỳ hàng tuần cần kiểm tra toàn bộ bẫy hộp bả, bẫy keo và đèn diệt ruồi."
-              actionLabel="+ Lập Báo Cáo Kiểm Tra Mới"
+              title={t("prp_ext.pest_empty_title")}
+              description={t("prp_ext.pest_empty_desc")}
+              actionLabel={t("prp_ext.pest_empty_action")}
               onAction={handleOpenCreatePestLog}
               onGuide={() => setShowGuide(true)}
             />
@@ -2219,20 +2237,22 @@ function PRPModule() {
                 <div>
                   <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                     <Bug className="h-4 w-4 text-emerald-600" />
-                    Sổ Kiểm Tra Bẫy Chuột, Côn Trùng & Đèn Bắt Muỗi (BM01-SVGH)
+                    {t("prp_ext.pest_table_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Hồ sơ Thư mục 07 An Giang — Giám sát 10 vị trí bẫy ngoại vi và đèn keo nội vi
-                    xưởng chế biến.
+                    {t("prp_ext.pest_table_subtitle")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Tổng đợt kiểm tra: {pestLogs.length}
+                    <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                    {t("prp_ext.pest_badge_total", { count: pestLogs.length })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Tổng sinh vật bắt được:{" "}
-                    {pestLogs.reduce((acc, curr) => acc + (curr.total_pests_caught || 0), 0)} con
+                    <AlertTriangle className="h-3.5 w-3.5" />{" "}
+                    {t("prp_ext.pest_badge_caught", {
+                      count: pestLogs.reduce((acc, curr) => acc + (curr.total_pests_caught || 0), 0),
+                    })}
                   </span>
                 </div>
               </div>
@@ -2241,13 +2261,13 @@ function PRPModule() {
                 <table className="w-full text-xs sm:text-sm text-left">
                   <thead className="bg-muted/40 text-muted-foreground uppercase text-[11px] font-bold border-b">
                     <tr>
-                      <th className="py-2.5 px-3">Mã Phiếu & Ngày Kiểm</th>
-                      <th className="py-2.5 px-3">Người Kiểm Tra</th>
-                      <th className="py-2.5 px-3 text-center">Vị Trí Đã Kiểm Tra</th>
-                      <th className="py-2.5 px-3 text-center">Tổng Bắt Được</th>
-                      <th className="py-2.5 px-3">Biện Pháp Khắc Phục / Đánh Giá</th>
-                      <th className="py-2.5 px-3 text-center">Trạng Thái</th>
-                      <th className="py-2.5 px-3 text-right">Thao Tác</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.pest_th_code_date")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.pest_th_inspector")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.pest_th_locations")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.pest_th_caught")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.pest_th_corrective")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.pest_th_status")}</th>
+                      <th className="py-2.5 px-3 text-right">{t("prp_ext.pest_th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -2260,23 +2280,24 @@ function PRPModule() {
                         <td className="py-2.5 px-3 font-medium">{log.inspector_name}</td>
                         <td className="py-2.5 px-3 text-center">
                           <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                            {log.trap_locations?.length || 0} vị trí bẫy
+                            {t("prp_ext.pest_trap_count", {
+                              count: log.trap_locations?.length || 0,
+                            })}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-center font-bold">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${log.total_pests_caught > 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}
                           >
-                            {log.total_pests_caught} con
+                            {t("prp_ext.pest_caught_unit", { count: log.total_pests_caught })}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-xs max-w-xs text-muted-foreground truncate">
-                          {log.corrective_actions ||
-                            "Bẫy sạch, mồi tốt, không có phát hiện bất thường."}
+                          {log.corrective_actions || t("prp_ext.pest_default_note")}
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            {log.status === "COMPLETED" ? "Đã kiểm tra" : log.status}
+                            {log.status === "COMPLETED" ? t("prp_ext.status_completed") : log.status}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -2286,7 +2307,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-primary hover:text-primary/80"
                               onClick={() => handlePrintPestLog(log)}
-                              title="Xuất PDF phiếu BM01-SVGH"
+                              title={t("prp_ext.pest_tooltip_pdf")}
                             >
                               <FileDown className="h-4 w-4" />
                             </Button>
@@ -2295,7 +2316,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                               onClick={() => handleOpenEditPestLog(log)}
-                              title="Sửa bản ghi"
+                              title={t("prp_ext.action_edit_record")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -2304,7 +2325,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                               onClick={() => setDeletingPestLog(log)}
-                              title="Xóa"
+                              title={t("prp_ext.action_delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -2328,7 +2349,7 @@ function PRPModule() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo mã, tên nguyên liệu, nhóm chất gây dị ứng, người phụ trách..."
+                  placeholder={t("prp_ext.alg_search_placeholder")}
                   value={allergenSearch}
                   onChange={(e) => setAllergenSearch(e.target.value)}
                   className="pl-9 text-xs sm:text-sm"
@@ -2344,7 +2365,7 @@ function PRPModule() {
                 className="gap-2 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
               >
                 <FileDown className="h-4 w-4" />
-                Xuất PDF (BM01-CGDU)
+                {t("prp_ext.alg_btn_export")}
               </Button>
               <Button
                 onClick={handleOpenCreateAllergen}
@@ -2352,7 +2373,7 @@ function PRPModule() {
                 className="gap-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold"
               >
                 <Plus className="h-4 w-4" />
-                Thêm Chất Dị Ứng (BM01-CGDU)
+                {t("prp_ext.alg_btn_add")}
               </Button>
             </div>
           </div>
@@ -2361,9 +2382,9 @@ function PRPModule() {
             <EmptyState
               loading={loading && filteredAllergens.length === 0}
               icon={ShieldAlert}
-              title="Chưa có danh mục chất gây dị ứng nào"
-              description="Theo quy trình kiểm soát chất gây dị ứng BM01-CGDU, nhà máy cần lập danh mục nhận diện các thành phần dị nguyên và quy chuẩn ngăn ngừa lây nhiễm chéo."
-              actionLabel="+ Thêm Chất Gây Dị Ứng Mới"
+              title={t("prp_ext.alg_empty_title")}
+              description={t("prp_ext.alg_empty_desc")}
+              actionLabel={t("prp_ext.alg_empty_action")}
               onAction={handleOpenCreateAllergen}
               onGuide={() => setShowGuide(true)}
             />
@@ -2373,19 +2394,20 @@ function PRPModule() {
                 <div>
                   <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                     <ShieldAlert className="h-4 w-4 text-amber-600" />
-                    Danh Mục Nhận Diện & Kiểm Soát Chất Gây Dị Ứng (BM01-CGDU)
+                    {t("prp_ext.alg_table_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Hồ sơ Thư mục 07 An Giang — Kiểm soát dị nguyên trong nguyên liệu, bao bì và quy
-                    trình vệ sinh ngăn ngừa lây nhiễm chéo.
+                    {t("prp_ext.alg_table_subtitle")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-700">
-                    Tổng số dị nguyên: {allergens.length}
+                    {t("prp_ext.alg_badge_total", { count: allergens.length })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-1 font-semibold text-blue-700">
-                    Có trong thành phẩm: {allergens.filter((a) => a.is_contained_in_product).length}
+                    {t("prp_ext.alg_badge_in_product", {
+                      count: allergens.filter((a) => a.is_contained_in_product).length,
+                    })}
                   </span>
                 </div>
               </div>
@@ -2394,13 +2416,13 @@ function PRPModule() {
                 <table className="w-full text-xs sm:text-sm text-left">
                   <thead className="bg-muted/40 text-muted-foreground uppercase text-[11px] font-bold border-b">
                     <tr>
-                      <th className="py-2.5 px-3">Mã & Nguyên Liệu</th>
-                      <th className="py-2.5 px-3">Nhóm Chất Gây Dị Ứng</th>
-                      <th className="py-2.5 px-3 text-center">Có Trong SP</th>
-                      <th className="py-2.5 px-3">Công Đoạn Nguy Cơ Lây Nhiễm Chéo</th>
-                      <th className="py-2.5 px-3">Biện Pháp Kiểm Soát & Vệ Sinh</th>
-                      <th className="py-2.5 px-3">Người Phụ Trách</th>
-                      <th className="py-2.5 px-3 text-right">Thao Tác</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.alg_th_code_material")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.alg_th_group")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.alg_th_in_product")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.alg_th_cross_contact")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.alg_th_measures")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.alg_th_responsible")}</th>
+                      <th className="py-2.5 px-3 text-right">{t("prp_ext.alg_th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -2423,11 +2445,11 @@ function PRPModule() {
                           <span
                             className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${alg.is_contained_in_product ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-700"}`}
                           >
-                            {alg.is_contained_in_product ? "CÓ" : "KHÔNG"}
+                            {alg.is_contained_in_product ? t("prp_ext.yes") : t("prp_ext.no")}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-xs text-muted-foreground max-w-xs">
-                          {alg.cross_contact_risk_stage || "Không có nguy cơ lây chéo"}
+                          {alg.cross_contact_risk_stage || t("prp_ext.alg_no_cross_risk")}
                         </td>
                         <td className="py-2.5 px-3 text-xs max-w-sm">{alg.preventive_measures}</td>
                         <td className="py-2.5 px-3 text-xs font-medium">
@@ -2440,7 +2462,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                               onClick={() => handleOpenEditAllergen(alg)}
-                              title="Sửa"
+                              title={t("prp_ext.action_edit")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -2449,7 +2471,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                               onClick={() => setDeletingAllergen(alg)}
-                              title="Xóa"
+                              title={t("prp_ext.action_delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -2473,7 +2495,7 @@ function PRPModule() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo mã phiếu, tên khách, đơn vị công tác, mục đích..."
+                  placeholder={t("prp_ext.vis_search_placeholder")}
                   value={visitorSearch}
                   onChange={(e) => setVisitorSearch(e.target.value)}
                   className="pl-9 text-xs sm:text-sm"
@@ -2487,7 +2509,7 @@ function PRPModule() {
               className="gap-2 shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
             >
               <Plus className="h-4 w-4" />
-              Lập Phiếu Kê Khai Mới (BM03-KSSK)
+              {t("prp_ext.vis_btn_add")}
             </Button>
           </div>
 
@@ -2495,9 +2517,9 @@ function PRPModule() {
             <EmptyState
               loading={loading && filteredVisitors.length === 0}
               icon={UserCheck}
-              title="Chưa có phiếu kê khai y tế khách tham quan nào"
-              description="Theo quy trình kiểm soát sức khỏe BM03-KSSK, mọi khách tham quan và nhà thầu trước khi vào xưởng sản xuất phải kê khai y tế để ngăn ngừa dịch bệnh truyền nhiễm."
-              actionLabel="+ Lập Phiếu Kê Khai Y Tế Mới"
+              title={t("prp_ext.vis_empty_title")}
+              description={t("prp_ext.vis_empty_desc")}
+              actionLabel={t("prp_ext.vis_empty_action")}
               onAction={handleOpenCreateVisitor}
               onGuide={() => setShowGuide(true)}
             />
@@ -2507,21 +2529,24 @@ function PRPModule() {
                 <div>
                   <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                     <UserCheck className="h-4 w-4 text-blue-600" />
-                    Phiếu Kê Khai Sức Khỏe Khách Vào Khu Vực Sản Xuất (BM03-KSSK)
+                    {t("prp_ext.vis_table_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Hồ sơ Thư mục 07 An Giang — Sàng lọc 4 nhóm triệu chứng bệnh truyền nhiễm và vết
-                    thương hở trước khi vào xưởng.
+                    {t("prp_ext.vis_table_subtitle")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Đủ điều kiện:{" "}
-                    {visitorDeclarations.filter((v) => v.is_approved_entry).length}
+                    <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                    {t("prp_ext.vis_badge_approved", {
+                      count: visitorDeclarations.filter((v) => v.is_approved_entry).length,
+                    })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Từ chối:{" "}
-                    {visitorDeclarations.filter((v) => !v.is_approved_entry).length}
+                    <AlertTriangle className="h-3.5 w-3.5" />{" "}
+                    {t("prp_ext.vis_badge_rejected", {
+                      count: visitorDeclarations.filter((v) => !v.is_approved_entry).length,
+                    })}
                   </span>
                 </div>
               </div>
@@ -2530,13 +2555,13 @@ function PRPModule() {
                 <table className="w-full text-xs sm:text-sm text-left">
                   <thead className="bg-muted/40 text-muted-foreground uppercase text-[11px] font-bold border-b">
                     <tr>
-                      <th className="py-2.5 px-3">Mã Phiếu & Ngày Đến</th>
-                      <th className="py-2.5 px-3">Khách Tham Quan & Cơ Quan</th>
-                      <th className="py-2.5 px-3">Mục Đích Thăm</th>
-                      <th className="py-2.5 px-3 text-center">4 Nhóm Triệu Chứng Dịch Tễ</th>
-                      <th className="py-2.5 px-3 text-center">Kết Luận Xét Duyệt</th>
-                      <th className="py-2.5 px-3">Người Bảo Lãnh</th>
-                      <th className="py-2.5 px-3 text-right">Thao Tác</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.vis_th_code_date")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.vis_th_visitor_company")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.vis_th_purpose")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.vis_th_symptoms")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.vis_th_conclusion")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.vis_th_escort")}</th>
+                      <th className="py-2.5 px-3 text-right">{t("prp_ext.vis_th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -2564,27 +2589,27 @@ function PRPModule() {
                           <td className="py-2.5 px-3 text-center">
                             {!hasSymptom ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                                <CheckCircle2 className="h-3 w-3" /> Không có triệu chứng
+                                <CheckCircle2 className="h-3 w-3" /> {t("prp_ext.vis_no_symptom")}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-bold text-rose-700">
-                                <AlertTriangle className="h-3 w-3" /> Có nguy cơ dịch tễ
+                                <AlertTriangle className="h-3 w-3" /> {t("prp_ext.vis_has_symptom")}
                               </span>
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {v.is_approved_entry ? (
                               <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                                ĐỦ ĐIỀU KIỆN
+                                {t("prp_ext.vis_approved_upper")}
                               </span>
                             ) : (
                               <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
-                                TỪ CHỐI VÀO XƯỞNG
+                                {t("prp_ext.vis_rejected_upper")}
                               </span>
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-xs font-medium">
-                            {v.escort_person || "Ban ISO / KTV QA"}
+                            {v.escort_person || t("prp_ext.vis_default_escort")}
                           </td>
                           <td className="py-2.5 px-3 text-right">
                             <div className="flex items-center justify-end gap-1">
@@ -2593,7 +2618,7 @@ function PRPModule() {
                                 size="sm"
                                 className="h-8 w-8 p-0 text-primary hover:text-primary/80"
                                 onClick={() => handlePrintVisitor(v)}
-                                title="Xuất PDF phiếu BM03-KSSK"
+                                title={t("prp_ext.vis_tooltip_pdf")}
                               >
                                 <FileDown className="h-4 w-4" />
                               </Button>
@@ -2602,7 +2627,7 @@ function PRPModule() {
                                 size="sm"
                                 className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                                 onClick={() => handleOpenEditVisitor(v)}
-                                title="Sửa"
+                                title={t("prp_ext.action_edit")}
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
@@ -2611,7 +2636,7 @@ function PRPModule() {
                                 size="sm"
                                 className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                                 onClick={() => setDeletingVisitor(v)}
-                                title="Xóa"
+                                title={t("prp_ext.action_delete")}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -2636,7 +2661,7 @@ function PRPModule() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo mã phiếu, tên người nhận, bộ phận, triệu chứng, tên thuốc..."
+                  placeholder={t("prp_ext.fa_search_placeholder")}
                   value={firstAidSearch}
                   onChange={(e) => setFirstAidSearch(e.target.value)}
                   className="pl-9 text-xs sm:text-sm"
@@ -2650,7 +2675,7 @@ function PRPModule() {
               className="gap-2 shrink-0 bg-rose-600 hover:bg-rose-700 text-white font-semibold"
             >
               <Plus className="h-4 w-4" />
-              Ghi Sổ Cấp Phát Thuốc (BM01-KSSK)
+              {t("prp_ext.fa_btn_add")}
             </Button>
           </div>
 
@@ -2658,9 +2683,9 @@ function PRPModule() {
             <EmptyState
               loading={loading && filteredFirstAid.length === 0}
               icon={HeartPulse}
-              title="Chưa có bản ghi cấp phát tủ thuốc sơ cứu nào"
-              description="Theo quy trình kiểm soát sức khỏe BM01-KSSK, mọi trường hợp cấp phát thuốc, bông băng cồn đỏ tại tủ thuốc hiện trường cần được ghi nhật ký đầy đủ."
-              actionLabel="+ Ghi Bản Ghi Cấp Phát Mới"
+              title={t("prp_ext.fa_empty_title")}
+              description={t("prp_ext.fa_empty_desc")}
+              actionLabel={t("prp_ext.fa_empty_action")}
               onAction={handleOpenCreateFirstAid}
               onGuide={() => setShowGuide(true)}
             />
@@ -2670,26 +2695,25 @@ function PRPModule() {
                 <div>
                   <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                     <HeartPulse className="h-4 w-4 text-rose-600" />
-                    Sổ Theo Dõi Cấp Phát Thuốc & Dụng Cụ Y Tế Sơ Cứu Xưởng (BM01-KSSK)
+                    {t("prp_ext.fa_table_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Hồ sơ Thư mục 07 An Giang — Nhật ký sử dụng thuốc và vật tư tủ thuốc sơ cứu hiện
-                    trường nhà xưởng.
+                    {t("prp_ext.fa_table_subtitle")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-1 font-semibold text-blue-700">
-                    Tổng lượt cấp phát: {firstAidLogs.length}
+                    {t("prp_ext.fa_badge_total", { count: firstAidLogs.length })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Tiếp tục làm việc:{" "}
-                    {
-                      firstAidLogs.filter(
+                    <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                    {t("prp_ext.fa_badge_back_to_work", {
+                      count: firstAidLogs.filter(
                         (f) =>
                           f.status_after_aid.includes("làm việc") ||
                           f.status_after_aid.includes("hồi phục"),
-                      ).length
-                    }
+                      ).length,
+                    })}
                   </span>
                 </div>
               </div>
@@ -2698,14 +2722,14 @@ function PRPModule() {
                 <table className="w-full text-xs sm:text-sm text-left">
                   <thead className="bg-muted/40 text-muted-foreground uppercase text-[11px] font-bold border-b">
                     <tr>
-                      <th className="py-2.5 px-3">Mã Phiếu & Ngày Cấp</th>
-                      <th className="py-2.5 px-3">Người Nhận & Bộ Phận</th>
-                      <th className="py-2.5 px-3">Lý Do / Triệu Chứng Tai Nạn</th>
-                      <th className="py-2.5 px-3">Thuốc & Vật Tư Cấp</th>
-                      <th className="py-2.5 px-3 text-center">Số Lượng</th>
-                      <th className="py-2.5 px-3">Người Cấp Phát</th>
-                      <th className="py-2.5 px-3">Tình Trạng Sau Sơ Cứu</th>
-                      <th className="py-2.5 px-3 text-right">Thao Tác</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_code_date")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_recipient")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_reason")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_supplies")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("prp_ext.fa_th_qty")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_dispenser")}</th>
+                      <th className="py-2.5 px-3">{t("prp_ext.fa_th_status_after")}</th>
+                      <th className="py-2.5 px-3 text-right">{t("prp_ext.fa_th_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -2737,7 +2761,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-primary hover:text-primary/80"
                               onClick={() => handlePrintFirstAid(fa)}
-                              title="Xuất PDF phiếu BM01-KSSK"
+                              title={t("prp_ext.fa_tooltip_pdf")}
                             >
                               <FileDown className="h-4 w-4" />
                             </Button>
@@ -2746,7 +2770,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                               onClick={() => handleOpenEditFirstAid(fa)}
-                              title="Sửa"
+                              title={t("prp_ext.action_edit")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -2755,7 +2779,7 @@ function PRPModule() {
                               size="sm"
                               className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                               onClick={() => setDeletingFirstAid(fa)}
-                              title="Xóa"
+                              title={t("prp_ext.action_delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -2779,40 +2803,40 @@ function PRPModule() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editingProg ? "Chỉnh sửa Chương trình PRP" : "Thêm mới Chương trình Tiên quyết"}
+              {editingProg ? t("prp_ext.modal_prog_edit_title") : t("prp_ext.modal_prog_add_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveProg} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã chương trình *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_prog_code_label")}</Label>
                 <Input
-                  placeholder="GMP-01, SSOP-01"
+                  placeholder={t("prp_ext.modal_prog_code_ph")}
                   required
                   value={progForm.program_code}
                   onChange={(e) => setProgForm({ ...progForm, program_code: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Nhóm quy chuẩn *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_prog_group_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={progForm.group}
                   onChange={(e) => setProgForm({ ...progForm, group: e.target.value })}
                 >
-                  <option value="GMP">GMP (Thực hành sản xuất tốt)</option>
-                  <option value="SSOP">SSOP (Vệ sinh chuẩn)</option>
-                  <option value="5S">5S (Sắp xếp vệ sinh)</option>
-                  <option value="PEST_CONTROL">Kiểm soát dịch hại</option>
-                  <option value="WATER_SAFETY">An toàn nguồn nước</option>
+                  <option value="GMP">{t("prp_ext.prog_filter_gmp")}</option>
+                  <option value="SSOP">{t("prp_ext.prog_filter_ssop")}</option>
+                  <option value="5S">{t("prp_ext.prog_filter_5s")}</option>
+                  <option value="PEST_CONTROL">{t("prp_ext.prog_filter_pest")}</option>
+                  <option value="WATER_SAFETY">{t("prp_ext.prog_filter_water")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Tên chương trình *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_prog_name_label")}</Label>
               <Input
-                placeholder="Ví dụ: Vệ sinh thiết bị và nhà xưởng"
+                placeholder={t("prp_ext.modal_prog_name_ph")}
                 required
                 value={progForm.program_name}
                 onChange={(e) => setProgForm({ ...progForm, program_name: e.target.value })}
@@ -2821,17 +2845,17 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Phạm vi áp dụng</Label>
+                <Label className="text-xs">{t("prp_ext.modal_prog_scope_label")}</Label>
                 <Input
-                  placeholder="Xưởng chế biến, Kho lạnh"
+                  placeholder={t("prp_ext.modal_prog_scope_ph")}
                   value={progForm.scope}
                   onChange={(e) => setProgForm({ ...progForm, scope: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Tần suất</Label>
+                <Label className="text-xs">{t("prp_ext.modal_prog_freq_label")}</Label>
                 <Input
-                  placeholder="Mỗi ca, Hàng ngày, Hàng tuần"
+                  placeholder={t("prp_ext.modal_prog_freq_ph")}
                   value={progForm.frequency}
                   onChange={(e) => setProgForm({ ...progForm, frequency: e.target.value })}
                 />
@@ -2839,7 +2863,7 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Bộ phận phụ trách</Label>
+              <Label className="text-xs">{t("prp_ext.modal_prog_dept_label")}</Label>
               <select
                 className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                 value={progForm.responsible_dept}
@@ -2854,9 +2878,9 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Mô tả tóm tắt nội dung</Label>
+              <Label className="text-xs">{t("prp_ext.modal_prog_desc_label")}</Label>
               <Input
-                placeholder="Nội dung quy định kiểm soát..."
+                placeholder={t("prp_ext.modal_prog_desc_ph")}
                 value={progForm.description}
                 onChange={(e) => setProgForm({ ...progForm, description: e.target.value })}
               />
@@ -2864,10 +2888,10 @@ function PRPModule() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowProgModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button type="submit" className="bg-primary text-primary-foreground">
-                Lưu chương trình
+                {t("prp_ext.modal_prog_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -2878,12 +2902,12 @@ function PRPModule() {
       <Dialog open={showCheckModal} onOpenChange={setShowCheckModal}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Thực Hiện Checklist Giám Sát Ca</DialogTitle>
+            <DialogTitle>{t("prp_ext.modal_ck_title")}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveChecklist} className="space-y-4 text-xs">
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Chương trình PRP *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_ck_prog_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={checkForm.program_id}
@@ -2897,15 +2921,15 @@ function PRPModule() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Ca sản xuất</Label>
+                <Label className="text-xs">{t("prp_ext.modal_ck_shift_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={checkForm.shift_name}
                   onChange={(e) => setCheckForm({ ...checkForm, shift_name: e.target.value })}
                 >
-                  <option value="Ca sáng">Ca sáng</option>
-                  <option value="Ca chiều">Ca chiều</option>
-                  <option value="Ca đêm">Ca đêm</option>
+                  <option value="Ca sáng">{t("prp_ext.ck_shift_morning")}</option>
+                  <option value="Ca chiều">{t("prp_ext.ck_shift_afternoon")}</option>
+                  <option value="Ca đêm">{t("prp_ext.ck_shift_night")}</option>
                 </select>
               </div>
             </div>
@@ -2913,7 +2937,7 @@ function PRPModule() {
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-bold text-primary">
-                  Danh sách Hạng mục Kiểm tra:
+                  {t("prp_ext.modal_ck_items_label")}
                 </Label>
                 <Button
                   type="button"
@@ -2924,13 +2948,13 @@ function PRPModule() {
                       ...checkForm,
                       items: [
                         ...checkForm.items,
-                        { item: "Hạng mục kiểm tra mới", result: "Đạt", note: "" },
+                        { item: t("prp_ext.modal_ck_new_item_default"), result: "Đạt", note: "" },
                       ],
                     })
                   }
                   className="text-xs h-6"
                 >
-                  + Thêm câu hỏi
+                  {t("prp_ext.modal_ck_btn_add_item")}
                 </Button>
               </div>
 
@@ -2939,7 +2963,7 @@ function PRPModule() {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-muted-foreground w-6">#{idx + 1}</span>
                     <Input
-                      placeholder="Nội dung câu hỏi kiểm tra"
+                      placeholder={t("prp_ext.modal_ck_item_ph")}
                       value={it.item}
                       onChange={(e) => {
                         const newItems = [...checkForm.items];
@@ -2957,13 +2981,13 @@ function PRPModule() {
                         setCheckForm({ ...checkForm, items: newItems });
                       }}
                     >
-                      <option value="Đạt">Đạt</option>
-                      <option value="Cần khắc phục">Cần khắc phục</option>
-                      <option value="Chờ thực hiện">Chờ thực hiện</option>
+                      <option value="Đạt">{t("prp_ext.result_pass")}</option>
+                      <option value="Cần khắc phục">{t("prp_ext.result_needs_fix")}</option>
+                      <option value="Chờ thực hiện">{t("prp_ext.result_pending")}</option>
                     </select>
                   </div>
                   <Input
-                    placeholder="Ghi chú chi tiết / thông số đo đạc..."
+                    placeholder={t("prp_ext.modal_ck_note_ph")}
                     value={it.note || ""}
                     onChange={(e) => {
                       const newItems = [...checkForm.items];
@@ -2977,18 +3001,18 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Ghi nhận sai lệch (nếu có)</Label>
+              <Label className="text-xs">{t("prp_ext.modal_ck_finding_label")}</Label>
               <Input
-                placeholder="Mô tả sự cố hoặc vị trí không đạt..."
+                placeholder={t("prp_ext.modal_ck_finding_ph")}
                 value={checkForm.finding_notes}
                 onChange={(e) => setCheckForm({ ...checkForm, finding_notes: e.target.value })}
               />
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Hành động khắc phục tức thì</Label>
+              <Label className="text-xs">{t("prp_ext.modal_ck_corrective_label")}</Label>
               <Input
-                placeholder="Đã yêu cầu vệ sinh lại / châm bổ sung cồn sát khuẩn..."
+                placeholder={t("prp_ext.modal_ck_corrective_ph")}
                 value={checkForm.corrective_action}
                 onChange={(e) => setCheckForm({ ...checkForm, corrective_action: e.target.value })}
               />
@@ -2996,10 +3020,10 @@ function PRPModule() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowCheckModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                Lưu kết quả Checklist
+                {t("prp_ext.modal_ck_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -3010,7 +3034,7 @@ function PRPModule() {
       <Dialog open={showPrintModal} onOpenChange={setShowPrintModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto print:p-0 print:border-none print:shadow-none">
           <DialogHeader className="print:hidden">
-            <DialogTitle>Bảng Đánh Giá Tuân Thủ Chương Trình Tiên Quyết (BM-PRP-01)</DialogTitle>
+            <DialogTitle>{t("prp_ext.modal_print_title")}</DialogTitle>
           </DialogHeader>
 
           <div
@@ -3022,37 +3046,37 @@ function PRPModule() {
                 <img src={logoImg} alt="WCERT Logo" className="h-14 w-auto object-contain" />
                 <div>
                   <h2 className="font-extrabold text-base tracking-tight text-slate-900">
-                    CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT
+                    {t("prp_ext.modal_print_company")}
                   </h2>
                   <p className="text-[11px] text-slate-600">
-                    Ban Quản lý Chất lượng & An toàn Thực phẩm (FSMS)
+                    {t("prp_ext.modal_print_fsms")}
                   </p>
                 </div>
               </div>
               <div className="text-right text-[11px] text-slate-600">
-                <p className="font-bold text-slate-900 text-sm">BIỂU MẪU: BM-PRP-01</p>
-                <p>Tiêu chuẩn: ISO 22000:2018</p>
-                <p>Ngày in: {new Date().toLocaleDateString("vi-VN")}</p>
+                <p className="font-bold text-slate-900 text-sm">{t("prp_ext.modal_print_form_code")}</p>
+                <p>{t("prp_ext.modal_print_standard")}</p>
+                <p>{t("prp_ext.modal_print_date", { date: new Date().toLocaleDateString("vi-VN") })}</p>
               </div>
             </div>
 
             <div className="text-center space-y-1">
               <h1 className="text-lg font-black text-slate-900 uppercase">
-                BẢNG TỔNG HỢP KIỂM TRA TUÂN THỦ PRP / GMP / SSOP
+                {t("prp_ext.modal_print_doc_title")}
               </h1>
             </div>
 
             <table className="w-full table-fixed border-collapse border border-slate-400 text-[11px]">
               <thead>
                 <tr className="bg-slate-100 border-b border-slate-400 font-bold text-slate-900 text-center">
-                  <th className="border border-slate-400 p-2 w-12">STT</th>
-                  <th className="border border-slate-400 p-2 w-20">Mã hiệu</th>
-                  <th className="border border-slate-400 p-2">Tên chương trình</th>
-                  <th className="border border-slate-400 p-2 w-16">Nhóm</th>
-                  <th className="border border-slate-400 p-2">Phạm vi kiểm soát</th>
-                  <th className="border border-slate-400 p-2 w-20">Tần suất</th>
-                  <th className="border border-slate-400 p-2 w-28">Bộ phận phụ trách</th>
-                  <th className="border border-slate-400 p-2 w-20">Trạng thái</th>
+                  <th className="border border-slate-400 p-2 w-12">{t("prp_ext.modal_print_th_no")}</th>
+                  <th className="border border-slate-400 p-2 w-20">{t("prp_ext.modal_print_th_code")}</th>
+                  <th className="border border-slate-400 p-2">{t("prp_ext.modal_print_th_name")}</th>
+                  <th className="border border-slate-400 p-2 w-16">{t("prp_ext.modal_print_th_group")}</th>
+                  <th className="border border-slate-400 p-2">{t("prp_ext.modal_print_th_scope")}</th>
+                  <th className="border border-slate-400 p-2 w-20">{t("prp_ext.modal_print_th_freq")}</th>
+                  <th className="border border-slate-400 p-2 w-28">{t("prp_ext.modal_print_th_dept")}</th>
+                  <th className="border border-slate-400 p-2 w-20">{t("prp_ext.modal_print_th_status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -3064,13 +3088,13 @@ function PRPModule() {
                     </td>
                     <td className="border border-slate-300 p-2 font-semibold">{p.program_name}</td>
                     <td className="border border-slate-300 p-2 text-center font-bold">{p.group}</td>
-                    <td className="border border-slate-300 p-2">{p.scope || "Toàn nhà máy"}</td>
+                    <td className="border border-slate-300 p-2">{p.scope || t("prp_ext.prog_default_scope")}</td>
                     <td className="border border-slate-300 p-2 text-center">{p.frequency}</td>
                     <td className="border border-slate-300 p-2 text-center">
                       {p.responsible_dept}
                     </td>
                     <td className="border border-slate-300 p-2 text-center font-bold text-emerald-700">
-                      ĐẠT CHUẨN
+                      {t("prp_ext.modal_print_status_pass")}
                     </td>
                   </tr>
                 ))}
@@ -3079,19 +3103,19 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-8 pt-8 text-center text-xs">
               <div className="space-y-12">
-                <p className="font-bold text-slate-900">GIÁM SÁT VIÊN QA/QC</p>
-                <p className="font-semibold text-slate-700">(Ký & ghi rõ họ tên)</p>
+                <p className="font-bold text-slate-900">{t("prp_ext.modal_print_sig_qa")}</p>
+                <p className="font-semibold text-slate-700">{t("prp_ext.modal_print_sig_qa_note")}</p>
               </div>
               <div className="space-y-12">
-                <p className="font-bold text-slate-900">TRƯỞNG BAN QUẢN LÝ CHẤT LƯỢNG</p>
-                <p className="font-semibold text-slate-700">(Ký & đóng dấu)</p>
+                <p className="font-bold text-slate-900">{t("prp_ext.modal_print_sig_mgr")}</p>
+                <p className="font-semibold text-slate-700">{t("prp_ext.modal_print_sig_mgr_note")}</p>
               </div>
             </div>
           </div>
 
           <DialogFooter className="print:hidden">
             <Button variant="outline" onClick={() => setShowPrintModal(false)}>
-              Đóng
+              {t("prp_ext.action_close")}
             </Button>
             <Button
               onClick={() => {
@@ -3100,7 +3124,7 @@ function PRPModule() {
               }}
               className="bg-primary text-primary-foreground"
             >
-              <FileDown className="h-4 w-4 mr-2" /> Xuất File PDF
+              <FileDown className="h-4 w-4 mr-2" /> {t("prp_ext.modal_print_btn_export")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3129,9 +3153,12 @@ function PRPModule() {
             setDeletingProg(null);
           }
         }}
-        title="Xác nhận xóa chương trình tiên quyết"
-        description={`Bạn có chắc chắn muốn xóa chương trình '${deletingProg?.program_code} - ${deletingProg?.program_name}' khỏi hệ thống PRP/GMP không?`}
-        confirmLabel="Xóa chương trình"
+        title={t("prp_ext.confirm_del_prog_title")}
+        description={t("prp_ext.confirm_del_prog_desc", {
+          code: deletingProg?.program_code,
+          name: deletingProg?.program_name,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_prog_btn")}
         variant="destructive"
       />
 
@@ -3145,9 +3172,13 @@ function PRPModule() {
             setDeletingChecklist(null);
           }
         }}
-        title="Xác nhận xóa bản ghi checklist"
-        description={`Bạn có chắc chắn muốn xóa bản ghi checklist của chương trình [${deletingChecklist?.program_code}] ngày ${deletingChecklist?.check_date} (${deletingChecklist?.shift_name}) không?`}
-        confirmLabel="Xóa bản ghi"
+        title={t("prp_ext.confirm_del_ck_title")}
+        description={t("prp_ext.confirm_del_ck_desc", {
+          code: deletingChecklist?.program_code,
+          date: deletingChecklist?.check_date,
+          shift: deletingChecklist?.shift_name,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_ck_btn")}
         variant="destructive"
       />
 
@@ -3158,14 +3189,14 @@ function PRPModule() {
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <Bug className="h-5 w-5 text-emerald-600" />
               {editingPestLog
-                ? "Cập Nhật Báo Cáo Kiểm Tra Bẫy Côn Trùng"
-                : "Lập Báo Cáo Kiểm Tra Bẫy Chuột & Côn Trùng (BM01-SVGH)"}
+                ? t("prp_ext.modal_pest_edit_title")
+                : t("prp_ext.modal_pest_add_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSavePestLog} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Ngày kiểm tra *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_pest_date_label")}</Label>
                 <Input
                   type="date"
                   required
@@ -3174,14 +3205,14 @@ function PRPModule() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Người kiểm tra *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_pest_inspector_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={pestForm.inspector_name}
                   onChange={(e) => setPestForm({ ...pestForm, inspector_name: e.target.value })}
                 >
-                  <option value="">-- Chọn nhân viên kiểm tra --</option>
+                  <option value="">{t("prp_ext.modal_pest_inspector_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3196,14 +3227,14 @@ function PRPModule() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Trạng thái báo cáo *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_pest_status_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={pestForm.status}
                   onChange={(e) => setPestForm({ ...pestForm, status: e.target.value })}
                 >
-                  <option value="COMPLETED">ĐÃ HOÀN TẤT KIỂM TRA</option>
-                  <option value="IN_PROGRESS">ĐANG THỰC HIỆN</option>
+                  <option value="COMPLETED">{t("prp_ext.status_completed_upper")}</option>
+                  <option value="IN_PROGRESS">{t("prp_ext.status_in_progress_upper")}</option>
                 </select>
               </div>
             </div>
@@ -3211,7 +3242,7 @@ function PRPModule() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-bold text-foreground">
-                  Danh sách vị trí bẫy & đèn bắt côn trùng ({pestForm.traps.length} vị trí)
+                  {t("prp_ext.modal_pest_list_label", { count: pestForm.traps.length })}
                 </Label>
                 <Button
                   type="button"
@@ -3236,7 +3267,7 @@ function PRPModule() {
                     })
                   }
                 >
-                  <Plus className="h-3 w-3 mr-1" /> Thêm vị trí bẫy
+                  <Plus className="h-3 w-3 mr-1" /> {t("prp_ext.modal_pest_btn_add_trap")}
                 </Button>
               </div>
 
@@ -3244,13 +3275,13 @@ function PRPModule() {
                 <table className="w-full text-[11px]">
                   <thead className="bg-muted/50 sticky top-0 border-b">
                     <tr>
-                      <th className="p-2 text-center w-12">Số</th>
-                      <th className="p-2 text-left">Vị trí đặt bẫy</th>
-                      <th className="p-2 text-left w-36">Loại bẫy / Thiết bị</th>
-                      <th className="p-2 text-left w-24">Tình trạng</th>
-                      <th className="p-2 text-left w-24">Mồi / Keo</th>
-                      <th className="p-2 text-center w-20">Bắt được</th>
-                      <th className="p-2 text-center w-10">Xóa</th>
+                      <th className="p-2 text-center w-12">{t("prp_ext.modal_pest_th_no")}</th>
+                      <th className="p-2 text-left">{t("prp_ext.modal_pest_th_location")}</th>
+                      <th className="p-2 text-left w-36">{t("prp_ext.modal_pest_th_type")}</th>
+                      <th className="p-2 text-left w-24">{t("prp_ext.modal_pest_th_status")}</th>
+                      <th className="p-2 text-left w-24">{t("prp_ext.modal_pest_th_bait")}</th>
+                      <th className="p-2 text-center w-20">{t("prp_ext.modal_pest_th_caught")}</th>
+                      <th className="p-2 text-center w-10">{t("prp_ext.modal_pest_th_del")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -3266,7 +3297,7 @@ function PRPModule() {
                               next[idx].location = e.target.value;
                               setPestForm({ ...pestForm, traps: next });
                             }}
-                            placeholder="Vị trí đặt bẫy"
+                            placeholder={t("prp_ext.modal_pest_location_ph")}
                           />
                         </td>
                         <td className="p-1">
@@ -3279,10 +3310,10 @@ function PRPModule() {
                               setPestForm({ ...pestForm, traps: next });
                             }}
                           >
-                            <option value="Bẫy chuột hộp bả">Bẫy chuột hộp bả</option>
-                            <option value="Bẫy keo chuột">Bẫy keo chuột</option>
-                            <option value="Bẫy lồng chuột">Bẫy lồng chuột</option>
-                            <option value="Đèn bắt côn trùng keo">Đèn bắt côn trùng keo</option>
+                            <option value="Bẫy chuột hộp bả">{t("prp_ext.modal_pest_trap_bait_box")}</option>
+                            <option value="Bẫy keo chuột">{t("prp_ext.modal_pest_trap_glue")}</option>
+                            <option value="Bẫy lồng chuột">{t("prp_ext.modal_pest_trap_cage")}</option>
+                            <option value="Đèn bắt côn trùng keo">{t("prp_ext.modal_pest_trap_light")}</option>
                           </select>
                         </td>
                         <td className="p-1">
@@ -3295,9 +3326,9 @@ function PRPModule() {
                               setPestForm({ ...pestForm, traps: next });
                             }}
                           >
-                            <option value="Tốt">Tốt</option>
-                            <option value="Hỏng">Hỏng</option>
-                            <option value="Cần thay">Cần thay</option>
+                            <option value="Tốt">{t("prp_ext.modal_pest_cond_good")}</option>
+                            <option value="Hỏng">{t("prp_ext.modal_pest_cond_broken")}</option>
+                            <option value="Cần thay">{t("prp_ext.modal_pest_cond_replace")}</option>
                           </select>
                         </td>
                         <td className="p-1">
@@ -3310,11 +3341,11 @@ function PRPModule() {
                               setPestForm({ ...pestForm, traps: next });
                             }}
                           >
-                            <option value="Còn mồi">Còn mồi</option>
-                            <option value="Hết mồi">Hết mồi</option>
-                            <option value="Tấm dính tốt">Tấm dính tốt</option>
-                            <option value="Keo tốt">Keo tốt</option>
-                            <option value="Bụi bẩn cần thay">Bụi bẩn cần thay</option>
+                            <option value="Còn mồi">{t("prp_ext.modal_pest_bait_has")}</option>
+                            <option value="Hết mồi">{t("prp_ext.modal_pest_bait_empty")}</option>
+                            <option value="Tấm dính tốt">{t("prp_ext.modal_pest_bait_pad_good")}</option>
+                            <option value="Keo tốt">{t("prp_ext.modal_pest_bait_glue_good")}</option>
+                            <option value="Bụi bẩn cần thay">{t("prp_ext.modal_pest_bait_dirty")}</option>
                           </select>
                         </td>
                         <td className="p-1 text-center">
@@ -3352,10 +3383,10 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Biện pháp khắc phục / Hành động phòng ngừa</Label>
+              <Label className="text-xs">{t("prp_ext.modal_pest_corrective_label")}</Label>
               <Textarea
                 rows={2}
-                placeholder="Ghi nhận xử lý đối với bẫy hỏng hoặc phát hiện sinh vật gây hại..."
+                placeholder={t("prp_ext.modal_pest_corrective_ph")}
                 value={pestForm.corrective_actions}
                 onChange={(e) => setPestForm({ ...pestForm, corrective_actions: e.target.value })}
               />
@@ -3363,13 +3394,13 @@ function PRPModule() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowPestModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
               >
-                Lưu Báo Cáo BM01-SVGH
+                {t("prp_ext.modal_pest_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -3383,16 +3414,16 @@ function PRPModule() {
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <ShieldAlert className="h-5 w-5 text-amber-600" />
               {editingAllergen
-                ? "Cập Nhật Chất Gây Dị Ứng"
-                : "Thêm Mới Chất Gây Dị Ứng (BM01-CGDU)"}
+                ? t("prp_ext.modal_alg_edit_title")
+                : t("prp_ext.modal_alg_add_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveAllergen} className="space-y-4 text-xs">
             <div className="space-y-1">
-              <Label className="text-xs">Tên nguyên liệu / Bán thành phẩm *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_alg_material_label")}</Label>
               <Input
                 required
-                placeholder="VD: Bột mì đa dụng cao cấp, Dầu đậu nành tinh luyện"
+                placeholder={t("prp_ext.modal_alg_material_ph")}
                 value={allergenForm.material_name}
                 onChange={(e) =>
                   setAllergenForm({ ...allergenForm, material_name: e.target.value })
@@ -3402,7 +3433,7 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Nhóm chất gây dị ứng *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_alg_group_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={allergenForm.allergen_types}
@@ -3410,18 +3441,18 @@ function PRPModule() {
                     setAllergenForm({ ...allergenForm, allergen_types: e.target.value })
                   }
                 >
-                  <option value="Đậu nành (Soybeans)">Đậu nành (Soybeans)</option>
-                  <option value="Gluten (Lúa mì)">Gluten (Lúa mì)</option>
-                  <option value="Trứng (Egg / Albumin)">Trứng (Egg / Albumin)</option>
+                  <option value="Đậu nành (Soybeans)">{t("prp_ext.modal_alg_opt_soy")}</option>
+                  <option value="Gluten (Lúa mì)">{t("prp_ext.modal_alg_opt_gluten")}</option>
+                  <option value="Trứng (Egg / Albumin)">{t("prp_ext.modal_alg_opt_egg")}</option>
                   <option value="Sữa (Milk / Casein / Lactose)">
-                    Sữa (Milk / Casein / Lactose)
+                    {t("prp_ext.modal_alg_opt_milk")}
                   </option>
-                  <option value="Đậu phộng (Peanuts)">Đậu phộng (Peanuts)</option>
-                  <option value="Hạt cây (Tree nuts)">Hạt cây (Tree nuts)</option>
+                  <option value="Đậu phộng (Peanuts)">{t("prp_ext.modal_alg_opt_peanut")}</option>
+                  <option value="Hạt cây (Tree nuts)">{t("prp_ext.modal_alg_opt_treenut")}</option>
                   <option value="Hải sản / Giáp xác (Crustaceans)">
-                    Hải sản / Giáp xác (Crustaceans)
+                    {t("prp_ext.modal_alg_opt_crustacean")}
                   </option>
-                  <option value="Sulfite & SO2 (>10ppm)">Sulfite & SO2 (&gt;10ppm)</option>
+                  <option value="Sulfite & SO2 (>10ppm)">{t("prp_ext.modal_alg_opt_sulfite")}</option>
                 </select>
               </div>
 
@@ -3438,15 +3469,15 @@ function PRPModule() {
                     }
                     className="h-4 w-4 rounded border-gray-300 text-primary"
                   />
-                  <span className="font-semibold text-xs">Thành phần có trong SP</span>
+                  <span className="font-semibold text-xs">{t("prp_ext.modal_alg_in_product_label")}</span>
                 </label>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Công đoạn có nguy cơ lây nhiễm chéo</Label>
+              <Label className="text-xs">{t("prp_ext.modal_alg_cross_label")}</Label>
               <Input
-                placeholder="VD: Cân đong phối trộn nguyên liệu, Khu vực nghiền và sàng lọc"
+                placeholder={t("prp_ext.modal_alg_cross_ph")}
                 value={allergenForm.cross_contact_risk_stage}
                 onChange={(e) =>
                   setAllergenForm({ ...allergenForm, cross_contact_risk_stage: e.target.value })
@@ -3455,11 +3486,11 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Biện pháp kiểm soát & Ngăn ngừa *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_alg_measures_label")}</Label>
               <Textarea
                 rows={3}
                 required
-                placeholder="VD: Lưu trữ kho riêng biệt có biển báo màu vàng; vệ sinh thiết bị bằng quy trình 4 bước trước khi chuyển ca..."
+                placeholder={t("prp_ext.modal_alg_measures_ph")}
                 value={allergenForm.preventive_measures}
                 onChange={(e) =>
                   setAllergenForm({ ...allergenForm, preventive_measures: e.target.value })
@@ -3469,7 +3500,7 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Người phụ trách giám sát *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_alg_resp_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
@@ -3478,7 +3509,7 @@ function PRPModule() {
                     setAllergenForm({ ...allergenForm, responsible_person: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn nhân sự phụ trách --</option>
+                  <option value="">{t("prp_ext.modal_alg_resp_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3497,27 +3528,27 @@ function PRPModule() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Trạng thái *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_alg_status_label")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={allergenForm.status}
                   onChange={(e) => setAllergenForm({ ...allergenForm, status: e.target.value })}
                 >
-                  <option value="ACTIVE">HOẠT ĐỘNG (Đang kiểm soát)</option>
-                  <option value="INACTIVE">TẠM DỪNG</option>
+                  <option value="ACTIVE">{t("prp_ext.status_active_control")}</option>
+                  <option value="INACTIVE">{t("prp_ext.status_inactive")}</option>
                 </select>
               </div>
             </div>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowAllergenModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-amber-600 hover:bg-amber-700 text-white font-semibold"
               >
-                Lưu Danh Mục Dị Nguyên
+                {t("prp_ext.modal_alg_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -3531,14 +3562,14 @@ function PRPModule() {
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <UserCheck className="h-5 w-5 text-blue-600" />
               {editingVisitor
-                ? "Cập Nhật Phiếu Kê Khai Y Tế"
-                : "Phiếu Kê Khai Sức Khỏe Khách (BM03-KSSK)"}
+                ? t("prp_ext.modal_vis_edit_title")
+                : t("prp_ext.modal_vis_add_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveVisitor} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Ngày đến thăm *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_vis_date_label")}</Label>
                 <Input
                   type="date"
                   required
@@ -3547,10 +3578,10 @@ function PRPModule() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Họ và tên khách *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_vis_name_label")}</Label>
                 <Input
                   required
-                  placeholder="Họ và tên khách"
+                  placeholder={t("prp_ext.modal_vis_name_ph")}
                   value={visitorForm.visitor_name}
                   onChange={(e) => setVisitorForm({ ...visitorForm, visitor_name: e.target.value })}
                 />
@@ -3559,16 +3590,16 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Cơ quan / Đơn vị công tác *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_vis_company_label")}</Label>
                 <Input
                   required
-                  placeholder="Công ty, tổ chức..."
+                  placeholder={t("prp_ext.modal_vis_company_ph")}
                   value={visitorForm.company_name}
                   onChange={(e) => setVisitorForm({ ...visitorForm, company_name: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Người tiếp đón / Bảo lãnh *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_vis_escort_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
@@ -3577,7 +3608,7 @@ function PRPModule() {
                     setVisitorForm({ ...visitorForm, escort_person: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn cán bộ tiếp đón từ CSDL --</option>
+                  <option value="">{t("prp_ext.modal_vis_escort_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3596,10 +3627,10 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Mục đích vào khu vực sản xuất *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_vis_purpose_label")}</Label>
               <Input
                 required
-                placeholder="VD: Kiểm tra thiết bị định kỳ, Đánh giá nhà cung ứng..."
+                placeholder={t("prp_ext.modal_vis_purpose_ph")}
                 value={visitorForm.purpose_of_visit}
                 onChange={(e) =>
                   setVisitorForm({ ...visitorForm, purpose_of_visit: e.target.value })
@@ -3609,7 +3640,7 @@ function PRPModule() {
 
             <div className="p-3 border rounded-lg bg-amber-500/5 space-y-2.5">
               <Label className="text-xs font-bold text-foreground">
-                Sàng lọc 4 nhóm triệu chứng sức khỏe:
+                {t("prp_ext.modal_vis_symptoms_title")}
               </Label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -3621,7 +3652,7 @@ function PRPModule() {
                   }
                   className="h-4 w-4 rounded border-gray-300 text-rose-600"
                 />
-                <span className="text-xs">Đang bị tiêu chảy, đau bụng hoặc rối loạn tiêu hóa</span>
+                <span className="text-xs">{t("prp_ext.modal_vis_symp_diarrhea")}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -3633,7 +3664,7 @@ function PRPModule() {
                   }
                   className="h-4 w-4 rounded border-gray-300 text-rose-600"
                 />
-                <span className="text-xs">Đang bị sốt, cảm cúm, ho hoặc viêm đường hô hấp</span>
+                <span className="text-xs">{t("prp_ext.modal_vis_symp_fever")}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -3645,9 +3676,7 @@ function PRPModule() {
                   }
                   className="h-4 w-4 rounded border-gray-300 text-rose-600"
                 />
-                <span className="text-xs">
-                  Có vết thương hở, vết bỏng hoặc bệnh ngoài da chưa băng kín
-                </span>
+                <span className="text-xs">{t("prp_ext.modal_vis_symp_wound")}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -3659,9 +3688,7 @@ function PRPModule() {
                   }
                   className="h-4 w-4 rounded border-gray-300 text-rose-600"
                 />
-                <span className="text-xs">
-                  Trong 14 ngày qua có tiếp xúc người mắc bệnh truyền nhiễm
-                </span>
+                <span className="text-xs">{t("prp_ext.modal_vis_symp_epidemic")}</span>
               </label>
             </div>
 
@@ -3676,15 +3703,15 @@ function PRPModule() {
                   className="h-4 w-4 rounded border-gray-300 text-primary"
                 />
                 <span className="text-xs font-semibold">
-                  Khách đã ký cam kết tuân thủ nội quy ATTP
+                  {t("prp_ext.modal_vis_commitment")}
                 </span>
               </label>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Ghi chú bổ sung</Label>
+              <Label className="text-xs">{t("prp_ext.modal_vis_notes_label")}</Label>
               <Input
-                placeholder="Ghi chú thêm về thiết bị mang vào, yêu cầu bảo hộ..."
+                placeholder={t("prp_ext.modal_vis_notes_ph")}
                 value={visitorForm.notes}
                 onChange={(e) => setVisitorForm({ ...visitorForm, notes: e.target.value })}
               />
@@ -3692,13 +3719,13 @@ function PRPModule() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowVisitorModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
               >
-                Lưu Phiếu Kê Khai BM03-KSSK
+                {t("prp_ext.modal_vis_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -3712,14 +3739,14 @@ function PRPModule() {
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <HeartPulse className="h-5 w-5 text-rose-600" />
               {editingFirstAid
-                ? "Cập Nhật Bản Ghi Cấp Phát Thuốc"
-                : "Ghi Sổ Cấp Phát Thuốc Sơ Cứu Xưởng (BM01-KSSK)"}
+                ? t("prp_ext.modal_fa_edit_title")
+                : t("prp_ext.modal_fa_add_title")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveFirstAid} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Ngày cấp phát *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_date_label")}</Label>
                 <Input
                   type="date"
                   required
@@ -3728,7 +3755,7 @@ function PRPModule() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Người nhận thuốc *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_recipient_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
@@ -3737,7 +3764,7 @@ function PRPModule() {
                     setFirstAidForm({ ...firstAidForm, recipient_name: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn nhân sự nhận thuốc từ CSDL --</option>
+                  <option value="">{t("prp_ext.modal_fa_recipient_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3759,14 +3786,14 @@ function PRPModule() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Bộ phận / Dây chuyền *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_dept_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
                   value={firstAidForm.department}
                   onChange={(e) => setFirstAidForm({ ...firstAidForm, department: e.target.value })}
                 >
-                  <option value="">-- Chọn phòng ban / tổ --</option>
+                  <option value="">{t("prp_ext.modal_fa_dept_ph")}</option>
                   {departments.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -3778,7 +3805,7 @@ function PRPModule() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Người cấp phát thuốc *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_dispenser_label")}</Label>
                 <select
                   required
                   className="w-full border border-slate-300 rounded-md px-3 py-2 text-xs bg-background text-foreground"
@@ -3787,7 +3814,7 @@ function PRPModule() {
                     setFirstAidForm({ ...firstAidForm, dispenser_name: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn nhân sự cấp phát --</option>
+                  <option value="">{t("prp_ext.modal_fa_dispenser_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3808,10 +3835,10 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Lý do / Triệu chứng tai nạn *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_fa_reason_label")}</Label>
               <Input
                 required
-                placeholder="VD: Trầy xước ngón tay khi vệ sinh dao cắt, Choáng váng do nắng nóng..."
+                placeholder={t("prp_ext.modal_fa_reason_ph")}
                 value={firstAidForm.reason_symptom}
                 onChange={(e) =>
                   setFirstAidForm({ ...firstAidForm, reason_symptom: e.target.value })
@@ -3821,10 +3848,10 @@ function PRPModule() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 space-y-1">
-                <Label className="text-xs">Thuốc & Vật tư y tế đã cấp *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_supplies_label")}</Label>
                 <Input
                   required
-                  placeholder="Băng dán Urgo, cồn đỏ Povidine, Oresol..."
+                  placeholder={t("prp_ext.modal_fa_supplies_ph")}
                   value={firstAidForm.supplies_provided}
                   onChange={(e) =>
                     setFirstAidForm({ ...firstAidForm, supplies_provided: e.target.value })
@@ -3832,7 +3859,7 @@ function PRPModule() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Số lượng *</Label>
+                <Label className="text-xs">{t("prp_ext.modal_fa_qty_label")}</Label>
                 <Input
                   type="number"
                   min="1"
@@ -3846,10 +3873,10 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Tình trạng sau sơ cứu *</Label>
+              <Label className="text-xs">{t("prp_ext.modal_fa_status_after_label")}</Label>
               <Input
                 required
-                placeholder="Vết thương đã cầm máu, băng kín chống thấm, tiếp tục làm việc bình thường..."
+                placeholder={t("prp_ext.modal_fa_status_after_ph")}
                 value={firstAidForm.status_after_aid}
                 onChange={(e) =>
                   setFirstAidForm({ ...firstAidForm, status_after_aid: e.target.value })
@@ -3858,9 +3885,9 @@ function PRPModule() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Ghi chú bổ sung</Label>
+              <Label className="text-xs">{t("prp_ext.modal_fa_notes_label")}</Label>
               <Input
-                placeholder="Ghi chú thêm nếu cần theo dõi..."
+                placeholder={t("prp_ext.modal_fa_notes_ph")}
                 value={firstAidForm.notes}
                 onChange={(e) => setFirstAidForm({ ...firstAidForm, notes: e.target.value })}
               />
@@ -3868,13 +3895,13 @@ function PRPModule() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowFirstAidModal(false)}>
-                Hủy
+                {t("prp_ext.action_cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-rose-600 hover:bg-rose-700 text-white font-semibold"
               >
-                Lưu Sổ Cấp Thuốc BM01-KSSK
+                {t("prp_ext.modal_fa_btn_save")}
               </Button>
             </DialogFooter>
           </form>
@@ -3891,9 +3918,12 @@ function PRPModule() {
             setDeletingPestLog(null);
           }
         }}
-        title="Xác nhận xóa báo cáo kiểm tra bẫy côn trùng"
-        description={`Bạn có chắc chắn muốn xóa phiếu kiểm tra [${deletingPestLog?.log_code}] ngày ${deletingPestLog?.check_date} không?`}
-        confirmLabel="Xóa báo cáo"
+        title={t("prp_ext.confirm_del_pest_title")}
+        description={t("prp_ext.confirm_del_pest_desc", {
+          code: deletingPestLog?.log_code,
+          date: deletingPestLog?.check_date,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_pest_btn")}
         variant="destructive"
       />
 
@@ -3907,9 +3937,12 @@ function PRPModule() {
             setDeletingAllergen(null);
           }
         }}
-        title="Xác nhận xóa chất gây dị ứng"
-        description={`Bạn có chắc chắn muốn xóa chất gây dị ứng [${deletingAllergen?.allergen_code} - ${deletingAllergen?.material_name}] khỏi danh mục không?`}
-        confirmLabel="Xóa dị nguyên"
+        title={t("prp_ext.confirm_del_alg_title")}
+        description={t("prp_ext.confirm_del_alg_desc", {
+          code: deletingAllergen?.allergen_code,
+          material: deletingAllergen?.material_name,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_alg_btn")}
         variant="destructive"
       />
 
@@ -3923,9 +3956,12 @@ function PRPModule() {
             setDeletingVisitor(null);
           }
         }}
-        title="Xác nhận xóa phiếu kê khai y tế"
-        description={`Bạn có chắc chắn muốn xóa phiếu kê khai [${deletingVisitor?.declaration_code}] của khách ${deletingVisitor?.visitor_name} không?`}
-        confirmLabel="Xóa phiếu"
+        title={t("prp_ext.confirm_del_vis_title")}
+        description={t("prp_ext.confirm_del_vis_desc", {
+          code: deletingVisitor?.declaration_code,
+          name: deletingVisitor?.visitor_name,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_vis_btn")}
         variant="destructive"
       />
 
@@ -3939,9 +3975,12 @@ function PRPModule() {
             setDeletingFirstAid(null);
           }
         }}
-        title="Xác nhận xóa bản ghi cấp phát thuốc"
-        description={`Bạn có chắc chắn muốn xóa bản ghi cấp phát [${deletingFirstAid?.log_code}] cho ${deletingFirstAid?.recipient_name} không?`}
-        confirmLabel="Xóa bản ghi"
+        title={t("prp_ext.confirm_del_fa_title")}
+        description={t("prp_ext.confirm_del_fa_desc", {
+          code: deletingFirstAid?.log_code,
+          name: deletingFirstAid?.recipient_name,
+        })}
+        confirmLabel={t("prp_ext.confirm_del_fa_btn")}
         variant="destructive"
       />
 

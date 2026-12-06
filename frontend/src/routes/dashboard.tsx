@@ -67,16 +67,16 @@ interface RadarPillars {
 
 const RADAR_PILLAR_META: Array<{
   key: keyof RadarPillars;
-  label: string;
+  labelKey: string;
   point: [number, number];
 }> = [
-  { key: "context_leadership", label: "Bối cảnh & Lãnh đạo", point: [120, 20] },
-  { key: "planning_haccp", label: "Kế hoạch & Điểm CCP", point: [198, 58] },
-  { key: "support_training", label: "Nguồn lực & Đào tạo", point: [217, 142] },
-  { key: "operation_prp", label: "Vận hành & Vệ sinh PRP", point: [163, 210] },
-  { key: "performance_audit", label: "Đánh giá hiệu năng", point: [77, 210] },
-  { key: "improvement_capa", label: "Cải tiến & Khắc phục CAPA", point: [23, 142] },
-  { key: "supply_traceability", label: "Chuỗi cung ứng & Kho hàng", point: [42, 58] },
+  { key: "context_leadership", labelKey: "dashboard_ext.pillar_context_leadership", point: [120, 20] },
+  { key: "planning_haccp", labelKey: "dashboard_ext.pillar_planning_haccp", point: [198, 58] },
+  { key: "support_training", labelKey: "dashboard_ext.pillar_support_training", point: [217, 142] },
+  { key: "operation_prp", labelKey: "dashboard_ext.pillar_operation_prp", point: [163, 210] },
+  { key: "performance_audit", labelKey: "dashboard_ext.pillar_performance_audit", point: [77, 210] },
+  { key: "improvement_capa", labelKey: "dashboard_ext.pillar_improvement_capa", point: [23, 142] },
+  { key: "supply_traceability", labelKey: "dashboard_ext.pillar_supply_traceability", point: [42, 58] },
 ];
 
 const radarPoint = ([x, y]: [number, number], percentage: number) => {
@@ -236,6 +236,7 @@ function ExecutiveDashboard() {
 
   const radarValues = RADAR_PILLAR_META.map((pillar) => ({
     ...pillar,
+    label: t(pillar.labelKey),
     value: stats?.radar_pillars[pillar.key] ?? 0,
   }));
   const radarDataPoints = radarValues
@@ -325,9 +326,9 @@ function ExecutiveDashboard() {
       });
       setShowAddObjectiveModal(false);
       await loadData();
-      toast.success("Đã thêm mục tiêu chất lượng mới thành công!");
+      toast.success(t("dashboard_ext.toast_obj_created"));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi tạo mục tiêu.");
+      toast.error(err.response?.data?.detail || t("dashboard_ext.toast_obj_error"));
     }
   };
 
@@ -367,9 +368,9 @@ function ExecutiveDashboard() {
       setShowAddReviewModal(false);
       await loadData();
       setSelectedReview(res.data);
-      toast.success("Đã lập biên bản xem xét lãnh đạo thành công!");
+      toast.success(t("dashboard_ext.toast_rev_created"));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Lỗi khi lập biên bản.");
+      toast.error(err.response?.data?.detail || t("dashboard_ext.toast_rev_error"));
     }
   };
 
@@ -381,10 +382,10 @@ function ExecutiveDashboard() {
         target_standard: "ISO 22000:2018",
       });
       setForecastResult(res.data);
-      toast.success("Đã hoàn tất dự báo độ sẵn sàng tái đánh giá chứng nhận!");
+      toast.success(t("dashboard_ext.toast_forecast_success"));
     } catch (err) {
       console.error(err);
-      toast.error("Không thể kết nối Trợ lý AI Dự Báo.");
+      toast.error(t("dashboard_ext.toast_forecast_error"));
     } finally {
       setForecastLoading(false);
     }
@@ -397,10 +398,10 @@ function ExecutiveDashboard() {
         review_period: "Quý 1/2026",
       });
       setReportResult(res.data);
-      toast.success("Trợ lý AI đã soạn xong Báo Cáo Xem Xét Lãnh Đạo BM-MR-01!");
+      toast.success(t("dashboard_ext.toast_report_success"));
     } catch (err) {
       console.error(err);
-      toast.error("Không thể sinh Báo Cáo Xem Xét Lãnh Đạo.");
+      toast.error(t("dashboard_ext.toast_report_error"));
     } finally {
       setReportLoading(false);
     }
@@ -425,7 +426,7 @@ function ExecutiveDashboard() {
       console.error(err);
       setChatHistory((prev) => [
         ...prev,
-        { role: "ai", text: "Xin lỗi, không thể truy xuất hồ sơ dữ liệu vào lúc này." },
+        { role: "ai", text: t("dashboard_ext.chat_error") },
       ]);
     } finally {
       setChatLoading(false);
@@ -439,7 +440,7 @@ function ExecutiveDashboard() {
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Báo Cáo Xem Xét Lãnh Đạo – ${review.review_code}</title>
+  <title>${t("dashboard_ext.print_title")} – ${review.review_code}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm 15mm; }
     body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #111; margin: 0; padding: 0; }
@@ -472,103 +473,103 @@ function ExecutiveDashboard() {
         <div style="font-weight: bold; font-size: 11pt; color: #00695c; margin-top: 2px;">WCERT</div>
       </td>
       <td>
-        <div class="company-title">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-        <div class="company-sub">HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO ISO 22000:2018</div>
+        <div class="company-title">${t("dashboard_ext.print_company_title")}</div>
+        <div class="company-sub">${t("dashboard_ext.print_company_sub")}</div>
       </td>
       <td class="doc-meta" style="width: 140px;">
-        <div><b>Mã Biểu Mẫu:</b> BM-MR-01</div>
-        <div><b>Lần ban hành:</b> 02</div>
-        <div><b>Trang:</b> 1/1</div>
+        <div><b>${t("dashboard_ext.print_form_code")}</b> BM-MR-01</div>
+        <div><b>${t("dashboard_ext.print_issue_no")}</b> 02</div>
+        <div><b>${t("dashboard_ext.print_page")}</b> 1/1</div>
       </td>
     </tr>
     <tr>
       <td colspan="2">
-        <div class="doc-title">BIÊN BẢN HỌP XEM XÉT CỦA LÃNH ĐẠO (MANAGEMENT REVIEW)</div>
-        <div style="text-align: center; font-size: 9.5pt; font-style: italic;">(Theo yêu cầu Điều khoản 9.3 Tiêu chuẩn Quốc tế ISO 22000:2018)</div>
+        <div class="doc-title">${t("dashboard_ext.print_doc_title")}</div>
+        <div style="text-align: center; font-size: 9.5pt; font-style: italic;">${t("dashboard_ext.print_doc_sub")}</div>
       </td>
     </tr>
   </table>
 
   <table class="info-grid">
     <tr>
-      <td class="info-label">Mã số kỳ họp:</td>
+      <td class="info-label">${t("dashboard_ext.print_meeting_code")}</td>
       <td><b>${review.review_code}</b></td>
-      <td class="info-label">Ngày tổ chức:</td>
+      <td class="info-label">${t("dashboard_ext.print_meeting_date")}</td>
       <td><b>${review.meeting_date}</b></td>
     </tr>
     <tr>
-      <td class="info-label">Chủ trì cuộc họp:</td>
+      <td class="info-label">${t("dashboard_ext.print_chairperson")}</td>
       <td>${review.chairperson_name}</td>
-      <td class="info-label">Thư ký ghi biên bản:</td>
+      <td class="info-label">${t("dashboard_ext.print_secretary")}</td>
       <td>${review.secretary_name}</td>
     </tr>
     <tr>
-      <td class="info-label">Tiêu đề / Phạm vi:</td>
+      <td class="info-label">${t("dashboard_ext.print_scope_title")}</td>
       <td colspan="3">${review.title}</td>
     </tr>
     <tr>
-      <td class="info-label">Thành phần tham dự:</td>
-      <td colspan="3">${review.participants?.map((p) => `${p.name} (${p.role})`).join("; ") || "Toàn thể Ban Lãnh đạo & Các Trưởng bộ phận"}</td>
+      <td class="info-label">${t("dashboard_ext.print_participants")}</td>
+      <td colspan="3">${review.participants?.map((p) => `${p.name} (${p.role})`).join("; ") || t("dashboard_ext.print_participants_default")}</td>
     </tr>
   </table>
 
-  <div class="section-title">1. TỔNG HỢP 6 NHÓM ĐẦU VÀO XEM XÉT</div>
+  <div class="section-title">${t("dashboard_ext.print_sec1_title")}</div>
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 5%;">STT</th>
-        <th style="width: 30%;">Nội Dung Đầu Vào Xem Xét</th>
-        <th>Tóm Tắt Dữ Liệu & Đánh Giá Thực Tế</th>
+        <th style="width: 5%;">${t("dashboard_ext.print_col_no")}</th>
+        <th style="width: 30%;">${t("dashboard_ext.print_col_input")}</th>
+        <th>${t("dashboard_ext.print_col_summary")}</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td style="text-align: center;">1</td>
-        <td><b>Kết quả đánh giá nội bộ & Cơ quan quản lý</b></td>
-        <td>${review.scope_and_inputs?.audit_summary || review.scope_and_inputs?.audit_results || "Đạt tỷ lệ tuân thủ 92.5%, các điểm không phù hợp nhẹ đã được khắc phục hoàn toàn."}</td>
+        <td><b>${t("dashboard_ext.print_in1_label")}</b></td>
+        <td>${review.scope_and_inputs?.audit_summary || review.scope_and_inputs?.audit_results || t("dashboard_ext.print_in1_default")}</td>
       </tr>
       <tr>
         <td style="text-align: center;">2</td>
-        <td><b>Ý kiến khách hàng & Khiếu nại ATTP</b></td>
-        <td>${review.scope_and_inputs?.customer_feedback || "Không có khiếu nại nghiêm trọng về vi sinh; tỷ lệ khiếu nại duy trì ở mức 0.02%."}</td>
+        <td><b>${t("dashboard_ext.print_in2_label")}</b></td>
+        <td>${review.scope_and_inputs?.customer_feedback || t("dashboard_ext.print_in2_default")}</td>
       </tr>
       <tr>
         <td style="text-align: center;">3</td>
-        <td><b>Hiệu năng quy trình & Giám sát CCP / PRP</b></td>
-        <td>${review.scope_and_inputs?.ccp_prp_status || review.scope_and_inputs?.ccp_prp_performance || "100% các điểm kiểm soát tới hạn và chương trình tiên quyết duy trì an toàn."}</td>
+        <td><b>${t("dashboard_ext.print_in3_label")}</b></td>
+        <td>${review.scope_and_inputs?.ccp_prp_status || review.scope_and_inputs?.ccp_prp_performance || t("dashboard_ext.print_in3_default")}</td>
       </tr>
       <tr>
         <td style="text-align: center;">4</td>
-        <td><b>Tình trạng hành động khắc phục CAPA</b></td>
-        <td>${review.scope_and_inputs?.capa_effectiveness || "Đã đóng 100% các phiếu khắc phục đúng hạn, đạt hiệu quả ngăn ngừa tái diễn."}</td>
+        <td><b>${t("dashboard_ext.print_in4_label")}</b></td>
+        <td>${review.scope_and_inputs?.capa_effectiveness || t("dashboard_ext.print_in4_default")}</td>
       </tr>
       <tr>
         <td style="text-align: center;">5</td>
-        <td><b>Đánh giá năng lực nhà cung cấp & Tiếp nhận IQC</b></td>
-        <td>${review.scope_and_inputs?.supplier_performance || review.scope_and_inputs?.supplier_status || "Đánh giá 100% nhà cung ứng đạt chuẩn tiếp nhận nguyên liệu."}</td>
+        <td><b>${t("dashboard_ext.print_in5_label")}</b></td>
+        <td>${review.scope_and_inputs?.supplier_performance || review.scope_and_inputs?.supplier_status || t("dashboard_ext.print_in5_default")}</td>
       </tr>
       <tr>
         <td style="text-align: center;">6</td>
-        <td><b>Nhu cầu nguồn lực & Thay đổi bối cảnh</b></td>
-        <td>${review.scope_and_inputs?.resource_needs || review.scope_and_inputs?.resource_adequacy || "Đảm bảo đủ nguồn lực trang thiết bị kiểm nghiệm và kinh phí đào tạo."}</td>
+        <td><b>${t("dashboard_ext.print_in6_label")}</b></td>
+        <td>${review.scope_and_inputs?.resource_needs || review.scope_and_inputs?.resource_adequacy || t("dashboard_ext.print_in6_default")}</td>
       </tr>
     </tbody>
   </table>
 
-  <div class="section-title">2. NỘI DUNG BIÊN BẢN CUỘC HỌP</div>
+  <div class="section-title">${t("dashboard_ext.print_sec2_title")}</div>
   <div style="font-size: 10pt; line-height: 1.5; white-space: pre-line; border: 1px solid #ccc; padding: 8px; margin-bottom: 12px; background: #fafafa;">
     ${review.meeting_minutes}
   </div>
 
-  <div class="section-title">3. NGHỊ QUYẾT & QUYẾT ĐỊNH ĐẦU RA</div>
+  <div class="section-title">${t("dashboard_ext.print_sec3_title")}</div>
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 5%;">STT</th>
-        <th>Nội Dung Quyết Định / Kế Hoạch Cải Tiến</th>
-        <th style="width: 20%;">Người Phụ Trách</th>
-        <th style="width: 15%;">Hạn Hoàn Thành</th>
-        <th style="width: 15%;">Nguồn Lực</th>
+        <th style="width: 5%;">${t("dashboard_ext.print_col_no")}</th>
+        <th>${t("dashboard_ext.print_col_dec_text")}</th>
+        <th style="width: 20%;">${t("dashboard_ext.print_col_dec_person")}</th>
+        <th style="width: 15%;">${t("dashboard_ext.print_col_dec_deadline")}</th>
+        <th style="width: 15%;">${t("dashboard_ext.print_col_dec_resources")}</th>
       </tr>
     </thead>
     <tbody>
@@ -582,11 +583,11 @@ function ExecutiveDashboard() {
           <td>${d.decision_text}</td>
           <td>${d.assigned_to}</td>
           <td style="text-align: center;">${d.deadline}</td>
-          <td style="text-align: center;">${d.resources_allocated || "Ngân sách phê duyệt"}</td>
+          <td style="text-align: center;">${d.resources_allocated || t("dashboard_ext.print_budget_default")}</td>
         </tr>`,
               )
               .join("")
-          : `<tr><td colspan="5" style="text-align: center; color: #666;">Chưa có danh mục nghị quyết bổ sung.</td></tr>`
+          : `<tr><td colspan="5" style="text-align: center; color: #666;">${t("dashboard_ext.print_no_decisions")}</td></tr>`
       }
     </tbody>
   </table>
@@ -594,18 +595,18 @@ function ExecutiveDashboard() {
   <table class="sign-table">
     <tr>
       <td>
-        <div class="sign-role">THƯ KÝ CUỘC HỌP / TRƯỞNG BAN ISO</div>
+        <div class="sign-role">${t("dashboard_ext.print_sign_secretary")}</div>
         <div class="sign-name">${review.secretary_name}</div>
       </td>
       <td>
-        <div class="sign-role">TỔNG GIÁM ĐỐC / CHỦ TRÌ PHÊ DUYỆT</div>
+        <div class="sign-role">${t("dashboard_ext.print_sign_chair")}</div>
         <div class="sign-name">${review.chairperson_name}</div>
       </td>
     </tr>
   </table>
 
   <div class="footer-note">
-    Biên bản này là hồ sơ bắt buộc của Hệ thống Quản lý An toàn thực phẩm ISO 22000:2018 và được lưu trữ tối thiểu 03 năm theo quy định kiểm soát hồ sơ Điều khoản 7.5.3.
+    ${t("dashboard_ext.print_footer_note")}
   </div>
 </body>
 </html>
@@ -845,7 +846,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <Target className="h-4 w-4" /> Mục Tiêu Chất Lượng & ATTP
+          <Target className="h-4 w-4" /> {t("dashboard_ext.tab_objectives")}
           <span className="rounded-full bg-slate-200 text-slate-800 font-bold px-1.5 py-0.5 text-[10px] sm:text-xs">
             {objectives.length}
           </span>
@@ -858,7 +859,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <Calendar className="h-4 w-4" /> Xem Xét Của Lãnh Đạo
+          <Calendar className="h-4 w-4" /> {t("dashboard_ext.tab_reviews")}
           <span className="rounded-full bg-slate-200 text-slate-800 font-bold px-1.5 py-0.5 text-[10px] sm:text-xs">
             {reviews.length}
           </span>
@@ -871,7 +872,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <Sparkles className="h-4 w-4 text-amber-500" /> Cố Vấn Trí Tuệ Nhân Tạo ATTP
+          <Sparkles className="h-4 w-4 text-amber-500" /> {t("dashboard_ext.tab_ai_studio")}
         </button>
       </div>
 
@@ -884,17 +885,17 @@ function ExecutiveDashboard() {
               <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-foreground text-sm sm:text-base">
-                    Ma Trận Tuân Thủ 7 Trụ Cột ISO 22000:2018
+                    {t("dashboard_ext.pillars_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Độ bao phủ và tuân thủ theo các nhóm điều khoản tiêu chuẩn quốc tế
+                    {t("dashboard_ext.pillars_subtitle")}
                   </p>
                 </div>
                 <Badge
                   variant="outline"
                   className="text-xs bg-primary/5 text-primary border-primary/30 w-fit"
                 >
-                  Đánh Giá Toàn Diện
+                  {t("dashboard_ext.pillars_badge")}
                 </Badge>
               </div>
 
@@ -963,7 +964,7 @@ function ExecutiveDashboard() {
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between border-b pb-1">
                     <span className="font-medium text-muted-foreground">
-                      1. Bối cảnh & Lãnh đạo
+                      1. {t("dashboard_ext.pillar_context_leadership")}
                     </span>
                     <span className="font-bold text-emerald-600">
                       {stats?.radar_pillars.context_leadership ?? 0}%
@@ -971,7 +972,7 @@ function ExecutiveDashboard() {
                   </div>
                   <div className="flex items-center justify-between border-b pb-1">
                     <span className="font-medium text-muted-foreground">
-                      2. Kế hoạch & Điểm CCP
+                      2. {t("dashboard_ext.pillar_planning_haccp")}
                     </span>
                     <span className="font-bold text-emerald-600">
                       {stats?.radar_pillars.planning_haccp ?? 0}%
@@ -979,7 +980,7 @@ function ExecutiveDashboard() {
                   </div>
                   <div className="flex items-center justify-between border-b pb-1">
                     <span className="font-medium text-muted-foreground">
-                      3. Nguồn lực & Đào tạo
+                      3. {t("dashboard_ext.pillar_support_training")}
                     </span>
                     <span className="font-bold text-emerald-600">
                       {stats?.radar_pillars.support_training ?? 0}%
@@ -987,21 +988,23 @@ function ExecutiveDashboard() {
                   </div>
                   <div className="flex items-center justify-between border-b pb-1">
                     <span className="font-medium text-muted-foreground">
-                      4. Vận hành & Vệ sinh PRP
+                      4. {t("dashboard_ext.pillar_operation_prp")}
                     </span>
                     <span className="font-bold text-emerald-600">
                       {stats?.radar_pillars.operation_prp ?? 0}%
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-b pb-1">
-                    <span className="font-medium text-muted-foreground">5. Đánh giá hiệu năng</span>
+                    <span className="font-medium text-muted-foreground">
+                      5. {t("dashboard_ext.pillar_performance_audit")}
+                    </span>
                     <span className="font-bold text-amber-600">
                       {stats?.radar_pillars.performance_audit ?? 0}%
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-b pb-1">
                     <span className="font-medium text-muted-foreground">
-                      6. Cải tiến & Khắc phục CAPA
+                      6. {t("dashboard_ext.pillar_improvement_capa")}
                     </span>
                     <span className="font-bold text-amber-600">
                       {stats?.radar_pillars.improvement_capa ?? 0}%
@@ -1009,7 +1012,7 @@ function ExecutiveDashboard() {
                   </div>
                   <div className="flex items-center justify-between pb-1">
                     <span className="font-medium text-muted-foreground">
-                      7. Chuỗi cung ứng & Kho hàng
+                      7. {t("dashboard_ext.pillar_supply_traceability")}
                     </span>
                     <span className="font-bold text-emerald-600">
                       {stats?.radar_pillars.supply_traceability ?? 0}%
@@ -1024,15 +1027,15 @@ function ExecutiveDashboard() {
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="font-bold text-foreground flex items-center gap-2 text-sm sm:text-base">
-                    <AlertCircle className="h-4 w-4 text-destructive" /> Cảnh Báo Khẩn Cấp (Thời
-                    Gian Thực)
+                    <AlertCircle className="h-4 w-4 text-destructive" />{" "}
+                    {t("dashboard_ext.alerts_title")}
                   </h3>
                   <Badge variant="destructive" className="text-xs">
-                    {alerts.length} Sự Cố
+                    {t("dashboard_ext.alerts_count", { count: alerts.length })}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">
-                  Các điểm nghẽn và sự cố cần Ban Giám Đốc và Trưởng ban QA chỉ đạo ngay
+                  {t("dashboard_ext.alerts_subtitle")}
                 </p>
 
                 <div className="space-y-2.5 overflow-y-auto max-h-[260px] pr-1">
@@ -1056,7 +1059,7 @@ function ExecutiveDashboard() {
                   ))}
                   {alerts.length === 0 && (
                     <div className="text-center py-8 text-xs text-muted-foreground">
-                      ✓ Hiện tại hệ thống không ghi nhận cảnh báo khẩn cấp nào.
+                      {t("dashboard_ext.alerts_empty")}
                     </div>
                   )}
                 </div>
@@ -1069,7 +1072,7 @@ function ExecutiveDashboard() {
                 onClick={() => setActiveTab("ai_studio")}
               >
                 <Sparkles className="h-3.5 w-3.5 text-emerald-600 group-hover:text-white transition-colors" />{" "}
-                Phân Tích Rủi Ro Với Cố Vấn AI
+                {t("dashboard_ext.alerts_ai_btn")}
               </Button>
             </div>
           </div>
@@ -1077,109 +1080,119 @@ function ExecutiveDashboard() {
           {/* Lưới 8 phân hệ nghiệp vụ kết nối */}
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-              <Layers className="h-4 w-4 text-emerald-700" /> Tình Trạng Kết Nối 8 Phân Hệ Nghiệp Vụ
+              <Layers className="h-4 w-4 text-emerald-700" /> {t("dashboard_ext.modules_title")}
             </h3>
             <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-emerald-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>1. Tài liệu & Quy trình</span>
+                  <span>{t("dashboard_ext.mod_1_title")}</span>
                   <FileText className="h-4 w-4 text-emerald-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.documents.approved_documents ?? 0} /{" "}
                   {stats?.documents.total_documents ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-slate-700">Tài liệu đã ban hành</div>
+                <div className="text-[11px] font-semibold text-slate-700">
+                  {t("dashboard_ext.mod_1_sub")}
+                </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-sky-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>2. Mua hàng & Tiếp nhận</span>
+                  <span>{t("dashboard_ext.mod_2_title")}</span>
                   <Truck className="h-4 w-4 text-sky-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.purchasing_iqc.lot_pass_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.purchasing_iqc.total_suppliers ?? 0} Nhà cung cấp
+                  {t("dashboard_ext.mod_2_sub", {
+                    count: stats?.purchasing_iqc.total_suppliers ?? 0,
+                  })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-rose-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>3. Kế hoạch HACCP & Điểm CCP</span>
+                  <span>{t("dashboard_ext.mod_3_title")}</span>
                   <Flame className="h-4 w-4 text-rose-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.haccp_ccp.in_control_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.haccp_ccp.total_ccps ?? 0} Điểm CCP an toàn
+                  {t("dashboard_ext.mod_3_sub", { count: stats?.haccp_ccp.total_ccps ?? 0 })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-emerald-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>4. Chương trình PRP</span>
+                  <span>{t("dashboard_ext.mod_4_title")}</span>
                   <ClipboardCheck className="h-4 w-4 text-emerald-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.prp_hygiene.compliance_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.prp_hygiene.total_prps ?? 0} Quy trình GMP/SSOP
+                  {t("dashboard_ext.mod_4_sub", { count: stats?.prp_hygiene.total_prps ?? 0 })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-indigo-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>5. Thiết bị & Đo lường</span>
+                  <span>{t("dashboard_ext.mod_5_title")}</span>
                   <Sliders className="h-4 w-4 text-indigo-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.equipment_calibration.calibration_pass_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.equipment_calibration.total_equipment ?? 0} Thiết bị kiểm định
+                  {t("dashboard_ext.mod_5_sub", {
+                    count: stats?.equipment_calibration.total_equipment ?? 0,
+                  })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-amber-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>6. Kho hàng & Truy xuất</span>
+                  <span>{t("dashboard_ext.mod_6_title")}</span>
                   <Search className="h-4 w-4 text-amber-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
-                  {stats?.inventory_traceability.total_batches ?? 0} Lô SX
+                  {t("dashboard_ext.mod_6_val", {
+                    count: stats?.inventory_traceability.total_batches ?? 0,
+                  })}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  Xuất nhập tồn theo hạn dùng
+                  {t("dashboard_ext.mod_6_sub")}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-amber-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>7. Sự cố & Khắc phục CAPA</span>
+                  <span>{t("dashboard_ext.mod_7_title")}</span>
                   <AlertTriangle className="h-4 w-4 text-amber-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.capa_nc.effectiveness_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.capa_nc.total_capas ?? 0} Phiếu khắc phục
+                  {t("dashboard_ext.mod_7_sub", { count: stats?.capa_nc.total_capas ?? 0 })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-teal-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>8. Đánh giá nội bộ & Đào tạo</span>
+                  <span>{t("dashboard_ext.mod_8_title")}</span>
                   <Users className="h-4 w-4 text-teal-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {stats?.audit_training_health.training_pass_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {stats?.audit_training_health.total_audits ?? 0} Đợt đánh giá
+                  {t("dashboard_ext.mod_8_sub", {
+                    count: stats?.audit_training_health.total_audits ?? 0,
+                  })}
                 </div>
               </div>
             </div>
@@ -1193,10 +1206,10 @@ function ExecutiveDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-muted/40 p-4 rounded-xl border">
             <div>
               <h3 className="font-bold text-foreground text-sm">
-                Mục Tiêu An Toàn Thực Phẩm & Chất Lượng Năm 2026
+                {t("dashboard_ext.obj_title")}
               </h3>
               <p className="text-xs text-muted-foreground">
-                Theo dõi và đo lường định lượng các chỉ tiêu chất lượng
+                {t("dashboard_ext.obj_subtitle")}
               </p>
             </div>
             <Button
@@ -1204,7 +1217,7 @@ function ExecutiveDashboard() {
               onClick={() => setShowAddObjectiveModal(true)}
               className="gap-1.5 text-xs w-full sm:w-auto"
             >
-              <Plus className="h-3.5 w-3.5" /> Thêm Mục Tiêu Mới
+              <Plus className="h-3.5 w-3.5" /> {t("dashboard_ext.obj_add_btn")}
             </Button>
           </div>
 
@@ -1212,9 +1225,9 @@ function ExecutiveDashboard() {
             <EmptyState
               loading={loading && objectives.length === 0}
               icon={Target}
-              title="Chưa có mục tiêu chất lượng & ATTP"
-              description="Thiết lập các chỉ tiêu chất lượng định lượng, phân công phòng ban chịu trách nhiệm và định kỳ giám sát tiến độ thực hiện."
-              actionLabel="+ Thêm Mục Tiêu Mới"
+              title={t("dashboard_ext.obj_empty_title")}
+              description={t("dashboard_ext.obj_empty_desc")}
+              actionLabel={t("dashboard_ext.obj_empty_action")}
               onAction={() => setShowAddObjectiveModal(true)}
               onOpenGuide={() => setShowGuide(true)}
             />
@@ -1223,15 +1236,15 @@ function ExecutiveDashboard() {
               <table className="w-full text-left text-xs min-w-[700px]">
                 <thead className="bg-slate-100/90 text-slate-800 font-bold border-b">
                   <tr>
-                    <th className="py-3 px-4">Mã Chỉ Tiêu</th>
-                    <th className="py-3 px-4">Tên Chỉ Tiêu Chất Lượng & ATTP</th>
-                    <th className="py-3 px-4">Căn Cứ</th>
-                    <th className="py-3 px-4">Phòng Ban Chủ Trì</th>
-                    <th className="py-3 px-4 text-center">Kế Hoạch</th>
-                    <th className="py-3 px-4 text-center">Thực Tế</th>
-                    <th className="py-3 px-4 text-center">Tiến Độ</th>
-                    <th className="py-3 px-4 text-center">Trạng Thái</th>
-                    <th className="py-3 px-4">Người Phụ Trách</th>
+                    <th className="py-3 px-4">{t("dashboard_ext.obj_col_code")}</th>
+                    <th className="py-3 px-4">{t("dashboard_ext.obj_col_name")}</th>
+                    <th className="py-3 px-4">{t("dashboard_ext.obj_col_clause")}</th>
+                    <th className="py-3 px-4">{t("dashboard_ext.obj_col_dept")}</th>
+                    <th className="py-3 px-4 text-center">{t("dashboard_ext.obj_col_target")}</th>
+                    <th className="py-3 px-4 text-center">{t("dashboard_ext.obj_col_actual")}</th>
+                    <th className="py-3 px-4 text-center">{t("dashboard_ext.obj_col_progress")}</th>
+                    <th className="py-3 px-4 text-center">{t("dashboard_ext.obj_col_status")}</th>
+                    <th className="py-3 px-4">{t("dashboard_ext.obj_col_person")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -1247,7 +1260,7 @@ function ExecutiveDashboard() {
                           <div>{obj.metric_name}</div>
                           {obj.action_plan && (
                             <div className="text-[11px] text-muted-foreground mt-0.5 italic">
-                              Biện pháp: {obj.action_plan}
+                              {t("dashboard_ext.obj_action_prefix")} {obj.action_plan}
                             </div>
                           )}
                         </td>
@@ -1291,10 +1304,10 @@ function ExecutiveDashboard() {
                             }`}
                           >
                             {obj.status === "ACHIEVED"
-                              ? "ĐẠT MỤC TIÊU"
+                              ? t("dashboard_ext.obj_status_achieved")
                               : obj.status === "ON_TRACK"
-                                ? "ĐANG THỰC HIỆN"
-                                : "CẦN CHÚ Ý"}
+                                ? t("dashboard_ext.obj_status_on_track")
+                                : t("dashboard_ext.obj_status_attention")}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-muted-foreground">
@@ -1316,9 +1329,9 @@ function ExecutiveDashboard() {
           <EmptyState
             loading={loading && reviews.length === 0}
             icon={Calendar}
-            title="Chưa có biên bản xem xét của lãnh đạo"
-            description="Ban Giám Đốc chủ trì các cuộc họp định kỳ để đánh giá tính phù hợp, thỏa đáng và hiệu lực của hệ thống FSMS, đồng thời ban hành các nghị quyết chỉ đạo."
-            actionLabel="+ Lập Biên Bản Xem Xét"
+            title={t("dashboard_ext.rev_empty_title")}
+            description={t("dashboard_ext.rev_empty_desc")}
+            actionLabel={t("dashboard_ext.rev_empty_action")}
             onAction={() => setShowAddReviewModal(true)}
             onOpenGuide={() => setShowGuide(true)}
           />
@@ -1327,14 +1340,16 @@ function ExecutiveDashboard() {
             {/* Trái: Danh sách các kỳ họp */}
             <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-foreground text-sm">Các Kỳ Họp Xem Xét</h3>
+                <h3 className="font-bold text-foreground text-sm">
+                  {t("dashboard_ext.rev_list_title")}
+                </h3>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setShowAddReviewModal(true)}
                   className="gap-1 text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white shadow-sm transition-all duration-150 font-semibold"
                 >
-                  <Plus className="h-3 w-3" /> Lập Biên Bản
+                  <Plus className="h-3 w-3" /> {t("dashboard_ext.rev_create_btn")}
                 </Button>
               </div>
 
@@ -1355,12 +1370,14 @@ function ExecutiveDashboard() {
                         variant="outline"
                         className="text-[10px] bg-emerald-500/10 text-emerald-600"
                       >
-                        {rev.status === "APPROVED" ? "ĐÃ PHÊ DUYỆT" : rev.status}
+                        {rev.status === "APPROVED"
+                          ? t("dashboard_ext.rev_status_approved")
+                          : rev.status}
                       </Badge>
                     </div>
                     <div className="mt-1 font-semibold text-foreground">{rev.title}</div>
                     <div className="mt-1 text-[11px] text-muted-foreground">
-                      Ngày họp: {rev.meeting_date}
+                      {t("dashboard_ext.rev_meeting_date")} {rev.meeting_date}
                     </div>
                   </div>
                 ))}
@@ -1379,9 +1396,9 @@ function ExecutiveDashboard() {
                       </h3>
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      Chủ trì: <b>{selectedReview.chairperson_name}</b> · Thư ký:{" "}
-                      <b>{selectedReview.secretary_name}</b> · Ngày:{" "}
-                      <b>{selectedReview.meeting_date}</b>
+                      {t("dashboard_ext.rev_chair")} <b>{selectedReview.chairperson_name}</b> ·{" "}
+                      {t("dashboard_ext.rev_sec")} <b>{selectedReview.secretary_name}</b> ·{" "}
+                      {t("dashboard_ext.rev_date")} <b>{selectedReview.meeting_date}</b>
                     </div>
                   </div>
                   <Button
@@ -1389,19 +1406,19 @@ function ExecutiveDashboard() {
                     onClick={() => triggerPrintManagementReview(selectedReview)}
                     className="gap-1.5 text-xs shadow-sm w-full sm:w-auto"
                   >
-                    <FileDown className="h-3.5 w-3.5" /> Xuất PDF (BM-MR-01)
+                    <FileDown className="h-3.5 w-3.5" /> {t("dashboard_ext.rev_export_pdf")}
                   </Button>
                 </div>
 
                 {/* 6 Nhóm đầu vào xem xét */}
                 <div>
                   <h4 className="text-xs font-bold uppercase text-primary tracking-wider mb-2">
-                    Tổng Hợp 6 Nhóm Đầu Vào Xem Xét
+                    {t("dashboard_ext.rev_inputs_title")}
                   </h4>
                   <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 text-xs">
                     <div className="rounded-lg border p-2.5 bg-muted/20">
                       <div className="font-semibold text-foreground">
-                        1. Đánh giá nội bộ & Pháp lý:
+                        {t("dashboard_ext.rev_input_1")}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.audit_results ||
@@ -1409,14 +1426,16 @@ function ExecutiveDashboard() {
                       </div>
                     </div>
                     <div className="rounded-lg border p-2.5 bg-muted/20">
-                      <div className="font-semibold text-foreground">2. Phản hồi khách hàng:</div>
+                      <div className="font-semibold text-foreground">
+                        {t("dashboard_ext.rev_input_2")}
+                      </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.customer_feedback}
                       </div>
                     </div>
                     <div className="rounded-lg border p-2.5 bg-muted/20">
                       <div className="font-semibold text-foreground">
-                        3. Hiệu năng điểm CCP & Vệ sinh PRP:
+                        {t("dashboard_ext.rev_input_3")}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.ccp_prp_status ||
@@ -1425,7 +1444,7 @@ function ExecutiveDashboard() {
                     </div>
                     <div className="rounded-lg border p-2.5 bg-muted/20">
                       <div className="font-semibold text-foreground">
-                        4. Hiệu lực hành động khắc phục:
+                        {t("dashboard_ext.rev_input_4")}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.capa_effectiveness}
@@ -1433,7 +1452,7 @@ function ExecutiveDashboard() {
                     </div>
                     <div className="rounded-lg border p-2.5 bg-muted/20">
                       <div className="font-semibold text-foreground">
-                        5. Nhà cung cấp & Tiếp nhận nguyên liệu:
+                        {t("dashboard_ext.rev_input_5")}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.supplier_performance ||
@@ -1442,7 +1461,7 @@ function ExecutiveDashboard() {
                     </div>
                     <div className="rounded-lg border p-2.5 bg-muted/20">
                       <div className="font-semibold text-foreground">
-                        6. Nguồn lực & Thay đổi bối cảnh:
+                        {t("dashboard_ext.rev_input_6")}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         {selectedReview.scope_and_inputs?.resource_needs ||
@@ -1455,7 +1474,7 @@ function ExecutiveDashboard() {
                 {/* Nội dung biên bản */}
                 <div>
                   <h4 className="text-xs font-bold uppercase text-primary tracking-wider mb-2">
-                    Nội Dung Biên Bản Cuộc Họp
+                    {t("dashboard_ext.rev_minutes_title")}
                   </h4>
                   <div className="rounded-xl border p-3 text-xs leading-relaxed text-foreground bg-muted/10 whitespace-pre-line">
                     {selectedReview.meeting_minutes}
@@ -1465,17 +1484,19 @@ function ExecutiveDashboard() {
                 {/* Nghị quyết & Quyết định đầu ra */}
                 <div>
                   <h4 className="text-xs font-bold uppercase text-primary tracking-wider mb-2">
-                    Nghị Quyết & Quyết Định Đầu Ra
+                    {t("dashboard_ext.rev_decisions_title")}
                   </h4>
                   <div className="overflow-x-auto rounded-xl border -mx-3 sm:mx-0">
                     <table className="w-full text-left text-xs min-w-[500px]">
                       <thead className="bg-slate-100/90 text-slate-800 font-bold border-b">
                         <tr>
-                          <th className="py-2.5 px-3">Quyết định / Kế hoạch cải tiến</th>
-                          <th className="py-2.5 px-3">Phụ trách</th>
-                          <th className="py-2.5 px-3">Hạn chót</th>
-                          <th className="py-2.5 px-3">Nguồn lực</th>
-                          <th className="py-2.5 px-3 text-center">Trạng thái</th>
+                          <th className="py-2.5 px-3">{t("dashboard_ext.rev_col_decision")}</th>
+                          <th className="py-2.5 px-3">{t("dashboard_ext.rev_col_assigned")}</th>
+                          <th className="py-2.5 px-3">{t("dashboard_ext.rev_col_deadline")}</th>
+                          <th className="py-2.5 px-3">{t("dashboard_ext.rev_col_resources")}</th>
+                          <th className="py-2.5 px-3 text-center">
+                            {t("dashboard_ext.rev_col_status")}
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -1487,7 +1508,9 @@ function ExecutiveDashboard() {
                             <td className="py-2.5 px-3">{dec.resources_allocated}</td>
                             <td className="py-2.5 px-3 text-center">
                               <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-                                {dec.status === "COMPLETED" ? "ĐÃ HOÀN THÀNH" : "ĐANG THỰC HIỆN"}
+                                {dec.status === "COMPLETED"
+                                  ? t("dashboard_ext.rev_dec_completed")
+                                  : t("dashboard_ext.rev_dec_in_progress")}
                               </span>
                             </td>
                           </tr>
@@ -1513,10 +1536,10 @@ function ExecutiveDashboard() {
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm">
-                    Tự Động Sinh Báo Cáo Xem Xét Lãnh Đạo
+                    {t("dashboard_ext.ai_report_title")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Tổng hợp văn bản chuẩn hóa theo Điều khoản 9.3
+                    {t("dashboard_ext.ai_report_sub")}
                   </p>
                 </div>
               </div>
@@ -1532,7 +1555,7 @@ function ExecutiveDashboard() {
                 ) : (
                   <Sparkles className="h-3.5 w-3.5 text-emerald-600 group-hover:text-white transition-colors" />
                 )}
-                Sinh Báo Cáo
+                {t("dashboard_ext.ai_report_btn")}
               </Button>
             </div>
 
@@ -1543,7 +1566,7 @@ function ExecutiveDashboard() {
                   {reportResult.executive_summary}
                 </p>
                 <div className="font-semibold text-emerald-700 dark:text-emerald-300">
-                  Đề xuất nguồn lực: {reportResult.resource_allocation_advice}
+                  {t("dashboard_ext.ai_resource_advice")} {reportResult.resource_allocation_advice}
                 </div>
                 <Button
                   size="sm"
@@ -1587,12 +1610,12 @@ function ExecutiveDashboard() {
                     triggerPrintManagementReview(sampleReview);
                   }}
                 >
-                  <FileDown className="h-3.5 w-3.5 mr-1.5" /> Xuất File PDF Báo Cáo (BM-MR-01)
+                  <FileDown className="h-3.5 w-3.5 mr-1.5" /> {t("dashboard_ext.ai_export_pdf")}
                 </Button>
               </div>
             ) : (
               <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                Nhấn "Sinh Báo Cáo" để tổng hợp tự động dự thảo Xem xét của Lãnh đạo BM-MR-01.
+                {t("dashboard_ext.ai_report_empty")}
               </div>
             )}
           </div>
@@ -1605,10 +1628,10 @@ function ExecutiveDashboard() {
               </div>
               <div>
                 <h3 className="font-bold text-foreground text-sm">
-                  Cố Vấn AI Phân Tích Hồ Sơ Dữ Liệu ATTP Cho Ban Lãnh Đạo
+                  {t("dashboard_ext.ai_chat_title")}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Truy vấn và đối chiếu chéo thông tin giữa các bộ phận chuyên môn
+                  {t("dashboard_ext.ai_chat_sub")}
                 </p>
               </div>
             </div>
@@ -1617,9 +1640,9 @@ function ExecutiveDashboard() {
             <div className="rounded-xl border bg-muted/20 p-3 sm:p-4 space-y-3 max-h-[280px] overflow-y-auto">
               {chatHistory.length === 0 ? (
                 <div className="text-center py-6 text-xs text-muted-foreground">
-                  Đặt câu hỏi cho Cố vấn AI, ví dụ:{" "}
-                  <i>"Phân tích tình hình kiểm soát các điểm CCP trong kỳ vừa qua?"</i> hoặc{" "}
-                  <i>"Có nhà cung cấp nào rủi ro cao cần kiểm tra lại không?"</i>
+                  {t("dashboard_ext.ai_chat_empty_prefix")}{" "}
+                  <i>{t("dashboard_ext.ai_chat_example_1")}</i> {t("dashboard_ext.ai_chat_or")}{" "}
+                  <i>{t("dashboard_ext.ai_chat_example_2")}</i>
                 </div>
               ) : (
                 chatHistory.map((msg, i) => (
@@ -1637,7 +1660,7 @@ function ExecutiveDashboard() {
                       {msg.text}
                       {msg.citations && msg.citations.length > 0 && (
                         <div className="mt-2 pt-2 border-t border-border/50 text-[10px] opacity-80">
-                          <b>Căn cứ hồ sơ:</b>{" "}
+                          <b>{t("dashboard_ext.ai_chat_citations")}</b>{" "}
                           {msg.citations.map((c: any) => `${c.module} (${c.standard})`).join(", ")}
                         </div>
                       )}
@@ -1650,7 +1673,7 @@ function ExecutiveDashboard() {
             {/* Ô nhập câu hỏi */}
             <form onSubmit={runChatAdvisor} className="flex gap-2">
               <Input
-                placeholder="Nhập câu hỏi nghiệp vụ quản lý ATTP của Ban Giám Đốc..."
+                placeholder={t("dashboard_ext.ai_chat_placeholder")}
                 value={chatQuestion}
                 onChange={(e) => setChatQuestion(e.target.value)}
                 className="text-xs"
@@ -1666,7 +1689,7 @@ function ExecutiveDashboard() {
                 ) : (
                   <Send className="h-3.5 w-3.5" />
                 )}
-                Gửi
+                {t("dashboard_ext.ai_chat_send")}
               </Button>
             </form>
           </div>
@@ -1679,7 +1702,7 @@ function ExecutiveDashboard() {
           <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border bg-card p-4 sm:p-6 shadow-xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b pb-3 mb-4">
               <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
-                <Target className="h-4 w-4 text-primary" /> Lập Mục Tiêu Chất Lượng & ATTP Mới
+                <Target className="h-4 w-4 text-primary" /> {t("dashboard_ext.modal_obj_title")}
               </h3>
               <button
                 onClick={() => setShowAddObjectiveModal(false)}
@@ -1690,7 +1713,7 @@ function ExecutiveDashboard() {
             </div>
             <form onSubmit={handleCreateObjective} className="space-y-3 text-xs">
               <div>
-                <label className="font-semibold">Mã Mục Tiêu *</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_obj_code")}</label>
                 <Input
                   required
                   placeholder="OBJ-2026-06"
@@ -1700,10 +1723,10 @@ function ExecutiveDashboard() {
                 />
               </div>
               <div>
-                <label className="font-semibold">Tên Chỉ Tiêu Chất Lượng / ATTP *</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_obj_metric")}</label>
                 <Input
                   required
-                  placeholder="Tỷ lệ tuân thủ GMP phân xưởng >= 98%"
+                  placeholder={t("dashboard_ext.modal_obj_metric_ph")}
                   value={newObjMetric}
                   onChange={(e) => setNewObjMetric(e.target.value)}
                   className="mt-1 text-xs"
@@ -1711,16 +1734,16 @@ function ExecutiveDashboard() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="font-semibold">Căn Cứ Tiêu Chuẩn</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_obj_clause")}</label>
                   <Input
-                    placeholder="Mục tiêu ATTP / Kiểm soát vận hành"
+                    placeholder={t("dashboard_ext.modal_obj_clause_ph")}
                     value={newObjClause}
                     onChange={(e) => setNewObjClause(e.target.value)}
                     className="mt-1 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="font-semibold">Phòng Ban Chủ Trì</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_obj_dept")}</label>
                   <select
                     value={newObjDept}
                     onChange={(e) => setNewObjDept(e.target.value)}
@@ -1736,7 +1759,7 @@ function ExecutiveDashboard() {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="font-semibold">Kế Hoạch</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_obj_target")}</label>
                   <Input
                     type="number"
                     step="0.1"
@@ -1746,7 +1769,7 @@ function ExecutiveDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold">Thực Tế</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_obj_actual")}</label>
                   <Input
                     type="number"
                     step="0.1"
@@ -1756,7 +1779,7 @@ function ExecutiveDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold">Đơn Vị</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_obj_unit")}</label>
                   <Input
                     value={newObjUnit}
                     onChange={(e) => setNewObjUnit(e.target.value)}
@@ -1765,22 +1788,22 @@ function ExecutiveDashboard() {
                 </div>
               </div>
               <div>
-                <label className="font-semibold">Kế Hoạch / Biện Pháp Thực Hiện</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_obj_action")}</label>
                 <Input
-                  placeholder="Biện pháp cụ thể để đạt chỉ tiêu..."
+                  placeholder={t("dashboard_ext.modal_obj_action_ph")}
                   value={newObjAction}
                   onChange={(e) => setNewObjAction(e.target.value)}
                   className="mt-1 text-xs"
                 />
               </div>
               <div>
-                <label className="font-semibold">Người Chịu Trách Nhiệm</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_obj_person")}</label>
                 <select
                   value={newObjPerson}
                   onChange={(e) => setNewObjPerson(e.target.value)}
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-semibold shadow-sm focus:outline-none focus:ring-1 focus:ring-primary"
                 >
-                  <option value="">-- Chọn người chịu trách nhiệm từ CSDL --</option>
+                  <option value="">{t("dashboard_ext.modal_obj_person_ph")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -1799,10 +1822,10 @@ function ExecutiveDashboard() {
                   size="sm"
                   onClick={() => setShowAddObjectiveModal(false)}
                 >
-                  Hủy
+                  {t("dashboard_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" size="sm">
-                  Lưu Mục Tiêu
+                  {t("dashboard_ext.modal_obj_save")}
                 </Button>
               </div>
             </form>
@@ -1816,7 +1839,7 @@ function ExecutiveDashboard() {
           <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border bg-card p-4 sm:p-6 shadow-xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b pb-3 mb-4">
               <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-primary" /> Lập Biên Bản Họp Xem Xét Của Lãnh Đạo
+                <Calendar className="h-4 w-4 text-primary" /> {t("dashboard_ext.modal_rev_title")}
               </h3>
               <button
                 onClick={() => setShowAddReviewModal(false)}
@@ -1828,7 +1851,7 @@ function ExecutiveDashboard() {
             <form onSubmit={handleCreateReview} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="font-semibold">Mã Kỳ Họp *</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_rev_code")}</label>
                   <Input
                     required
                     placeholder="MR-2026-Q2"
@@ -1838,7 +1861,7 @@ function ExecutiveDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold">Ngày Họp *</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_rev_date")}</label>
                   <Input
                     type="date"
                     value={newRevDate}
@@ -1848,10 +1871,10 @@ function ExecutiveDashboard() {
                 </div>
               </div>
               <div>
-                <label className="font-semibold">Tiêu Đề Cuộc Họp *</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_rev_name")}</label>
                 <Input
                   required
-                  placeholder="Họp Xem Xét Của Lãnh Đạo Quý 2/2026 Hệ Thống FSMS"
+                  placeholder={t("dashboard_ext.modal_rev_name_ph")}
                   value={newRevTitle}
                   onChange={(e) => setNewRevTitle(e.target.value)}
                   className="mt-1 text-xs"
@@ -1859,13 +1882,13 @@ function ExecutiveDashboard() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="font-semibold">Chủ Trì (Tổng Giám Đốc)</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_rev_chair")}</label>
                   <select
                     value={newRevChair}
                     onChange={(e) => setNewRevChair(e.target.value)}
                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-semibold shadow-sm focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <option value="">-- Chọn chủ trì từ CSDL --</option>
+                    <option value="">{t("dashboard_ext.modal_rev_chair_ph")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
@@ -1878,13 +1901,13 @@ function ExecutiveDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="font-semibold">Thư Ký (Trưởng Ban ISO)</label>
+                  <label className="font-semibold">{t("dashboard_ext.modal_rev_sec")}</label>
                   <select
                     value={newRevSec}
                     onChange={(e) => setNewRevSec(e.target.value)}
                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-semibold shadow-sm focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <option value="">-- Chọn thư ký từ CSDL --</option>
+                    <option value="">{t("dashboard_ext.modal_rev_sec_ph")}</option>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
@@ -1898,11 +1921,11 @@ function ExecutiveDashboard() {
                 </div>
               </div>
               <div>
-                <label className="font-semibold">Nội Dung Biên Bản Chi Tiết</label>
+                <label className="font-semibold">{t("dashboard_ext.modal_rev_minutes")}</label>
                 <textarea
                   rows={4}
                   className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-sm"
-                  placeholder="Ghi nhận nội dung thảo luận, đánh giá hiệu lực 6 nhóm đầu vào..."
+                  placeholder={t("dashboard_ext.modal_rev_minutes_ph")}
                   value={newRevMinutes}
                   onChange={(e) => setNewRevMinutes(e.target.value)}
                 />
@@ -1914,10 +1937,10 @@ function ExecutiveDashboard() {
                   size="sm"
                   onClick={() => setShowAddReviewModal(false)}
                 >
-                  Hủy
+                  {t("dashboard_ext.btn_cancel")}
                 </Button>
                 <Button type="submit" size="sm">
-                  Tạo Biên Bản
+                  {t("dashboard_ext.modal_rev_save")}
                 </Button>
               </div>
             </form>
@@ -1933,7 +1956,7 @@ function ExecutiveDashboard() {
               <div className="flex items-center gap-2">
                 <Workflow className="h-5 w-5 text-primary shrink-0" />
                 <h3 className="font-bold text-foreground text-sm">
-                  Lưu Đồ Quy Trình Xem Xét Của Lãnh Đạo
+                  {t("dashboard_ext.modal_wf_title")}
                 </h3>
               </div>
               <button
@@ -1947,60 +1970,56 @@ function ExecutiveDashboard() {
             <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 text-xs">
               <div className="rounded-xl border p-3 bg-muted/20 space-y-1">
                 <div className="flex items-center justify-between font-bold text-primary">
-                  <span>BƯỚC 1: THU THẬP 6 ĐẦU VÀO</span>
+                  <span>{t("dashboard_ext.wf_step1_title")}</span>
                   <Badge variant="outline" className="text-[10px]">
-                    Đầu Vào
+                    {t("dashboard_ext.wf_step1_badge")}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
-                  Trưởng ban ISO tổng hợp kết quả ĐGNB, CAPA, điểm CCP/PRP, ý kiến khách hàng và nhà
-                  cung ứng.
+                  {t("dashboard_ext.wf_step1_desc")}
                 </p>
               </div>
 
               <div className="rounded-xl border p-3 bg-muted/20 space-y-1">
                 <div className="flex items-center justify-between font-bold text-primary">
-                  <span>BƯỚC 2: HỌP BAN LÃNH ĐẠO</span>
+                  <span>{t("dashboard_ext.wf_step2_title")}</span>
                   <Badge variant="outline" className="text-[10px]">
-                    Định Kỳ
+                    {t("dashboard_ext.wf_step2_badge")}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
-                  Tổng Giám Đốc chủ trì, xem xét tính phù hợp, thỏa đáng và hiệu lực của hệ thống
-                  FSMS.
+                  {t("dashboard_ext.wf_step2_desc")}
                 </p>
               </div>
 
               <div className="rounded-xl border p-3 bg-muted/20 space-y-1">
                 <div className="flex items-center justify-between font-bold text-primary">
-                  <span>BƯỚC 3: RA NGHỊ QUYẾT ĐẦU RA</span>
+                  <span>{t("dashboard_ext.wf_step3_title")}</span>
                   <Badge variant="outline" className="text-[10px]">
-                    Đầu Ra
+                    {t("dashboard_ext.wf_step3_badge")}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
-                  Phê duyệt quyết định cải tiến hệ thống, phân bổ ngân sách và nguồn lực thiết bị
-                  kiểm nghiệm.
+                  {t("dashboard_ext.wf_step3_desc")}
                 </p>
               </div>
 
               <div className="rounded-xl border p-3 bg-muted/20 space-y-1">
                 <div className="flex items-center justify-between font-bold text-primary">
-                  <span>BƯỚC 4: GIÁM SÁT THỰC HIỆN</span>
+                  <span>{t("dashboard_ext.wf_step4_title")}</span>
                   <Badge variant="outline" className="text-[10px]">
-                    Định Kỳ
+                    {t("dashboard_ext.wf_step4_badge")}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
-                  Giám sát tiến độ hoàn thành các nghị quyết và báo cáo kết quả trong kỳ họp kế
-                  tiếp.
+                  {t("dashboard_ext.wf_step4_desc")}
                 </p>
               </div>
             </div>
 
             <div className="flex justify-end pt-3 border-t">
               <Button size="sm" onClick={() => setShowWorkflowModal(false)}>
-                Đóng
+                {t("dashboard_ext.btn_close")}
               </Button>
             </div>
           </div>

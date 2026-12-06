@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,20 +73,18 @@ import { ModuleGuideModal } from "@/components/ModuleGuideModal";
 export const Route = createFileRoute("/audits")({
   head: () => ({
     meta: [
-      { title: "Đánh Giá Nội Bộ, Đào Tạo & Khai Báo Sức Khỏe – WCERT ISO 22000:2018" },
+      { title: i18n.t("audits_ext.meta.title") },
       {
         name: "description",
-        content:
-          "Hệ thống quản lý đánh giá nội bộ, ma trận đào tạo nhân sự và sổ khai báo sức khỏe ca chuẩn ISO 22000:2018.",
+        content: i18n.t("audits_ext.meta.description"),
       },
       {
         property: "og:title",
-        content: "Đánh Giá Nội Bộ, Đào Tạo & Khai Báo Sức Khỏe – WCERT ISO 22000:2018",
+        content: i18n.t("audits_ext.meta.ogTitle"),
       },
       {
         property: "og:description",
-        content:
-          "Số hóa quy trình ĐGNB, đào tạo sát hạch nhân sự và kiểm soát vệ sinh sức khỏe công nhân trước ca với Trợ lý AI.",
+        content: i18n.t("audits_ext.meta.ogDescription"),
       },
     ],
   }),
@@ -545,9 +544,9 @@ function AuditManagementPage() {
         loadParticipants(coursesRes.data[0].course_id);
       }
     } catch (err: any) {
-      console.error("Lỗi tải dữ liệu Audits:", err);
+      console.error("Error loading Audits data:", err);
       toast.error(
-        "Không thể tải danh sách ĐGNB & Đào tạo: " + (err.response?.data?.detail || err.message),
+        t("audits_ext.toast.loadError", { error: err.response?.data?.detail || err.message }),
       );
     } finally {
       setLoading(false);
@@ -560,7 +559,9 @@ function AuditManagementPage() {
       setFindings(res.data);
     } catch (err: any) {
       toast.error(
-        "Không thể tải bảng kiểm checklist: " + (err.response?.data?.detail || err.message),
+        t("audits_ext.toast.loadFindingsError", {
+          error: err.response?.data?.detail || err.message,
+        }),
       );
     }
   };
@@ -571,7 +572,9 @@ function AuditManagementPage() {
       setParticipants(res.data);
     } catch (err: any) {
       toast.error(
-        "Không thể tải danh sách học viên: " + (err.response?.data?.detail || err.message),
+        t("audits_ext.toast.loadParticipantsError", {
+          error: err.response?.data?.detail || err.message,
+        }),
       );
     }
   };
@@ -615,11 +618,13 @@ function AuditManagementPage() {
   const handleConvertToNC = async (findingId: string) => {
     try {
       const res = await api.post(`/audits/findings/${findingId}/convert-to-nc`);
-      toast.success(res.data.message || "Đã chuyển đổi phát hiện thành công sang Phiếu NC!");
+      toast.success(res.data.message || t("audits_ext.toast.convertNcSuccess"));
       if (selectedAudit) loadFindings(selectedAudit.audit_id);
       fetchData();
     } catch (err: any) {
-      toast.error("Lỗi chuyển đổi NC: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.convertNcError", { error: err.response?.data?.detail || err.message }),
+      );
     }
   };
 
@@ -628,9 +633,8 @@ function AuditManagementPage() {
     setWorkflowTemplate({
       module: "INTERNAL_AUDIT",
       code: "WF-AUDIT-4STEPS",
-      title: "Quy Trình 4 Bước Đánh Giá Nội Bộ",
-      description:
-        "Quy trình chuẩn mực đánh giá độc lập: Lập kế hoạch & Chuẩn bị Checklist -> Đánh giá tại hiện trường -> Lập báo cáo phát hiện -> Chuyển NC & Thẩm tra khắc phục CAPA.",
+      title: t("audits_ext.workflow.title"),
+      description: t("audits_ext.workflow.description"),
       version: "1.0",
     });
     setShowWorkflowModal(true);
@@ -642,9 +646,13 @@ function AuditManagementPage() {
       setAiLoading(true);
       const res = await api.post("/audits/ai/generate-checklist", { clause_or_dept: aiTopic });
       setAiChecklistResult(res.data);
-      toast.success("AI đã sinh danh mục câu hỏi checklist thành công!");
+      toast.success(t("audits_ext.toast.aiChecklistSuccess"));
     } catch (err: any) {
-      toast.error("Lỗi AI Checklist: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.aiChecklistError", {
+          error: err.response?.data?.detail || err.message,
+        }),
+      );
     } finally {
       setAiLoading(false);
     }
@@ -652,16 +660,18 @@ function AuditManagementPage() {
 
   const handleEvaluateFinding = async () => {
     if (!aiFindingText.trim()) {
-      toast.error("Vui lòng nhập mô tả phát hiện hiện trường!");
+      toast.error(t("audits_ext.toast.aiFindingRequired"));
       return;
     }
     try {
       setAiLoading(true);
       const res = await api.post("/audits/ai/evaluate-finding", { finding_text: aiFindingText });
       setAiEvalResult(res.data);
-      toast.success("AI đã thẩm định và phân loại phát hiện thành công!");
+      toast.success(t("audits_ext.toast.aiEvalSuccess"));
     } catch (err: any) {
-      toast.error("Lỗi AI Thẩm định: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.aiEvalError", { error: err.response?.data?.detail || err.message }),
+      );
     } finally {
       setAiLoading(false);
     }
@@ -672,9 +682,11 @@ function AuditManagementPage() {
       setAiLoading(true);
       const res = await api.post("/audits/ai/generate-quiz", { topic: aiQuizTopic });
       setAiQuizResult(res.data);
-      toast.success("AI đã sinh bộ đề thi trắc nghiệm thành công!");
+      toast.success(t("audits_ext.toast.aiQuizSuccess"));
     } catch (err: any) {
-      toast.error("Lỗi AI Quiz: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.aiQuizError", { error: err.response?.data?.detail || err.message }),
+      );
     } finally {
       setAiLoading(false);
     }
@@ -685,9 +697,11 @@ function AuditManagementPage() {
       setAiLoading(true);
       const res = await api.post("/audits/ai/scan-health-risk", {});
       setAiHealthRiskResult(res.data);
-      toast.success("AI đã quét phân tích rủi ro dịch tễ thành công!");
+      toast.success(t("audits_ext.toast.aiHealthSuccess"));
     } catch (err: any) {
-      toast.error("Lỗi AI Scan: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.aiHealthError", { error: err.response?.data?.detail || err.message }),
+      );
     } finally {
       setAiLoading(false);
     }
@@ -698,13 +712,13 @@ function AuditManagementPage() {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const rowsHtml =
       list.length === 0
-        ? `<tr><td colspan="5" style="text-align: center; padding: 14px; font-weight: bold; color: #047857; background: #f0fdf4;">✓ Toàn bộ các tiêu chí đánh giá trong phạm vi đều đạt chuẩn tuân thủ (100% Conformity) - Không ghi nhận điểm không phù hợp (No NC).</td></tr>`
+        ? `<tr><td colspan="5" style="text-align: center; padding: 14px; font-weight: bold; color: #047857; background: #f0fdf4;">${t("audits_ext.print.audit.allConformity")}</td></tr>`
         : list
             .map(
               (f, idx) => `
         <tr>
           <td style="text-align: center; font-family: monospace; font-weight: bold;">${idx + 1}</td>
-          <td style="text-align: center; font-weight: bold; font-family: monospace;">Điều ${f.clause_number}</td>
+          <td style="text-align: center; font-weight: bold; font-family: monospace;">${t("audits_ext.auditTab.clausePrefix", { clause: f.clause_number })}</td>
           <td><b>${f.clause_title}</b><br/><span style="color: #334155;">${f.question}</span></td>
           <td style="text-align: center; font-weight: 800; font-size: 11px;">
             ${
@@ -714,12 +728,12 @@ function AuditManagementPage() {
                   ? '<span style="color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 4px; border: 1px solid #fcd34d;">MINOR NC</span>'
                   : f.result === "OFI"
                     ? '<span style="color: #1d4ed8; background: #dbeafe; padding: 3px 8px; border-radius: 4px; border: 1px solid #93c5fd;">OFI</span>'
-                    : '<span style="color: #047857; background: #d1fae5; padding: 3px 8px; border-radius: 4px; border: 1px solid #6ee7b7;">PHÙ HỢP</span>'
+                    : `<span style="color: #047857; background: #d1fae5; padding: 3px 8px; border-radius: 4px; border: 1px solid #6ee7b7;">${t("audits_ext.print.audit.resultConformity")}</span>`
             }
           </td>
           <td style="font-size: 11px; line-height: 1.4;">
-            ${f.finding_notes ? `<b>Sai lệch:</b> ${f.finding_notes}<br/>` : ""}
-            ${f.evidence_reviewed ? `<span style="color: #64748b;"><b>Bằng chứng:</b> ${f.evidence_reviewed}</span>` : "--"}
+            ${f.finding_notes ? `<b>${t("audits_ext.print.audit.printDeviation")}</b> ${f.finding_notes}<br/>` : ""}
+            ${f.evidence_reviewed ? `<span style="color: #64748b;"><b>${t("audits_ext.print.audit.evidencePrefix")}</b> ${f.evidence_reviewed}</span>` : "--"}
           </td>
         </tr>
       `,
@@ -765,50 +779,50 @@ function AuditManagementPage() {
               <span class="logo-sub">Food Safety Management</span>
             </td>
             <td class="title-box">
-              <div style="font-size: 11px; font-weight: bold; color: #334155;">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-              <div class="title-main">BÁO CÁO ĐÁNH GIÁ NỘI BỘ FSMS</div>
-              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">Tiêu chuẩn ISO 22000:2018</div>
+              <div style="font-size: 11px; font-weight: bold; color: #334155;">${t("audits_ext.print.companyName")}</div>
+              <div class="title-main">${t("audits_ext.print.audit.printDocTitle")}</div>
+              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">ISO 22000:2018</div>
             </td>
             <td class="meta-box">
-              <b>Mã Biểu Mẫu:</b> BM-AUDIT-01<br/>
-              <b>Mã Đợt ĐG:</b> <span style="font-weight: bold; color: #1e40af;">${audit.audit_code}</span><br/>
-              <b>Ngày ban hành:</b> ${audit.start_date}<br/>
-              <b>Lần ban hành:</b> 01 / 2026
+              <b>${t("audits_ext.print.audit.printFormCodeLabel")}</b> BM-AUDIT-01<br/>
+              <b>${t("audits_ext.print.audit.printAuditCodeLabel")}</b> <span style="font-weight: bold; color: #1e40af;">${audit.audit_code}</span><br/>
+              <b>${t("audits_ext.print.audit.printIssueDateLabel")}</b> ${audit.start_date}<br/>
+              <b>${t("audits_ext.print.audit.printIssueNoLabel")}</b> 01 / 2026
             </td>
           </tr>
         </table>
 
         <div class="doc-title">
-          <h2>BÁO CÁO TỔNG KẾT ĐÁNH GIÁ NỘI BỘ HỆ THỐNG FSMS</h2>
+          <h2>${t("audits_ext.print.audit.docTitle")}</h2>
           <p>${audit.title}</p>
         </div>
 
         <table class="info-table">
           <tr>
-            <td style="width: 50%;"><b>Phòng ban được đánh giá:</b> ${audit.audited_dept}</td>
-            <td style="width: 50%;"><b>Trưởng đoàn đánh giá:</b> ${audit.lead_auditor_name}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.audit.deptAudited")}</b> ${audit.audited_dept}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.audit.leadAuditor")}</b> ${audit.lead_auditor_name}</td>
           </tr>
           <tr>
-            <td><b>Thời gian thực hiện:</b> ${audit.start_date} ~ ${audit.end_date}</td>
-            <td><b>Loại hình đánh giá:</b> ${audit.audit_type === "PERIODIC" ? "Định kỳ theo kế hoạch" : audit.audit_type === "UNANNOUNCED" ? "Đột xuất" : audit.audit_type === "PRE_CERTIFICATION" ? "Tiền chứng nhận (Pre-Audit)" : "Tái kiểm tra khắc phục"}</td>
+            <td><b>${t("audits_ext.print.audit.period")}</b> ${audit.start_date} ~ ${audit.end_date}</td>
+            <td><b>${t("audits_ext.print.audit.type")}</b> ${audit.audit_type === "PERIODIC" ? t("audits_ext.print.audit.typePeriodic") : audit.audit_type === "UNANNOUNCED" ? t("audits_ext.print.audit.typeUnannounced") : audit.audit_type === "PRE_CERTIFICATION" ? t("audits_ext.print.audit.typePreCert") : t("audits_ext.print.audit.typeFollowUp")}</td>
           </tr>
           <tr>
-            <td colspan="2"><b>Phạm vi đánh giá:</b> ${audit.scope || "Toàn bộ chu trình từ tiếp nhận nguyên liệu, chế biến đến lưu kho thành phẩm."}</td>
+            <td colspan="2"><b>${t("audits_ext.print.audit.scope")}</b> ${audit.scope || t("audits_ext.print.audit.printDefaultScope")}</td>
           </tr>
         </table>
 
         <div style="font-weight: bold; font-size: 12px; text-transform: uppercase; margin-bottom: 6px; color: #0f172a;">
-          DANH MỤC PHÁT HIỆN & BẢNG KIỂM CHECKLIST ĐIỀU KHOẢN ISO:
+          ${t("audits_ext.print.audit.printChecklistHdr")}
         </div>
 
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 35px;">STT</th>
-              <th style="width: 75px;">Điều khoản</th>
-              <th>Nội dung câu hỏi / Chuẩn mực kiểm tra</th>
-              <th style="width: 95px;">Kết luận</th>
-              <th style="width: 180px;">Ghi nhận sai lệch & Bằng chứng</th>
+              <th style="width: 35px;">${t("audits_ext.print.audit.colStt")}</th>
+              <th style="width: 75px;">${t("audits_ext.print.audit.colClause")}</th>
+              <th>${t("audits_ext.print.audit.colQuestion")}</th>
+              <th style="width: 95px;">${t("audits_ext.print.audit.colResult")}</th>
+              <th style="width: 180px;">${t("audits_ext.print.audit.colNotes")}</th>
             </tr>
           </thead>
           <tbody>
@@ -818,27 +832,27 @@ function AuditManagementPage() {
 
         <div class="sig-box">
           <div class="sig-col">
-             <b>ĐẠI DIỆN PHÒNG BAN</b><br/>
-             <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.audit.sigDeptRep")}</b><br/>
+             <i>${t("audits_ext.print.audit.sigSignName")}</i><br/><br/><br/><br/>
              <b>${audit.audited_lead_name || "Quản Đốc Phân Xưởng"}</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Đại diện bên được đánh giá</span>
+             <span style="font-size: 10px; color: #64748b;">${t("audits_ext.print.audit.printAuditeeSub")}</span>
           </div>
           <div class="sig-col">
-             <b>TRƯỞNG ĐOÀN ĐÁNH GIÁ</b><br/>
-             <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.audit.sigLeadAuditor")}</b><br/>
+             <i>${t("audits_ext.print.audit.sigSignName")}</i><br/><br/><br/><br/>
              <b>${audit.lead_auditor_name}</b><br/>
              <span style="font-size: 10px; color: #64748b;">Lead Auditor</span>
           </div>
           <div class="sig-col">
-             <b>TRƯỞNG BAN ISO / BAN GIÁM ĐỐC</b><br/>
-             <i>(Ký duyệt xác nhận)</i><br/><br/><br/><br/>
-             <b>Ban Giám Đốc WCERT</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Phê duyệt Báo cáo ĐGNB</span>
+             <b>${t("audits_ext.print.audit.sigDirector")}</b><br/>
+             <i>${t("audits_ext.print.audit.sigStamp")}</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.audit.printDirectorName")}</b><br/>
+             <span style="font-size: 10px; color: #64748b;">${t("audits_ext.print.audit.printDirectorSub")}</span>
           </div>
         </div>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018
+          ${t("audits_ext.print.footerNote")}
         </div>
       </body>
       </html>
@@ -850,7 +864,7 @@ function AuditManagementPage() {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const rowsHtml =
       list.length === 0
-        ? `<tr><td colspan="8" style="text-align: center; padding: 14px; color: #475569; font-style: italic; background: #f8fafc;">(Khóa đào tạo đang trong giai đoạn tiếp nhận đăng ký học viên - Chưa ghi nhận điểm sát hạch)</td></tr>`
+        ? `<tr><td colspan="8" style="text-align: center; padding: 14px; color: #475569; font-style: italic; background: #f8fafc;">${t("audits_ext.print.train.noParticipants")}</td></tr>`
         : list
             .map(
               (p, idx) => `
@@ -859,12 +873,12 @@ function AuditManagementPage() {
           <td style="text-align: center; font-family: monospace; font-weight: bold;">${p.employee_code}</td>
           <td style="font-weight: bold;">${p.employee_name}</td>
           <td>${p.department}</td>
-          <td style="text-align: center; font-family: monospace;">${p.pre_test_score !== null ? `${p.pre_test_score}đ` : "--"}</td>
-          <td style="text-align: center; font-family: monospace; font-weight: bold; color: #7e22ce;">${p.post_test_score !== null ? `${p.post_test_score}đ` : "--"}</td>
+          <td style="text-align: center; font-family: monospace;">${p.pre_test_score !== null ? `${p.pre_test_score}` : "--"}</td>
+          <td style="text-align: center; font-family: monospace; font-weight: bold; color: #7e22ce;">${p.post_test_score !== null ? `${p.post_test_score}` : "--"}</td>
           <td style="text-align: center; font-weight: bold;">
-            ${p.evaluation_result === "PASSED" ? '<span style="color: #047857; background: #d1fae5; padding: 2px 6px; border-radius: 4px;">ĐẠT</span>' : '<span style="color: #b91c1c; background: #fee2e2; padding: 2px 6px; border-radius: 4px;">CHƯA ĐẠT</span>'}
+            ${p.evaluation_result === "PASSED" ? `<span style="color: #047857; background: #d1fae5; padding: 2px 6px; border-radius: 4px;">${t("audits_ext.print.train.passed")}</span>` : `<span style="color: #b91c1c; background: #fee2e2; padding: 2px 6px; border-radius: 4px;">${t("audits_ext.print.train.failed")}</span>`}
           </td>
-          <td style="text-align: center;">${p.certificate_issued ? '<span style="color: #047857; font-weight: bold;">✓ ĐÃ CẤP</span>' : '<span style="color: #94a3b8;">Chưa</span>'}</td>
+          <td style="text-align: center;">${p.certificate_issued ? `<span style="color: #047857; font-weight: bold;">${t("audits_ext.print.train.certYes")}</span>` : `<span style="color: #94a3b8;">${t("audits_ext.print.train.certNo")}</span>`}</td>
         </tr>
       `,
             )
@@ -909,53 +923,53 @@ function AuditManagementPage() {
               <span class="logo-sub">Human Resource & Training</span>
             </td>
             <td class="title-box">
-              <div style="font-size: 11px; font-weight: bold; color: #334155;">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-              <div class="title-main">BIÊN BẢN ĐÁNH GIÁ ĐÀO TẠO NĂNG LỰC</div>
-              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">Tiêu chuẩn ISO 22000:2018</div>
+              <div style="font-size: 11px; font-weight: bold; color: #334155;">${t("audits_ext.print.companyName")}</div>
+              <div class="title-main">${t("audits_ext.print.train.printDocTitle")}</div>
+              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">ISO 22000:2018</div>
             </td>
             <td class="meta-box">
-              <b>Mã Biểu Mẫu:</b> BM-TRAIN-02<br/>
-              <b>Mã Khóa:</b> <span style="font-weight: bold; color: #7e22ce;">${course.course_code}</span><br/>
-              <b>Ngày tổ chức:</b> ${course.schedule_date}<br/>
-              <b>Thời lượng:</b> ${course.duration_hours} Giờ
+              <b>${t("audits_ext.print.audit.printFormCodeLabel")}</b> BM-TRAIN-02<br/>
+              <b>${t("audits_ext.print.train.codeLabel")}</b> <span style="font-weight: bold; color: #7e22ce;">${course.course_code}</span><br/>
+              <b>${t("audits_ext.print.train.scheduleLabel")}</b> ${course.schedule_date}<br/>
+              <b>${t("audits_ext.modals.course.durationLabel")}:</b> ${course.duration_hours} ${t("audits_ext.print.train.hoursUnit")}
             </td>
           </tr>
         </table>
 
         <div class="doc-title">
-          <h2>BIÊN BẢN TỔNG KẾT & ĐÁNH GIÁ KẾT QUẢ ĐÀO TẠO NĂNG LỰC</h2>
+          <h2>${t("audits_ext.print.train.docTitle")}</h2>
           <p>${course.title}</p>
         </div>
 
         <table class="info-table">
           <tr>
-            <td style="width: 50%;"><b>Giảng viên / Đơn vị đào tạo:</b> ${course.trainer_name}</td>
-            <td style="width: 50%;"><b>Hình thức đào tạo:</b> ${course.training_type === "INTERNAL" ? "Đào tạo nội bộ" : "Chuyên gia bên ngoài"}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.train.trainerLabel")}</b> ${course.trainer_name}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.train.typeLabel")}</b> ${course.training_type === "INTERNAL" ? t("audits_ext.trainingTab.typeInternal") : t("audits_ext.trainingTab.typeExternal")}</td>
           </tr>
           <tr>
-            <td><b>Đối tượng tham gia:</b> ${course.target_dept}</td>
-            <td><b>Tổng số học viên:</b> ${list.length} Người</td>
+            <td><b>${t("audits_ext.print.train.audienceLabel")}</b> ${course.target_dept}</td>
+            <td><b>${t("audits_ext.print.train.printTotalLearners")}</b> ${list.length} ${t("audits_ext.print.train.printPeopleUnit")}</td>
           </tr>
           <tr>
-            <td colspan="2"><b>Nội dung tóm tắt:</b> ${course.content_summary || "Đào tạo lý thuyết kết hợp thực hành và sát hạch trắc nghiệm cuối khóa."}</td>
+            <td colspan="2"><b>${t("audits_ext.print.train.printSummaryLabel")}</b> ${course.content_summary || t("audits_ext.print.train.printDefaultSummary")}</td>
           </tr>
         </table>
 
         <div style="font-weight: bold; font-size: 12px; text-transform: uppercase; margin-bottom: 6px; color: #0f172a;">
-          DANH SÁCH HỌC VIÊN & KẾT QUẢ SÁT HẠCH NĂNG LỰC:
+          ${t("audits_ext.print.train.tableTitle")}
         </div>
 
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 35px;">STT</th>
-              <th style="width: 75px;">Mã NV</th>
-              <th>Họ và tên học viên</th>
-              <th style="width: 140px;">Bộ phận</th>
-              <th style="width: 65px;">Pre-Test</th>
-              <th style="width: 65px;">Post-Test</th>
-              <th style="width: 80px;">Kết quả</th>
-              <th style="width: 80px;">Chứng chỉ</th>
+              <th style="width: 35px;">${t("audits_ext.print.train.colStt")}</th>
+              <th style="width: 75px;">${t("audits_ext.print.train.colEmpCode")}</th>
+              <th>${t("audits_ext.print.train.colEmpNameFull")}</th>
+              <th style="width: 140px;">${t("audits_ext.print.train.colDept")}</th>
+              <th style="width: 65px;">${t("audits_ext.print.train.colPre")}</th>
+              <th style="width: 65px;">${t("audits_ext.print.train.colPost")}</th>
+              <th style="width: 80px;">${t("audits_ext.print.train.colResult")}</th>
+              <th style="width: 80px;">${t("audits_ext.print.train.colCert")}</th>
             </tr>
           </thead>
           <tbody>
@@ -965,21 +979,21 @@ function AuditManagementPage() {
 
         <div class="sig-box">
           <div class="sig-col">
-             <b>GIẢNG VIÊN / NGƯỜI ĐÀO TẠO</b><br/>
-             <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.train.sigTrainer")}</b><br/>
+             <i>${t("audits_ext.print.audit.sigSignName")}</i><br/><br/><br/><br/>
              <b>${course.trainer_name}</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Xác nhận kết quả sát hạch</span>
+             <span style="font-size: 10px; color: #64748b;">${t("audits_ext.print.train.printTrainerSub")}</span>
           </div>
           <div class="sig-col">
-             <b>TRƯỞNG PHÒNG NHÂN SỰ & QA</b><br/>
-             <i>(Ký duyệt lưu hồ sơ)</i><br/><br/><br/><br/>
-             <b>Phòng Nhân Sự & QA Lead</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Phê duyệt cấp chứng chỉ</span>
+             <b>${t("audits_ext.print.train.sigHrQa")}</b><br/>
+             <i>${t("audits_ext.print.train.sigSignConfirm")}</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.train.printHrQaName")}</b><br/>
+             <span style="font-size: 10px; color: #64748b;">${t("audits_ext.print.train.printHrQaSub")}</span>
           </div>
         </div>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018
+          ${t("audits_ext.print.footerNote")}
         </div>
       </body>
       </html>
@@ -1023,54 +1037,66 @@ function AuditManagementPage() {
               <span style="font-size: 9.5px; color: #475569; font-weight: 700;">Human Resource & Training</span>
             </td>
             <td class="title-box">
-              <div style="font-size: 11px; font-weight: bold; color: #334155;">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-              <div class="title-main">PHIẾU ĐỀ XUẤT ĐÀO TẠO</div>
-              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">Quy trình đào tạo - Thư mục 14 An Giang</div>
+              <div style="font-size: 11px; font-weight: bold; color: #334155;">${t("audits_ext.print.companyName")}</div>
+              <div class="title-main">${t("audits_ext.print.request.formTitle")}</div>
+              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">${t("audits_ext.print.request.formSubtitle")}</div>
             </td>
             <td class="meta-box">
-              <b>Mã Biểu Mẫu:</b> BM01-QTĐT<br/>
-              <b>Mã Đề Xuất:</b> <span style="font-weight: bold; color: #7e22ce;">${req.request_code}</span><br/>
-              <b>Ngày lập:</b> ${req.request_date}<br/>
-              <b>Trạng thái:</b> <b>${req.approval_status}</b>
+              <b>${t("audits_ext.print.audit.printFormCodeLabel")}</b> BM01-QTĐT<br/>
+              <b>${t("audits_ext.modals.request.codeLabel")}</b> <span style="font-weight: bold; color: #7e22ce;">${req.request_code}</span><br/>
+              <b>${t("audits_ext.modals.request.dateLabel")}</b> ${req.request_date}<br/>
+              <b>${t("audits_ext.modals.request.approvalStatusLabel")}:</b> <b>${req.approval_status}</b>
             </td>
           </tr>
         </table>
 
         <div class="doc-title">
-          <h2>PHIẾU ĐỀ XUẤT ĐÀO TẠO NĂNG LỰC NHÂN SỰ</h2>
-          <p>Kính gửi: Ban Giám Đốc & Phòng Hành Chính Nhân Sự</p>
+          <h2>${t("audits_ext.print.request.docTitle")}</h2>
+          <p>${t("audits_ext.print.request.recipient")}</p>
         </div>
 
         <table class="info-table">
           <tr>
-            <td style="width: 50%;"><b>Đơn vị / Bộ phận đề xuất:</b> ${req.department}</td>
-            <td style="width: 50%;"><b>Người đề xuất:</b> ${req.requested_by}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.request.deptLabel")}</b> ${req.department}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.request.requesterLabel")}</b> ${req.requested_by}</td>
           </tr>
           <tr>
-            <td colspan="2"><b>Chuyên đề / Nội dung đào tạo đề xuất:</b><br/>
+            <td colspan="2"><b>${t("audits_ext.print.request.topicLabel")}</b><br/>
               <div style="font-weight: bold; color: #0f172a; margin-top: 4px; font-size: 14px;">${req.training_topic}</div>
             </td>
           </tr>
           <tr>
-            <td colspan="2"><b>Lý do & Mục tiêu đào tạo:</b><br/>
+            <td colspan="2"><b>${t("audits_ext.print.request.reasonLabel")}</b><br/>
               <div style="margin-top: 4px; color: #334155;">${req.reason_and_objective}</div>
             </td>
           </tr>
           <tr>
-            <td><b>Đối tượng tham gia:</b> ${req.target_audience || "Toàn bộ nhân sự liên quan"}</td>
-            <td><b>Số lượng dự kiến:</b> ${req.expected_participants_count} Người</td>
+            <td><b>${t("audits_ext.print.request.audienceLabel")}</b> ${req.target_audience || t("audits_ext.print.request.defaultAudience")}</td>
+            <td><b>${t("audits_ext.print.request.countLabel")}</b> ${req.expected_participants_count} ${t("audits_ext.print.request.peopleUnit")}</td>
           </tr>
           <tr>
-            <td><b>Thời gian dự kiến tổ chức:</b> ${req.expected_timeframe || "Theo kế hoạch quý"}</td>
-            <td><b>Chi phí ước tính:</b> ${new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(req.estimated_cost)}</td>
+            <td><b>${t("audits_ext.print.request.timeframeLabel")}</b> ${req.expected_timeframe || t("audits_ext.print.request.defaultTimeframe")}</td>
+            <td><b>${t("audits_ext.print.request.costLabel")}</b> ${new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(req.estimated_cost)}</td>
           </tr>
           <tr>
-            <td colspan="2"><b>Đơn vị / Giảng viên đề xuất:</b> ${req.proposed_trainer || "Đào tạo nội bộ / Chuyên gia chỉ định"}</td>
+            <td colspan="2"><b>${t("audits_ext.print.request.trainerLabel")}</b> ${req.proposed_trainer || t("audits_ext.print.request.defaultTrainer")}</td>
           </tr>
           <tr>
-            <td colspan="2"><b>Ý kiến phê duyệt của Lãnh đạo:</b><br/>
+            <td colspan="2"><b>${t("audits_ext.print.request.approvalOpinionLabel")}</b><br/>
               <div style="margin-top: 4px; color: #047857; font-weight: bold;">
-                ${req.approval_status === "APPROVED" ? `✓ ĐỒNG Ý PHÊ DUYỆT. Người duyệt: ${req.approved_by || "Ban Giám Đốc"} (Ngày: ${req.approval_date || req.request_date}). Ghi chú: ${req.approval_notes || "Tiến hành tổ chức theo quy trình."}` : req.approval_status === "REJECTED" ? `✗ KHÔNG PHÊ DUYỆT. Lý do: ${req.approval_notes || "Chưa phù hợp kế hoạch ngân sách."}` : "⏳ Đang chờ Ban Giám Đốc xem xét và phê duyệt."}
+                ${
+                  req.approval_status === "APPROVED"
+                    ? t("audits_ext.print.request.approvedText", {
+                        approver: req.approved_by || t("audits_ext.toast.approveDefaultName"),
+                        date: req.approval_date || req.request_date,
+                        notes: req.approval_notes || t("audits_ext.print.request.defaultApprovedNotes"),
+                      })
+                    : req.approval_status === "REJECTED"
+                      ? t("audits_ext.print.request.rejectedText", {
+                          notes: req.approval_notes || t("audits_ext.print.request.defaultRejectedNotes"),
+                        })
+                      : t("audits_ext.print.request.pendingText")
+                }
               </div>
             </td>
           </tr>
@@ -1078,24 +1104,24 @@ function AuditManagementPage() {
 
         <div class="sig-box">
           <div class="sig-col">
-            <b>NGƯỜI ĐỀ XUẤT</b><br/>
-            <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+            <b>${t("audits_ext.print.request.sigRequester")}</b><br/>
+            <i>${t("audits_ext.print.audit.sigSignName")}</i><br/><br/><br/><br/>
             <b>${req.requested_by}</b>
           </div>
           <div class="sig-col">
-            <b>TRƯỞNG PHÒNG NHÂN SỰ</b><br/>
-            <i>(Xem xét và thẩm tra)</i><br/><br/><br/><br/>
-            <b>Trưởng Ban Nhân Sự</b>
+            <b>${t("audits_ext.print.request.sigHr")}</b><br/>
+            <i>${t("audits_ext.print.request.sigHrSub")}</i><br/><br/><br/><br/>
+            <b>${t("audits_ext.print.request.sigHrName")}</b>
           </div>
           <div class="sig-col">
-            <b>BAN GIÁM ĐỐC DUYỆT</b><br/>
-            <i>(Phê duyệt chi phí & kế hoạch)</i><br/><br/><br/><br/>
-            <b>${req.approved_by || "Tổng Giám Đốc"}</b>
+            <b>${t("audits_ext.print.request.sigDirector")}</b><br/>
+            <i>${t("audits_ext.print.request.sigDirectorSub")}</i><br/><br/><br/><br/>
+            <b>${req.approved_by || t("audits_ext.print.request.defaultDirectorName")}</b>
           </div>
         </div>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN ISO 22000:2018 (BM01-QTĐT)
+          ${t("audits_ext.print.footerNote")} (BM01-QTĐT)
         </div>
       </body>
       </html>
@@ -1106,9 +1132,9 @@ function AuditManagementPage() {
   const triggerPrintTrainingEvaluation = (ev: TrainingEvaluation) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const periodMap: Record<string, string> = {
-      "1_MONTH": "01 Tháng sau đào tạo",
-      "3_MONTHS": "03 Tháng sau đào tạo",
-      "6_MONTHS": "06 Tháng sau đào tạo",
+      "1_MONTH": t("audits_ext.print.eval.period1m"),
+      "3_MONTHS": t("audits_ext.print.eval.period3m"),
+      "6_MONTHS": t("audits_ext.print.eval.period6m"),
     };
     const criteriaRows = ev.criteria_ratings
       ? Object.entries(ev.criteria_ratings)
@@ -1118,7 +1144,7 @@ function AuditManagementPage() {
         <td style="text-align: center; font-family: monospace;">${idx + 1}</td>
         <td><b>${k}</b></td>
         <td style="text-align: center; font-weight: bold; color: #7e22ce;">${v} / 5</td>
-        <td>${Number(v) >= 4 ? "Đáp ứng tốt yêu cầu thực tế sản xuất" : "Cần bồi dưỡng bổ sung thêm"}</td>
+        <td>${Number(v) >= 4 ? t("audits_ext.print.eval.goodComment") : t("audits_ext.print.eval.needsMoreComment")}</td>
       </tr>
     `,
           )
@@ -1162,36 +1188,36 @@ function AuditManagementPage() {
               <span style="font-size: 9.5px; color: #475569; font-weight: 700;">Human Resource & Training</span>
             </td>
             <td class="title-box">
-              <div style="font-size: 11px; font-weight: bold; color: #334155;">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-              <div class="title-main">ĐÁNH GIÁ CHẤT LƯỢNG SAU ĐÀO TẠO</div>
-              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">Quy trình đào tạo - Thư mục 14 An Giang</div>
+              <div style="font-size: 11px; font-weight: bold; color: #334155;">${t("audits_ext.print.companyName")}</div>
+              <div class="title-main">${t("audits_ext.print.eval.formTitle")}</div>
+              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">${t("audits_ext.print.eval.formSubtitle")}</div>
             </td>
             <td class="meta-box">
-              <b>Mã Biểu Mẫu:</b> BM04-QTĐT<br/>
-              <b>Mã Đánh Giá:</b> <span style="font-weight: bold; color: #7e22ce;">${ev.evaluation_code}</span><br/>
-              <b>Ngày đánh giá:</b> ${ev.evaluation_date}<br/>
-              <b>Thời điểm:</b> ${periodMap[ev.post_training_period] || ev.post_training_period}
+              <b>${t("audits_ext.print.audit.printFormCodeLabel")}</b> BM04-QTĐT<br/>
+              <b>${t("audits_ext.modals.eval.codeLabel")}</b> <span style="font-weight: bold; color: #7e22ce;">${ev.evaluation_code}</span><br/>
+              <b>${t("audits_ext.modals.eval.dateLabel")}</b> ${ev.evaluation_date}<br/>
+              <b>${t("audits_ext.modals.eval.periodLabel")}:</b> ${periodMap[ev.post_training_period] || ev.post_training_period}
             </td>
           </tr>
         </table>
 
         <div class="doc-title">
-          <h2>PHIẾU ĐÁNH GIÁ HIỆU QUẢ ỨNG DỤNG SAU ĐÀO TẠO</h2>
-          <p>Kiểm tra mức độ áp dụng kiến thức vào thực tế công việc sản xuất</p>
+          <h2>${t("audits_ext.print.eval.docTitle")}</h2>
+          <p>${t("audits_ext.print.eval.docSubtitle")}</p>
         </div>
 
         <table class="info-table">
           <tr>
-            <td style="width: 50%;"><b>Nhân sự được đánh giá:</b> <span style="font-weight: bold; color: #0f172a;">${ev.evaluated_employee_name}</span></td>
-            <td style="width: 50%;"><b>Bộ phận công tác:</b> ${ev.department}</td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.eval.empLabel")}</b> <span style="font-weight: bold; color: #0f172a;">${ev.evaluated_employee_name}</span></td>
+            <td style="width: 50%;"><b>${t("audits_ext.print.eval.deptLabel")}</b> ${ev.department}</td>
           </tr>
           <tr>
-            <td><b>Người đánh giá trực tiếp:</b> ${ev.evaluator_name}</td>
-            <td><b>Chức vụ người đánh giá:</b> ${ev.evaluator_position || "Quản lý trực tiếp"}</td>
+            <td><b>${t("audits_ext.print.eval.evaluatorLabel")}</b> ${ev.evaluator_name}</td>
+            <td><b>${t("audits_ext.print.eval.positionLabel")}</b> ${ev.evaluator_position || t("audits_ext.print.eval.defaultPosition")}</td>
           </tr>
           <tr>
-            <td><b>Điểm đánh giá trung bình:</b> <span style="font-size: 15px; font-weight: bold; color: #7e22ce;">${ev.overall_rating} / 5.0</span></td>
-            <td><b>Kết luận hiệu quả:</b> ${ev.is_effective ? '<span style="color: #047857; font-weight: bold; background: #d1fae5; padding: 2px 8px; border-radius: 4px;">✓ ĐẠT HIỆU QUẢ</span>' : '<span style="color: #b91c1c; font-weight: bold; background: #fee2e2; padding: 2px 8px; border-radius: 4px;">✗ CHƯA ĐẠT HIỆU QUẢ</span>'}</td>
+            <td><b>${t("audits_ext.print.eval.avgRatingLabel")}</b> <span style="font-size: 15px; font-weight: bold; color: #7e22ce;">${ev.overall_rating} / 5.0</span></td>
+            <td><b>${t("audits_ext.print.eval.effectiveLabel")}</b> ${ev.is_effective ? `<span style="color: #047857; font-weight: bold; background: #d1fae5; padding: 2px 8px; border-radius: 4px;">${t("audits_ext.print.eval.effectiveYes")}</span>` : `<span style="color: #b91c1c; font-weight: bold; background: #fee2e2; padding: 2px 8px; border-radius: 4px;">${t("audits_ext.print.eval.effectiveNo")}</span>`}</td>
           </tr>
         </table>
 
@@ -1199,15 +1225,15 @@ function AuditManagementPage() {
           criteriaRows
             ? `
         <div style="font-weight: bold; font-size: 12px; text-transform: uppercase; margin-bottom: 6px; color: #0f172a;">
-          CHI TIẾT ĐIỂM SỐ THEO TIÊU CHÍ:
+          ${t("audits_ext.print.eval.criteriaTitle")}
         </div>
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 40px;">STT</th>
-              <th>Tiêu chí đánh giá thực tế</th>
-              <th style="width: 100px;">Điểm số</th>
-              <th>Nhận xét của người quản lý</th>
+              <th style="width: 40px;">${t("audits_ext.print.eval.colStt")}</th>
+              <th>${t("audits_ext.print.eval.colCriteria")}</th>
+              <th style="width: 100px;">${t("audits_ext.print.eval.colScore")}</th>
+              <th>${t("audits_ext.print.eval.colComment")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1220,34 +1246,34 @@ function AuditManagementPage() {
 
         <table class="info-table">
           <tr>
-            <td><b>Tiến bộ & thay đổi tích cực quan sát được:</b><br/>
-              <div style="margin-top: 4px; color: #047857;">${ev.improvements_observed || "Nhân viên thao tác chuẩn xác, tuân thủ nghiêm ngặt quy định ATTP."}</div>
+            <td><b>${t("audits_ext.print.eval.improvementsLabel")}</b><br/>
+              <div style="margin-top: 4px; color: #047857;">${ev.improvements_observed || t("audits_ext.print.eval.defaultImprovements")}</div>
             </td>
           </tr>
           <tr>
-            <td><b>Biện pháp khắc phục / Kế hoạch tiếp theo (nếu cần):</b><br/>
-              <div style="margin-top: 4px; color: #334155;">${ev.further_actions_needed || "Duy trì kiểm tra định kỳ."}</div>
+            <td><b>${t("audits_ext.print.eval.furtherLabel")}</b><br/>
+              <div style="margin-top: 4px; color: #334155;">${ev.further_actions_needed || t("audits_ext.print.eval.defaultFurther")}</div>
             </td>
           </tr>
         </table>
 
         <div class="sig-box">
           <div class="sig-col">
-            <b>NGƯỜI ĐÁNH GIÁ TRỰC TIẾP</b><br/>
-            <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
+            <b>${t("audits_ext.print.eval.sigEvaluator")}</b><br/>
+            <i>${t("audits_ext.print.audit.sigSignName")}</i><br/><br/><br/><br/>
             <b>${ev.evaluator_name}</b><br/>
-            <span style="font-size: 10px; color: #64748b;">${ev.evaluator_position || "Quản lý trực tiếp"}</span>
+            <span style="font-size: 10px; color: #64748b;">${ev.evaluator_position || t("audits_ext.print.eval.defaultPosition")}</span>
           </div>
           <div class="sig-col">
-            <b>BAN GIÁM ĐỐC / TRƯỞNG BỘ PHẬN QA</b><br/>
-            <i>(Xem xét và xác nhận hồ sơ năng lực)</i><br/><br/><br/><br/>
-            <b>${ev.reviewed_by || "Ban Giám Đốc"}</b><br/>
-            <span style="font-size: 10px; color: #64748b;">Lưu hồ sơ đào tạo nhân sự</span>
+            <b>${t("audits_ext.print.eval.sigReviewer")}</b><br/>
+            <i>${t("audits_ext.print.eval.sigReviewerSub")}</i><br/><br/><br/><br/>
+            <b>${ev.reviewed_by || t("audits_ext.toast.approveDefaultName")}</b><br/>
+            <span style="font-size: 10px; color: #64748b;">${t("audits_ext.print.eval.sigReviewerNote")}</span>
           </div>
         </div>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN ISO 22000:2018 (BM04-QTĐT)
+          ${t("audits_ext.print.footerNote")} (BM04-QTĐT)
         </div>
       </body>
       </html>
@@ -1310,35 +1336,47 @@ function AuditManagementPage() {
         setTrainingRequests((prev) =>
           prev.map((r) => (r.request_id === editingRequest.request_id ? res.data : r)),
         );
-        toast.success("Cập nhật phiếu đề xuất đào tạo thành công");
+        toast.success(t("audits_ext.toast.requestUpdated"));
       } else {
         const res = await api.post("/audits/training/requests", requestForm);
         setTrainingRequests((prev) => [res.data, ...prev]);
-        toast.success("Lập phiếu đề xuất đào tạo (BM01-QTĐT) thành công");
+        toast.success(t("audits_ext.toast.requestCreated"));
       }
       setShowRequestModal(false);
     } catch (err: any) {
-      toast.error("Lỗi lưu phiếu đề xuất: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.requestSaveError", {
+          error: err.response?.data?.detail || err.message,
+        }),
+      );
     }
   };
 
   const handleDeleteRequest = async (requestId: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa phiếu đề xuất đào tạo này?")) return;
+    if (!confirm(t("audits_ext.toast.requestDeleteConfirm"))) return;
     try {
       await api.delete(`/audits/training/requests/${requestId}`);
       setTrainingRequests((prev) => prev.filter((r) => r.request_id !== requestId));
-      toast.success("Đã xóa phiếu đề xuất đào tạo");
+      toast.success(t("audits_ext.toast.requestDeleted"));
     } catch (err: any) {
-      toast.error("Lỗi xóa phiếu đề xuất: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.requestDeleteError", {
+          error: err.response?.data?.detail || err.message,
+        }),
+      );
     }
   };
 
   const handleApproveRequest = async (req: TrainingRequest, newStatus: "APPROVED" | "REJECTED") => {
-    const approverName = prompt("Nhập tên người phê duyệt:", "Ban Giám Đốc") || "Ban Giám Đốc";
+    const approverName =
+      prompt(t("audits_ext.toast.approvePromptName"), t("audits_ext.toast.approveDefaultName")) ||
+      t("audits_ext.toast.approveDefaultName");
     const notes =
       prompt(
-        "Ghi chú phê duyệt:",
-        newStatus === "APPROVED" ? "Đồng ý tổ chức theo kế hoạch" : "Chưa phê duyệt đợt này",
+        t("audits_ext.toast.approvePromptNotes"),
+        newStatus === "APPROVED"
+          ? t("audits_ext.toast.approveDefaultYes")
+          : t("audits_ext.toast.approveDefaultNo"),
       ) || "";
     try {
       const res = await api.put(`/audits/training/requests/${req.request_id}`, {
@@ -1351,10 +1389,19 @@ function AuditManagementPage() {
         prev.map((r) => (r.request_id === req.request_id ? res.data : r)),
       );
       toast.success(
-        `Đã cập nhật trạng thái phiếu: ${newStatus === "APPROVED" ? "PHÊ DUYỆT" : "TỪ CHỐI"}`,
+        t("audits_ext.toast.requestStatusUpdated", {
+          status:
+            newStatus === "APPROVED"
+              ? t("audits_ext.toast.approvedLabel")
+              : t("audits_ext.toast.rejectedLabel"),
+        }),
       );
     } catch (err: any) {
-      toast.error("Lỗi cập nhật trạng thái: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.statusUpdateError", {
+          error: err.response?.data?.detail || err.message,
+        }),
+      );
     }
   };
 
@@ -1421,7 +1468,7 @@ function AuditManagementPage() {
     try {
       parsedCriteria = JSON.parse(evalForm.criteria_ratings_str);
     } catch {
-      toast.error("Định dạng JSON tiêu chí đánh giá không hợp lệ");
+      toast.error(t("audits_ext.toast.invalidJsonCriteria"));
       return;
     }
     const payload = {
@@ -1449,26 +1496,30 @@ function AuditManagementPage() {
         setTrainingEvaluations((prev) =>
           prev.map((ev) => (ev.evaluation_id === editingEvaluation.evaluation_id ? res.data : ev)),
         );
-        toast.success("Cập nhật đánh giá chất lượng sau đào tạo thành công");
+        toast.success(t("audits_ext.toast.evalUpdated"));
       } else {
         const res = await api.post("/audits/training/evaluations", payload);
         setTrainingEvaluations((prev) => [res.data, ...prev]);
-        toast.success("Lập đánh giá chất lượng sau đào tạo (BM04-QTĐT) thành công");
+        toast.success(t("audits_ext.toast.evalCreated"));
       }
       setShowEvalModal(false);
     } catch (err: any) {
-      toast.error("Lỗi lưu đánh giá: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.evalSaveError", { error: err.response?.data?.detail || err.message }),
+      );
     }
   };
 
   const handleDeleteEval = async (evalId: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa bản ghi đánh giá sau đào tạo này?")) return;
+    if (!confirm(t("audits_ext.toast.evalDeleteConfirm"))) return;
     try {
       await api.delete(`/audits/training/evaluations/${evalId}`);
       setTrainingEvaluations((prev) => prev.filter((ev) => ev.evaluation_id !== evalId));
-      toast.success("Đã xóa bản ghi đánh giá");
+      toast.success(t("audits_ext.toast.evalDeleted"));
     } catch (err: any) {
-      toast.error("Lỗi xóa bản ghi: " + (err.response?.data?.detail || err.message));
+      toast.error(
+        t("audits_ext.toast.evalDeleteError", { error: err.response?.data?.detail || err.message }),
+      );
     }
   };
 
@@ -1476,7 +1527,7 @@ function AuditManagementPage() {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const rowsHtml =
       logs.length === 0
-        ? `<tr><td colspan="9" style="text-align: center; padding: 14px; color: #475569; font-style: italic;">Chưa có bản ghi khai báo sức khỏe nào.</td></tr>`
+        ? `<tr><td colspan="9" style="text-align: center; padding: 14px; color: #475569; font-style: italic;">${t("audits_ext.print.health.noRows")}</td></tr>`
         : logs
             .map(
               (h, idx) => `
@@ -1488,19 +1539,19 @@ function AuditManagementPage() {
           <td style="text-align: center;">${h.shift_name}</td>
           <td style="text-align: center; font-family: monospace; font-weight: bold; ${h.body_temperature >= 37.8 ? "color: #b91c1c;" : ""}">${h.body_temperature}°C</td>
           <td style="font-size: 11px;">
-            ${h.symptoms?.fever ? '<span style="color: #b91c1c; font-weight: bold;">Sốt. </span>' : ""}
-            ${h.symptoms?.cough ? '<span style="color: #b45309;">Ho. </span>' : ""}
-            ${h.symptoms?.open_wound ? '<span style="color: #b91c1c; font-weight: bold;">Vết thương hở. </span>' : ""}
-            ${h.symptoms?.diarrhea ? '<span style="color: #b91c1c; font-weight: bold;">Tiêu chảy. </span>' : ""}
-            ${!h.symptoms?.fever && !h.symptoms?.cough && !h.symptoms?.open_wound && !h.symptoms?.diarrhea ? '<span style="color: #047857;">Bình thường</span>' : ""}
+            ${h.symptoms?.fever ? `<span style="color: #b91c1c; font-weight: bold;">${t("audits_ext.healthTab.symFever")}. </span>` : ""}
+            ${h.symptoms?.cough ? `<span style="color: #b45309;">${t("audits_ext.healthTab.symCough")}. </span>` : ""}
+            ${h.symptoms?.open_wound ? `<span style="color: #b91c1c; font-weight: bold;">${t("audits_ext.healthTab.symOpenWound")}. </span>` : ""}
+            ${h.symptoms?.diarrhea ? `<span style="color: #b91c1c; font-weight: bold;">${t("audits_ext.healthTab.symDiarrhea")}. </span>` : ""}
+            ${!h.symptoms?.fever && !h.symptoms?.cough && !h.symptoms?.open_wound && !h.symptoms?.diarrhea ? `<span style="color: #047857;">${t("audits_ext.print.health.normal")}</span>` : ""}
           </td>
           <td style="text-align: center; font-weight: bold; font-size: 11px;">
             ${
               h.cleared_for_shift === "CLEARED"
-                ? '<span style="color: #047857; background: #d1fae5; padding: 2px 6px; border-radius: 4px;">ĐỦ ĐIỀU KIỆN</span>'
+                ? `<span style="color: #047857; background: #d1fae5; padding: 2px 6px; border-radius: 4px;">${t("audits_ext.print.health.cleared")}</span>`
                 : h.cleared_for_shift === "RESTRICTED"
-                  ? '<span style="color: #b45309; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">HẠN CHẾ</span>'
-                  : '<span style="color: #b91c1c; background: #fee2e2; padding: 2px 6px; border-radius: 4px;">ĐÌNH CHỈ CA</span>'
+                  ? `<span style="color: #b45309; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">${t("audits_ext.print.health.restricted")}</span>`
+                  : `<span style="color: #b91c1c; background: #fee2e2; padding: 2px 6px; border-radius: 4px;">${t("audits_ext.print.health.suspended")}</span>`
             }
           </td>
           <td>${h.supervisor_name}</td>
@@ -1546,35 +1597,35 @@ function AuditManagementPage() {
               <span class="logo-sub">Hygiene & Health Log</span>
             </td>
             <td class="title-box">
-              <div style="font-size: 11px; font-weight: bold; color: #334155;">CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT</div>
-              <div class="title-main">SỔ NHẬT KÝ SỨC KHỎE CÔNG NHÂN TRƯỚC CA</div>
-              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">Tiêu chuẩn ISO 22000:2018 Điều khoản 8.2 (PRP)</div>
+              <div style="font-size: 11px; font-weight: bold; color: #334155;">${t("audits_ext.print.companyName")}</div>
+              <div class="title-main">${t("audits_ext.print.health.docTitle")}</div>
+              <div style="font-size: 11px; font-style: italic; color: #475569; margin-top: 2px;">${t("audits_ext.print.health.standardClause")}</div>
             </td>
             <td class="meta-box">
-              <b>Mã Biểu Mẫu:</b> BM-HEALTH-03<br/>
-              <b>Ngày In:</b> ${new Date().toLocaleDateString("vi-VN")}<br/>
-              <b>Tổng bản ghi:</b> ${logs.length} Ca
+              <b>${t("audits_ext.print.audit.printFormCodeLabel")}</b> BM-HEALTH-03<br/>
+              <b>${t("audits_ext.print.health.printDateLabel")}</b> ${new Date().toLocaleDateString("vi-VN")}<br/>
+              <b>Total:</b> ${logs.length}
             </td>
           </tr>
         </table>
 
         <div class="doc-title">
-          <h2>SỔ NHẬT KÝ KIỂM TRA SỨC KHỎE & VỆ SINH CÔNG NHÂN TRƯỚC CA</h2>
-          <p>Kiểm soát phòng ngừa lây nhiễm chéo vi sinh vật vào thực phẩm</p>
+          <h2>${t("audits_ext.print.health.docTitle")}</h2>
+          <p>${t("audits_ext.print.health.docSubtitle")}</p>
         </div>
 
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 30px;">STT</th>
-              <th style="width: 65px;">Mã NV</th>
-              <th>Họ và tên</th>
-              <th style="width: 110px;">Phòng ban</th>
-              <th style="width: 60px;">Ca</th>
-              <th style="width: 65px;">Thân nhiệt</th>
-              <th>Triệu chứng lâm sàng</th>
-              <th style="width: 90px;">Kết luận</th>
-              <th style="width: 100px;">Người kiểm tra</th>
+              <th style="width: 30px;">${t("audits_ext.print.health.colStt")}</th>
+              <th style="width: 65px;">${t("audits_ext.print.health.colEmpCode")}</th>
+              <th>${t("audits_ext.print.health.colEmpName")}</th>
+              <th style="width: 110px;">${t("audits_ext.print.health.colDept")}</th>
+              <th style="width: 60px;">${t("audits_ext.print.health.colShift")}</th>
+              <th style="width: 65px;">${t("audits_ext.print.health.colTemp")}</th>
+              <th>${t("audits_ext.print.health.colSymptoms")}</th>
+              <th style="width: 90px;">${t("audits_ext.print.health.colResult")}</th>
+              <th style="width: 100px;">${t("audits_ext.print.health.colChecker")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1584,21 +1635,19 @@ function AuditManagementPage() {
 
         <div class="sig-box">
           <div class="sig-col">
-             <b>CÁN BỘ Y TẾ / GIÁM SÁT CA</b><br/>
-             <i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><br/>
-             <b>Cán Bộ Y Tế Phân Xưởng</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Xác nhận đo thân nhiệt & khám lâm sàng</span>
+             <b>${t("audits_ext.print.health.sigMedic")}</b><br/>
+             <i>${t("audits_ext.print.health.sigSignName")}</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.health.sigMedic")}</b>
           </div>
           <div class="sig-col">
-             <b>TRƯỞNG BAN AN TOÀN THỰC PHẨM</b><br/>
-             <i>(Ký duyệt xác nhận)</i><br/><br/><br/><br/>
-             <b>Trưởng Ban FSMS</b><br/>
-             <span style="font-size: 10px; color: #64748b;">Kiểm soát tuân thủ PRP</span>
+             <b>${t("audits_ext.print.health.sigFsms")}</b><br/>
+             <i>${t("audits_ext.print.health.sigSignConfirm")}</i><br/><br/><br/><br/>
+             <b>${t("audits_ext.print.health.sigFsms")}</b>
           </div>
         </div>
 
         <div class="footer-note">
-          WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018
+          ${t("audits_ext.print.footerNote")}
         </div>
       </body>
       </html>
@@ -1620,7 +1669,7 @@ function AuditManagementPage() {
               size="sm"
               className="border border-emerald-400/80 text-emerald-800 bg-emerald-50 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold text-xs shadow-sm transition-all duration-150"
             >
-              <BookOpen className="h-4 w-4 mr-1.5 transition-colors" /> Hướng Dẫn Nghiệp Vụ
+              <BookOpen className="h-4 w-4 mr-1.5 transition-colors" /> {t("audits_ext.header.guideBtn")}
             </Button>
             <Button
               onClick={handleOpenWorkflow}
@@ -1628,7 +1677,7 @@ function AuditManagementPage() {
               size="sm"
               className="border border-indigo-400/80 text-indigo-800 bg-indigo-50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 font-bold text-xs shadow-sm transition-all duration-150"
             >
-              <GitFork className="h-4 w-4 mr-1.5 transition-colors" /> Lưu Đồ ĐGNB (Workflow)
+              <GitFork className="h-4 w-4 mr-1.5 transition-colors" /> {t("audits_ext.header.workflowBtn")}
             </Button>
             {activeTab === "audits" && (
               <Button
@@ -1653,7 +1702,7 @@ function AuditManagementPage() {
                 size="sm"
                 className="bg-primary text-primary-foreground font-bold text-xs"
               >
-                <Plus className="h-4 w-4 mr-1.5" /> Lập Kế Hoạch ĐGNB Mới
+                <Plus className="h-4 w-4 mr-1.5" /> {t("audits_ext.header.newAuditBtn")}
               </Button>
             )}
             {activeTab === "training" && (
@@ -1676,7 +1725,7 @@ function AuditManagementPage() {
                 size="sm"
                 className="bg-primary text-primary-foreground font-bold text-xs"
               >
-                <Plus className="h-4 w-4 mr-1.5" /> Thêm Khóa Đào Tạo
+                <Plus className="h-4 w-4 mr-1.5" /> {t("audits_ext.header.newCourseBtn")}
               </Button>
             )}
             {activeTab === "health" && (
@@ -1685,7 +1734,7 @@ function AuditManagementPage() {
                 size="sm"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
               >
-                <Plus className="h-4 w-4 mr-1.5" /> Khai Báo Sức Khỏe Ca
+                <Plus className="h-4 w-4 mr-1.5" /> {t("audits_ext.header.newHealthBtn")}
               </Button>
             )}
           </div>
@@ -1693,9 +1742,7 @@ function AuditManagementPage() {
       />
 
       <AIBadge>
-        <b>Trí Tuệ Nhân Tạo WCERT:</b> Tự động sinh Checklist câu hỏi ĐGNB theo điều khoản ISO 22000
-        · Thẩm định mức độ lỗi phát hiện (Major/Minor NC) · Sinh đề thi trắc nghiệm sát hạch nhân sự
-        kèm đáp án · Quét phân tích rủi ro dịch tễ từ sổ sức khỏe ca.
+        <b>{t("audits_ext.header.aiBadgeTitle")}</b> {t("audits_ext.header.aiBadgeBody")}
       </AIBadge>
 
       {/* ==================== 4 KPI CARDS ==================== */}
@@ -1704,7 +1751,7 @@ function AuditManagementPage() {
         <div className="bg-card rounded-2xl border p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Đánh Giá Nội Bộ
+              {t("audits_ext.kpi.auditTitle")}
             </span>
             <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-200">
               <ClipboardCheck className="h-5 w-5" />
@@ -1713,13 +1760,16 @@ function AuditManagementPage() {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">{stats.total_audits}</span>
             <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-              {stats.completed_audits} Hoàn thành
+              {t("audits_ext.kpi.auditCompleted", { count: stats.completed_audits })}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-slate-400" />
             <span>
-              {stats.in_progress_audits} Đang đánh giá · {stats.planned_audits} Đã lên lịch
+              {t("audits_ext.kpi.auditSub", {
+                inProgress: stats.in_progress_audits,
+                planned: stats.planned_audits,
+              })}
             </span>
           </p>
         </div>
@@ -1728,7 +1778,7 @@ function AuditManagementPage() {
         <div className="bg-card rounded-2xl border p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Tỷ Lệ Tuân Thủ ĐGNB
+              {t("audits_ext.kpi.complianceTitle")}
             </span>
             <div
               className={`p-2.5 rounded-xl border ${stats.conformity_rate >= 80 ? "bg-emerald-500/10 text-emerald-600 border-emerald-200" : "bg-amber-500/10 text-amber-600 border-amber-200"}`}
@@ -1743,7 +1793,7 @@ function AuditManagementPage() {
               {stats.conformity_rate}%
             </span>
             <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
-              {stats.total_findings} Phát hiện
+              {t("audits_ext.kpi.findingsCount", { count: stats.total_findings })}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
@@ -1757,7 +1807,7 @@ function AuditManagementPage() {
         <div className="bg-card rounded-2xl border p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Đào Tạo & Năng Lực
+              {t("audits_ext.kpi.trainingTitle")}
             </span>
             <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 border border-purple-200">
               <GraduationCap className="h-5 w-5" />
@@ -1766,13 +1816,16 @@ function AuditManagementPage() {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-purple-700">{stats.passed_rate}%</span>
             <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-              {stats.total_learners} Lượt học viên
+              {t("audits_ext.kpi.learnersCount", { count: stats.total_learners })}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
             <BookOpen className="w-3.5 h-3.5 text-slate-400" />
             <span>
-              {stats.total_courses} Khóa đào tạo · {stats.completed_courses} Đã cấp chứng chỉ
+              {t("audits_ext.kpi.trainingSub", {
+                total: stats.total_courses,
+                completed: stats.completed_courses,
+              })}
             </span>
           </p>
         </div>
@@ -1781,7 +1834,7 @@ function AuditManagementPage() {
         <div className="bg-card rounded-2xl border p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Sức Khỏe Trước Ca
+              {t("audits_ext.kpi.healthTitle")}
             </span>
             <div
               className={`p-2.5 rounded-xl border ${stats.today_suspended_count > 0 ? "bg-rose-500/10 text-rose-600 border-rose-200" : "bg-emerald-500/10 text-emerald-600 border-emerald-200"}`}
@@ -1797,13 +1850,13 @@ function AuditManagementPage() {
               className={`text-xs font-bold px-2 py-0.5 rounded-md border ${stats.today_suspended_count > 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}
             >
               {stats.today_suspended_count > 0
-                ? `${stats.today_suspended_count} Ca đình chỉ`
-                : "100% Đạt chuẩn"}
+                ? t("audits_ext.kpi.suspendedCount", { count: stats.today_suspended_count })
+                : t("audits_ext.kpi.healthStandard")}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
             <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{stats.today_cleared_count} Đủ điều kiện vào xưởng hôm nay</span>
+            <span>{t("audits_ext.kpi.healthClearedToday", { count: stats.today_cleared_count })}</span>
           </p>
         </div>
       </div>
@@ -1820,7 +1873,7 @@ function AuditManagementPage() {
             }`}
           >
             <ClipboardCheck className="h-4 w-4 shrink-0" />
-            1. Đánh Giá Nội Bộ ISO 22000 ({audits.length})
+            {t("audits_ext.tabs.audits", { count: audits.length })}
           </button>
           <button
             onClick={() => setActiveTab("training")}
@@ -1831,7 +1884,7 @@ function AuditManagementPage() {
             }`}
           >
             <GraduationCap className="h-4 w-4 shrink-0" />
-            2. Đào Tạo & Năng Lực ({courses.length})
+            {t("audits_ext.tabs.training", { count: courses.length })}
           </button>
           <button
             onClick={() => setActiveTab("health")}
@@ -1842,7 +1895,7 @@ function AuditManagementPage() {
             }`}
           >
             <HeartPulse className="h-4 w-4 shrink-0" />
-            3. Sổ Khai Báo Sức Khỏe Ca ({healthLogs.length})
+            {t("audits_ext.tabs.health", { count: healthLogs.length })}
           </button>
           <button
             onClick={() => setActiveTab("ai_studio")}
@@ -1853,7 +1906,7 @@ function AuditManagementPage() {
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
-            4. Cố Vấn Trí Tuệ Nhân Tạo ATTP
+            {t("audits_ext.tabs.aiStudio")}
           </button>
         </div>
       </div>
@@ -1866,7 +1919,7 @@ function AuditManagementPage() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm mã đợt, tên, phòng ban..."
+                placeholder={t("audits_ext.auditTab.searchPlaceholder")}
                 className="pl-9 text-xs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -1878,11 +1931,11 @@ function AuditManagementPage() {
                 value={auditTypeFilter}
                 onChange={(e) => setAuditTypeFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả loại hình đánh giá</option>
-                <option value="PERIODIC">Đánh giá định kỳ</option>
-                <option value="UNANNOUNCED">Đánh giá đột xuất</option>
-                <option value="PRE_CERTIFICATION">Tiền chứng nhận</option>
-                <option value="FOLLOW_UP">Tái kiểm tra khắc phục</option>
+                <option value="ALL">{t("audits_ext.auditTab.allTypes")}</option>
+                <option value="PERIODIC">{t("audits_ext.auditTab.typePeriodic")}</option>
+                <option value="UNANNOUNCED">{t("audits_ext.auditTab.typeUnannounced")}</option>
+                <option value="PRE_CERTIFICATION">{t("audits_ext.auditTab.typePreCert")}</option>
+                <option value="FOLLOW_UP">{t("audits_ext.auditTab.typeFollowUp")}</option>
               </select>
 
               <select
@@ -1890,11 +1943,11 @@ function AuditManagementPage() {
                 value={auditStatusFilter}
                 onChange={(e) => setAuditStatusFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="PLANNED">Lên kế hoạch</option>
-                <option value="IN_PROGRESS">Đang thực hiện</option>
-                <option value="REPORTING">Đang lập báo cáo</option>
-                <option value="COMPLETED">Đã hoàn thành</option>
+                <option value="ALL">{t("audits_ext.auditTab.allStatuses")}</option>
+                <option value="PLANNED">{t("audits_ext.auditTab.statusPlanned")}</option>
+                <option value="IN_PROGRESS">{t("audits_ext.auditTab.statusInProgress")}</option>
+                <option value="REPORTING">{t("audits_ext.auditTab.statusReporting")}</option>
+                <option value="COMPLETED">{t("audits_ext.auditTab.statusCompleted")}</option>
               </select>
             </div>
           </div>
@@ -1904,9 +1957,9 @@ function AuditManagementPage() {
             <EmptyState
               loading={loading && audits.length === 0}
               icon={ClipboardCheck}
-              title="Chưa có đợt đánh giá nội bộ nào"
-              description="Lập kế hoạch đánh giá nội bộ định kỳ để kiểm tra sự tuân thủ các quy trình an toàn thực phẩm."
-              actionLabel="+ Lập Đợt Đánh Giá Mới"
+              title={t("audits_ext.auditTab.emptyTitle")}
+              description={t("audits_ext.auditTab.emptyDesc")}
+              actionLabel={t("audits_ext.auditTab.emptyAction")}
               onAction={() => {
                 setEditingAudit(null);
                 setAuditForm({
@@ -1934,7 +1987,7 @@ function AuditManagementPage() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
                     <ClipboardCheck className="w-4 h-4 text-blue-600" />
-                    Danh Sách Đợt Đánh Giá Nội Bộ ({filteredAudits.length})
+                    {t("audits_ext.auditTab.listTitle", { count: filteredAudits.length })}
                   </h3>
                 </div>
 
@@ -1969,12 +2022,12 @@ function AuditManagementPage() {
                               }`}
                             >
                               {a.status === "COMPLETED"
-                                ? "Đã Hoàn Thành"
+                                ? t("audits_ext.auditTab.statusLabelCompleted")
                                 : a.status === "IN_PROGRESS"
-                                  ? "Đang Đánh Giá"
+                                  ? t("audits_ext.auditTab.statusLabelInProgress")
                                   : a.status === "REPORTING"
-                                    ? "Lập Báo Cáo"
-                                    : "Lên Kế Hoạch"}
+                                    ? t("audits_ext.auditTab.statusLabelReporting")
+                                    : t("audits_ext.auditTab.statusLabelPlanned")}
                             </span>
                           </div>
                           <h4 className="text-sm font-bold text-slate-900 leading-snug">
@@ -1985,25 +2038,33 @@ function AuditManagementPage() {
 
                       <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600 bg-white/80 p-2.5 rounded-xl border border-slate-200">
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Phòng ban:</span>
+                          <span className="text-slate-400 block text-[10px]">
+                            {t("audits_ext.auditTab.deptLabel")}
+                          </span>
                           <span className="font-semibold text-slate-800">{a.audited_dept}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Trưởng đoàn:</span>
+                          <span className="text-slate-400 block text-[10px]">
+                            {t("audits_ext.auditTab.leadAuditorLabel")}
+                          </span>
                           <span className="font-semibold text-slate-800">
                             {a.lead_auditor_name}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Thời gian:</span>
+                          <span className="text-slate-400 block text-[10px]">
+                            {t("audits_ext.auditTab.timeLabel")}
+                          </span>
                           <span className="font-mono text-slate-700">
                             {a.start_date} ~ {a.end_date}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Phát hiện:</span>
+                          <span className="text-slate-400 block text-[10px]">
+                            {t("audits_ext.auditTab.findingsLabel")}
+                          </span>
                           <span className="font-bold text-slate-900">
-                            {a.total_findings || 0} Hạng mục
+                            {t("audits_ext.auditTab.itemsCount", { count: a.total_findings || 0 })}
                           </span>
                         </div>
                       </div>
@@ -2023,7 +2084,7 @@ function AuditManagementPage() {
                             {selectedAudit.audit_code}
                           </span>
                           <span className="text-xs font-bold text-slate-600">
-                            Phòng ban: {selectedAudit.audited_dept}
+                            {t("audits_ext.auditTab.deptLabel")} {selectedAudit.audited_dept}
                           </span>
                         </div>
                         <h3 className="text-base font-black text-slate-900">
@@ -2038,8 +2099,8 @@ function AuditManagementPage() {
                           onClick={() => setShowPrintAuditModal(true)}
                           className="text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-100"
                         >
-                          <FileDown className="h-4 w-4 mr-1.5 text-slate-600" /> Xuất PDF
-                          (BM-AUDIT-01)
+                          <FileDown className="h-4 w-4 mr-1.5 text-slate-600" />{" "}
+                          {t("audits_ext.auditTab.exportPdfBtn")}
                         </Button>
                         <Button
                           size="sm"
@@ -2058,7 +2119,7 @@ function AuditManagementPage() {
                           }}
                           className="bg-primary text-primary-foreground font-bold text-xs"
                         >
-                          <Plus className="h-4 w-4 mr-1.5" /> Ghi Nhận Phát Hiện
+                          <Plus className="h-4 w-4 mr-1.5" /> {t("audits_ext.auditTab.addFindingBtn")}
                         </Button>
                       </div>
                     </div>
@@ -2067,8 +2128,8 @@ function AuditManagementPage() {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                          <ListOrdered className="w-4 h-4 text-blue-600" /> Bảng Kiểm Checklist &
-                          Kết Quả Đánh Giá Hiện Trường ({findings.length})
+                          <ListOrdered className="w-4 h-4 text-blue-600" />{" "}
+                          {t("audits_ext.auditTab.checklistTitle", { count: findings.length })}
                         </h4>
                       </div>
 
@@ -2076,7 +2137,7 @@ function AuditManagementPage() {
                         <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed text-slate-500 space-y-2">
                           <AlertCircle className="w-8 h-8 mx-auto text-slate-400" />
                           <p className="text-xs font-semibold">
-                            Chưa có câu hỏi hoặc phát hiện nào cho đợt đánh giá này.
+                            {t("audits_ext.auditTab.noFindings")}
                           </p>
                           <Button
                             size="sm"
@@ -2084,7 +2145,7 @@ function AuditManagementPage() {
                             onClick={() => setShowFindingModal(true)}
                             className="text-xs"
                           >
-                            + Thêm câu hỏi checklist đầu tiên
+                            {t("audits_ext.auditTab.addFirstFinding")}
                           </Button>
                         </div>
                       ) : (
@@ -2106,23 +2167,26 @@ function AuditManagementPage() {
                                 <div className="space-y-1">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-mono font-black text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
-                                      Điều {f.clause_number}
+                                      {t("audits_ext.auditTab.clausePrefix", {
+                                        clause: f.clause_number,
+                                      })}
                                     </span>
                                     <span className="text-xs font-bold text-slate-700">
                                       {f.clause_title}
                                     </span>
                                   </div>
                                   <p className="text-xs font-semibold text-slate-900 leading-relaxed mt-1">
-                                    <b>Câu hỏi:</b> {f.question}
+                                    <b>{t("audits_ext.auditTab.questionLabel")}</b> {f.question}
                                   </p>
                                   {f.evidence_reviewed && (
                                     <p className="text-[11px] text-slate-600">
-                                      <b>Bằng chứng xem xét:</b> {f.evidence_reviewed}
+                                      <b>{t("audits_ext.auditTab.evidenceLabel")}</b>{" "}
+                                      {f.evidence_reviewed}
                                     </p>
                                   )}
                                   {f.finding_notes && (
                                     <div className="mt-2 p-2.5 rounded-lg bg-white/90 border text-xs font-medium text-slate-800">
-                                      <b>Ghi nhận sai lệch:</b> {f.finding_notes}
+                                      <b>{t("audits_ext.auditTab.notesLabel")}</b> {f.finding_notes}
                                     </div>
                                   )}
                                 </div>
@@ -2141,19 +2205,19 @@ function AuditManagementPage() {
                                     }`}
                                   >
                                     {f.result === "MAJOR_NC"
-                                      ? "MAJOR NC (NẶNG)"
+                                      ? t("audits_ext.auditTab.resultMajor")
                                       : f.result === "MINOR_NC"
-                                        ? "MINOR NC (NHẸ)"
+                                        ? t("audits_ext.auditTab.resultMinor")
                                         : f.result === "OFI"
-                                          ? "CƠ HỘI CẢI TIẾN"
-                                          : "PHÙ HỢP (PASS)"}
+                                          ? t("audits_ext.auditTab.resultOfi")
+                                          : t("audits_ext.auditTab.resultConformity")}
                                   </span>
 
                                   {(f.result === "MAJOR_NC" || f.result === "MINOR_NC") && (
                                     <div>
                                       {f.nc_number ? (
                                         <div className="text-[11px] font-mono font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                          Đã tạo: {f.nc_number}
+                                          {t("audits_ext.auditTab.ncCreated", { code: f.nc_number })}
                                         </div>
                                       ) : (
                                         <Button
@@ -2161,7 +2225,8 @@ function AuditManagementPage() {
                                           onClick={() => handleConvertToNC(f.finding_id)}
                                           className="text-[11px] bg-rose-600 hover:bg-rose-700 text-white font-bold h-7 px-2.5 rounded-lg shadow-sm"
                                         >
-                                          <Flame className="w-3 h-3 mr-1" /> Chuyển Sang CAPA
+                                          <Flame className="w-3 h-3 mr-1" />{" "}
+                                          {t("audits_ext.auditTab.convertToCapa")}
                                         </Button>
                                       )}
                                     </div>
@@ -2176,7 +2241,7 @@ function AuditManagementPage() {
                   </div>
                 ) : (
                   <div className="bg-card rounded-2xl border p-12 text-center text-slate-500">
-                    Vui lòng chọn một đợt đánh giá ở cột bên trái để xem chi tiết.
+                    {t("audits_ext.auditTab.selectAuditPrompt")}
                   </div>
                 )}
               </div>
@@ -2199,7 +2264,7 @@ function AuditManagementPage() {
               }`}
             >
               <GraduationCap className="w-4 h-4" />
-              BM02 & BM03: Kế Hoạch & Điểm Danh Học Viên ({courses.length})
+              {t("audits_ext.trainingTab.subTabCourses", { count: courses.length })}
             </button>
             <button
               onClick={() => setTrainingSubTab("requests")}
@@ -2210,7 +2275,7 @@ function AuditManagementPage() {
               }`}
             >
               <FileText className="w-4 h-4" />
-              BM01-QTĐT: Phiếu Đề Xuất Đào Tạo ({trainingRequests.length})
+              {t("audits_ext.trainingTab.subTabRequests", { count: trainingRequests.length })}
             </button>
             <button
               onClick={() => setTrainingSubTab("evaluations")}
@@ -2221,7 +2286,7 @@ function AuditManagementPage() {
               }`}
             >
               <Award className="w-4 h-4" />
-              BM04-QTĐT: Đánh Giá Hiệu Quả Sau Đào Tạo ({trainingEvaluations.length})
+              {t("audits_ext.trainingTab.subTabEvaluations", { count: trainingEvaluations.length })}
             </button>
           </div>
 
@@ -2232,7 +2297,7 @@ function AuditManagementPage() {
                 <div className="relative w-full sm:w-80">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Tìm mã khóa, tên khóa học..."
+                    placeholder={t("audits_ext.trainingTab.searchCoursePlaceholder")}
                     className="pl-9 text-xs"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -2244,12 +2309,12 @@ function AuditManagementPage() {
                     value={courseCatFilter}
                     onChange={(e) => setCourseCatFilter(e.target.value)}
                   >
-                    <option value="ALL">Tất cả chuyên đề đào tạo</option>
-                    <option value="HACCP_CCP">HACCP & Giám sát CCP</option>
-                    <option value="FOOD_HYGIENE_GMP">Vệ sinh cá nhân GMP/SSOP</option>
-                    <option value="ALLERGEN_CONTROL">Kiểm soát Dị nguyên</option>
-                    <option value="EMERGENCY_RECALL">Triệu hồi khẩn cấp</option>
-                    <option value="ISO_AWARENESS">Nhận thức ISO 22000</option>
+                    <option value="ALL">{t("audits_ext.trainingTab.allCategories")}</option>
+                    <option value="HACCP_CCP">{t("audits_ext.trainingTab.catHaccp")}</option>
+                    <option value="FOOD_HYGIENE_GMP">{t("audits_ext.trainingTab.catGmp")}</option>
+                    <option value="ALLERGEN_CONTROL">{t("audits_ext.trainingTab.catAllergen")}</option>
+                    <option value="EMERGENCY_RECALL">{t("audits_ext.trainingTab.catRecall")}</option>
+                    <option value="ISO_AWARENESS">{t("audits_ext.trainingTab.catIso")}</option>
                   </select>
                 </div>
               </div>
@@ -2259,9 +2324,9 @@ function AuditManagementPage() {
                 <EmptyState
                   loading={loading && courses.length === 0}
                   icon={GraduationCap}
-                  title="Chưa có khóa đào tạo nào"
-                  description="Xây dựng kế hoạch và tổ chức các khóa đào tạo ATTP, HACCP, GMP cho nhân sự định kỳ."
-                  actionLabel="+ Tạo Khóa Đào Tạo Mới"
+                  title={t("audits_ext.trainingTab.emptyCoursesTitle")}
+                  description={t("audits_ext.trainingTab.emptyCoursesDesc")}
+                  actionLabel={t("audits_ext.trainingTab.emptyCoursesAction")}
                   onAction={() => {
                     setCourseForm({
                       course_code: `TR-2026-0${courses.length + 1}`,
@@ -2285,7 +2350,9 @@ function AuditManagementPage() {
                   <div className="lg:col-span-5 space-y-4">
                     <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
                       <GraduationCap className="w-4 h-4 text-purple-600" />
-                      Khóa Đào Tạo Hàng Năm ({filteredCourses.length})
+                      {t("audits_ext.trainingTab.annualCoursesTitle", {
+                        count: filteredCourses.length,
+                      })}
                     </h3>
 
                     {filteredCourses.map((c) => {
@@ -2311,8 +2378,8 @@ function AuditManagementPage() {
                                 </span>
                                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                                   {c.training_type === "INTERNAL"
-                                    ? "Đào tạo nội bộ"
-                                    : "Chuyên gia bên ngoài"}
+                                    ? t("audits_ext.trainingTab.typeInternal")
+                                    : t("audits_ext.trainingTab.typeExternal")}
                                 </span>
                               </div>
                               <h4 className="text-sm font-bold text-slate-900 leading-snug">
@@ -2323,24 +2390,32 @@ function AuditManagementPage() {
 
                           <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600 bg-white/80 p-2.5 rounded-xl border border-slate-200">
                             <div>
-                              <span className="text-slate-400 block text-[10px]">Giảng viên:</span>
+                              <span className="text-slate-400 block text-[10px]">
+                                {t("audits_ext.trainingTab.trainerLabel")}
+                              </span>
                               <span className="font-semibold text-slate-800">{c.trainer_name}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block text-[10px]">Ngày học:</span>
+                              <span className="text-slate-400 block text-[10px]">
+                                {t("audits_ext.trainingTab.dateLabel")}
+                              </span>
                               <span className="font-mono text-slate-800">
                                 {c.schedule_date} ({c.duration_hours}h)
                               </span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block text-[10px]">Học viên:</span>
+                              <span className="text-slate-400 block text-[10px]">
+                                {t("audits_ext.trainingTab.learnersLabel")}
+                              </span>
                               <span className="font-bold text-purple-700">
-                                {c.total_participants || 0} Người
+                                {t("audits_ext.trainingTab.peopleCount", {
+                                  count: c.total_participants || 0,
+                                })}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-400 block text-[10px]">
-                                Điểm trung bình:
+                                {t("audits_ext.trainingTab.avgScoreLabel")}
                               </span>
                               <span className="font-bold text-emerald-700">
                                 {c.avg_score || 0}/100
@@ -2363,7 +2438,7 @@ function AuditManagementPage() {
                                 {selectedCourse.course_code}
                               </span>
                               <span className="text-xs font-bold text-slate-600">
-                                Đối tượng: {selectedCourse.target_dept}
+                                {t("audits_ext.trainingTab.audienceLabel")} {selectedCourse.target_dept}
                               </span>
                             </div>
                             <h3 className="text-base font-black text-slate-900">
@@ -2378,8 +2453,8 @@ function AuditManagementPage() {
                               onClick={() => setShowPrintTrainModal(true)}
                               className="text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-100"
                             >
-                              <FileDown className="h-4 w-4 mr-1.5 text-slate-600" /> Xuất PDF
-                              (BM-TRAIN-02)
+                              <FileDown className="h-4 w-4 mr-1.5 text-slate-600" />{" "}
+                              {t("audits_ext.trainingTab.exportPdfBtn")}
                             </Button>
                             <Button
                               size="sm"
@@ -2400,7 +2475,8 @@ function AuditManagementPage() {
                               }}
                               className="bg-primary text-primary-foreground font-bold text-xs"
                             >
-                              <Plus className="h-4 w-4 mr-1.5" /> Thêm Học Viên
+                              <Plus className="h-4 w-4 mr-1.5" />{" "}
+                              {t("audits_ext.trainingTab.addParticipantBtn")}
                             </Button>
                           </div>
                         </div>
@@ -2410,20 +2486,20 @@ function AuditManagementPage() {
                           <table className="w-full text-xs text-left border-collapse min-w-[650px]">
                             <thead>
                               <tr className="bg-slate-50 text-slate-700 border-b font-bold uppercase text-[10px] tracking-wider">
-                                <th className="p-3 w-12 text-center">STT</th>
-                                <th className="p-3">Học viên</th>
-                                <th className="p-3">Phòng ban</th>
-                                <th className="p-3 text-center">Pre-Test</th>
-                                <th className="p-3 text-center">Post-Test</th>
-                                <th className="p-3 text-center">Kết quả</th>
-                                <th className="p-3 text-center">Chứng chỉ</th>
+                                <th className="p-3 w-12 text-center">{t("audits_ext.trainingTab.colStt")}</th>
+                                <th className="p-3">{t("audits_ext.trainingTab.colLearner")}</th>
+                                <th className="p-3">{t("audits_ext.trainingTab.colDept")}</th>
+                                <th className="p-3 text-center">{t("audits_ext.trainingTab.colPreTest")}</th>
+                                <th className="p-3 text-center">{t("audits_ext.trainingTab.colPostTest")}</th>
+                                <th className="p-3 text-center">{t("audits_ext.trainingTab.colResult")}</th>
+                                <th className="p-3 text-center">{t("audits_ext.trainingTab.colCert")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                               {participants.length === 0 ? (
                                 <tr>
                                   <td colSpan={7} className="p-6 text-center text-slate-400">
-                                    Chưa có danh sách học viên cho khóa này.
+                                    {t("audits_ext.trainingTab.noParticipants")}
                                   </td>
                                 </tr>
                               ) : (
@@ -2444,10 +2520,14 @@ function AuditManagementPage() {
                                       {p.department}
                                     </td>
                                     <td className="p-3 text-center font-mono font-semibold text-slate-600">
-                                      {p.pre_test_score !== null ? `${p.pre_test_score}đ` : "--"}
+                                      {p.pre_test_score !== null
+                                        ? `${p.pre_test_score}${t("audits_ext.trainingTab.scoreUnit")}`
+                                        : "--"}
                                     </td>
                                     <td className="p-3 text-center font-mono font-black text-purple-700 text-sm">
-                                      {p.post_test_score !== null ? `${p.post_test_score}đ` : "--"}
+                                      {p.post_test_score !== null
+                                        ? `${p.post_test_score}${t("audits_ext.trainingTab.scoreUnit")}`
+                                        : "--"}
                                     </td>
                                     <td className="p-3 text-center">
                                       <span
@@ -2458,17 +2538,20 @@ function AuditManagementPage() {
                                         }`}
                                       >
                                         {p.evaluation_result === "PASSED"
-                                          ? "ĐẠT CHUẨN"
-                                          : "CẦN ĐÀO TẠO LẠI"}
+                                          ? t("audits_ext.trainingTab.resultPassed")
+                                          : t("audits_ext.trainingTab.resultFailed")}
                                       </span>
                                     </td>
                                     <td className="p-3 text-center">
                                       {p.certificate_issued ? (
                                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                          <Award className="w-3 h-3 text-emerald-600" /> Đã Cấp
+                                          <Award className="w-3 h-3 text-emerald-600" />{" "}
+                                          {t("audits_ext.trainingTab.certIssued")}
                                         </span>
                                       ) : (
-                                        <span className="text-[10px] text-slate-400">Chưa cấp</span>
+                                        <span className="text-[10px] text-slate-400">
+                                          {t("audits_ext.trainingTab.certNotIssued")}
+                                        </span>
                                       )}
                                     </td>
                                   </tr>
@@ -2480,7 +2563,7 @@ function AuditManagementPage() {
                       </div>
                     ) : (
                       <div className="bg-card rounded-2xl border p-12 text-center text-slate-500">
-                        Vui lòng chọn một khóa học ở cột bên trái để xem danh sách học viên.
+                        {t("audits_ext.trainingTab.selectCoursePrompt")}
                       </div>
                     )}
                   </div>
@@ -2497,7 +2580,7 @@ function AuditManagementPage() {
                 <div className="relative w-full sm:w-80">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Tìm mã đề xuất, chuyên đề, bộ phận..."
+                    placeholder={t("audits_ext.requestTab.searchPlaceholder")}
                     className="pl-9 text-xs"
                     value={requestSearch}
                     onChange={(e) => setRequestSearch(e.target.value)}
@@ -2509,17 +2592,17 @@ function AuditManagementPage() {
                     value={requestStatusFilter}
                     onChange={(e) => setRequestStatusFilter(e.target.value)}
                   >
-                    <option value="ALL">Tất cả trạng thái duyệt</option>
-                    <option value="PENDING">Chờ phê duyệt</option>
-                    <option value="APPROVED">Đã phê duyệt</option>
-                    <option value="REJECTED">Từ chối duyệt</option>
+                    <option value="ALL">{t("audits_ext.requestTab.allStatuses")}</option>
+                    <option value="PENDING">{t("audits_ext.requestTab.statusPending")}</option>
+                    <option value="APPROVED">{t("audits_ext.requestTab.statusApproved")}</option>
+                    <option value="REJECTED">{t("audits_ext.requestTab.statusRejected")}</option>
                   </select>
                   <Button
                     size="sm"
                     onClick={handleOpenCreateRequest}
                     className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs"
                   >
-                    <Plus className="w-4 h-4 mr-1.5" />+ Lập Phiếu Đề Xuất (BM01)
+                    <Plus className="w-4 h-4 mr-1.5" /> {t("audits_ext.requestTab.createBtn")}
                   </Button>
                 </div>
               </div>
@@ -2529,7 +2612,7 @@ function AuditManagementPage() {
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold text-muted-foreground">
-                      Tổng phiếu đề xuất
+                      {t("audits_ext.requestTab.kpiTotal")}
                     </p>
                     <h3 className="text-xl font-extrabold text-foreground mt-0.5">
                       {trainingRequests.length}
@@ -2541,7 +2624,9 @@ function AuditManagementPage() {
                 </div>
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold text-amber-600">Đang chờ phê duyệt</p>
+                    <p className="text-[11px] font-bold text-amber-600">
+                      {t("audits_ext.requestTab.kpiPending")}
+                    </p>
                     <h3 className="text-xl font-extrabold text-amber-700 mt-0.5">
                       {trainingRequests.filter((r) => r.approval_status === "PENDING").length}
                     </h3>
@@ -2552,7 +2637,9 @@ function AuditManagementPage() {
                 </div>
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold text-emerald-600">Đã phê duyệt</p>
+                    <p className="text-[11px] font-bold text-emerald-600">
+                      {t("audits_ext.requestTab.kpiApproved")}
+                    </p>
                     <h3 className="text-xl font-extrabold text-emerald-700 mt-0.5">
                       {trainingRequests.filter((r) => r.approval_status === "APPROVED").length}
                     </h3>
@@ -2564,7 +2651,7 @@ function AuditManagementPage() {
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold text-muted-foreground">
-                      Tổng dự toán kinh phí
+                      {t("audits_ext.requestTab.kpiBudget")}
                     </p>
                     <h3 className="text-xl font-extrabold text-foreground mt-0.5">
                       {new Intl.NumberFormat("vi-VN", {
@@ -2587,34 +2674,48 @@ function AuditManagementPage() {
                 <div className="p-4 border-b flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-foreground">
-                      Danh Sách Phiếu Đề Xuất Đào Tạo (Biểu mẫu BM01-QTĐT)
+                      {t("audits_ext.requestTab.tableTitle")}
                     </h3>
                     <p className="text-[11px] text-muted-foreground">
-                      Theo quy trình đào tạo Thư mục 14 Hệ thống ISO 22000 An Giang
+                      {t("audits_ext.requestTab.tableSubtitle")}
                     </p>
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Hiển thị {filteredRequests.length} phiếu
+                    {t("audits_ext.requestTab.showingCount", { count: filteredRequests.length })}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-muted/50 border-b text-muted-foreground">
-                        <th className="py-3 px-4 text-left font-bold">Mã Phiếu & Ngày Lập</th>
-                        <th className="py-3 px-4 text-left font-bold">Chuyên Đề & Lý Do Đề Xuất</th>
-                        <th className="py-3 px-4 text-left font-bold">Bộ Phận & Người Đề Xuất</th>
-                        <th className="py-3 px-4 text-center font-bold">Số Lượng & Thời Gian</th>
-                        <th className="py-3 px-4 text-right font-bold">Dự Toán Chi Phí</th>
-                        <th className="py-3 px-4 text-center font-bold">Trạng Thái Duyệt</th>
-                        <th className="py-3 px-4 text-right font-bold">Thao Tác</th>
+                        <th className="py-3 px-4 text-left font-bold">
+                          {t("audits_ext.requestTab.colCodeDate")}
+                        </th>
+                        <th className="py-3 px-4 text-left font-bold">
+                          {t("audits_ext.requestTab.colTopicReason")}
+                        </th>
+                        <th className="py-3 px-4 text-left font-bold">
+                          {t("audits_ext.requestTab.colDeptRequester")}
+                        </th>
+                        <th className="py-3 px-4 text-center font-bold">
+                          {t("audits_ext.requestTab.colCountTime")}
+                        </th>
+                        <th className="py-3 px-4 text-right font-bold">
+                          {t("audits_ext.requestTab.colCost")}
+                        </th>
+                        <th className="py-3 px-4 text-center font-bold">
+                          {t("audits_ext.requestTab.colApproval")}
+                        </th>
+                        <th className="py-3 px-4 text-right font-bold">
+                          {t("audits_ext.requestTab.colActions")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {filteredRequests.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="py-8 text-center text-muted-foreground italic">
-                            Không tìm thấy phiếu đề xuất đào tạo nào phù hợp.
+                            {t("audits_ext.requestTab.empty")}
                           </td>
                         </tr>
                       ) : (
@@ -2638,7 +2739,9 @@ function AuditManagementPage() {
                               </p>
                               {req.proposed_trainer && (
                                 <span className="inline-block mt-1 text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded">
-                                  Giảng viên: {req.proposed_trainer}
+                                  {t("audits_ext.requestTab.trainerPrefix", {
+                                    name: req.proposed_trainer,
+                                  })}
                                 </span>
                               )}
                             </td>
@@ -2656,7 +2759,10 @@ function AuditManagementPage() {
                               <span className="font-bold text-foreground">
                                 {req.expected_participants_count}
                               </span>
-                              <span className="text-[11px] text-muted-foreground"> người</span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {" "}
+                                {t("audits_ext.requestTab.peopleSuffix")}
+                              </span>
                               <div className="text-[11px] text-muted-foreground mt-0.5">
                                 {req.expected_timeframe || "-"}
                               </div>
@@ -2670,22 +2776,27 @@ function AuditManagementPage() {
                             <td className="py-3 px-4 text-center">
                               {req.approval_status === "APPROVED" && (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                  <Check className="w-3 h-3" /> Đã duyệt
+                                  <Check className="w-3 h-3" />{" "}
+                                  {t("audits_ext.requestTab.badgeApproved")}
                                 </span>
                               )}
                               {req.approval_status === "PENDING" && (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                                  <Clock className="w-3 h-3" /> Chờ duyệt
+                                  <Clock className="w-3 h-3" />{" "}
+                                  {t("audits_ext.requestTab.badgePending")}
                                 </span>
                               )}
                               {req.approval_status === "REJECTED" && (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">
-                                  <X className="w-3 h-3" /> Từ chối
+                                  <X className="w-3 h-3" />{" "}
+                                  {t("audits_ext.requestTab.badgeRejected")}
                                 </span>
                               )}
                               {req.approved_by && (
                                 <div className="text-[10px] text-muted-foreground mt-1">
-                                  Duyệt: {req.approved_by}
+                                  {t("audits_ext.requestTab.approvedByPrefix", {
+                                    name: req.approved_by,
+                                  })}
                                 </div>
                               )}
                             </td>
@@ -2694,14 +2805,14 @@ function AuditManagementPage() {
                                 {req.approval_status === "PENDING" && (
                                   <>
                                     <button
-                                      title="Phê duyệt phiếu"
+                                      title={t("audits_ext.requestTab.titleApprove")}
                                       onClick={() => handleApproveRequest(req, "APPROVED")}
                                       className="p-1 rounded text-emerald-600 hover:bg-emerald-50 border border-emerald-200"
                                     >
                                       <Check className="w-3.5 h-3.5" />
                                     </button>
                                     <button
-                                      title="Từ chối phê duyệt"
+                                      title={t("audits_ext.requestTab.titleReject")}
                                       onClick={() => handleApproveRequest(req, "REJECTED")}
                                       className="p-1 rounded text-rose-600 hover:bg-rose-50 border border-rose-200"
                                     >
@@ -2710,21 +2821,21 @@ function AuditManagementPage() {
                                   </>
                                 )}
                                 <button
-                                  title="Xuất PDF biểu mẫu BM01-QTĐT"
+                                  title={t("audits_ext.requestTab.titleExportPdf")}
                                   onClick={() => triggerPrintTrainingRequest(req)}
                                   className="p-1 rounded text-blue-600 hover:bg-blue-50 border border-blue-200"
                                 >
                                   <FileDown className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  title="Chỉnh sửa"
+                                  title={t("audits_ext.requestTab.titleEdit")}
                                   onClick={() => handleOpenEditRequest(req)}
                                   className="p-1 rounded text-slate-600 hover:bg-slate-100 border border-slate-200"
                                 >
                                   <Edit className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  title="Xóa"
+                                  title={t("audits_ext.requestTab.titleDelete")}
                                   onClick={() => handleDeleteRequest(req.request_id)}
                                   className="p-1 rounded text-rose-600 hover:bg-rose-50 border border-rose-200"
                                 >
@@ -2750,7 +2861,7 @@ function AuditManagementPage() {
                 <div className="relative w-full sm:w-80">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Tìm mã ĐG, nhân viên, bộ phận, người ĐG..."
+                    placeholder={t("audits_ext.evalTab.searchPlaceholder")}
                     className="pl-9 text-xs"
                     value={evalSearch}
                     onChange={(e) => setEvalSearch(e.target.value)}
@@ -2762,16 +2873,16 @@ function AuditManagementPage() {
                     value={evalEffectiveFilter}
                     onChange={(e) => setEvalEffectiveFilter(e.target.value)}
                   >
-                    <option value="ALL">Tất cả kết luận hiệu quả</option>
-                    <option value="EFFECTIVE">Đạt hiệu quả sau đào tạo</option>
-                    <option value="NOT_EFFECTIVE">Chưa đạt hiệu quả</option>
+                    <option value="ALL">{t("audits_ext.evalTab.allResults")}</option>
+                    <option value="EFFECTIVE">{t("audits_ext.evalTab.resultEffective")}</option>
+                    <option value="NOT_EFFECTIVE">{t("audits_ext.evalTab.resultNotEffective")}</option>
                   </select>
                   <Button
                     size="sm"
                     onClick={handleOpenCreateEval}
                     className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs"
                   >
-                    <Plus className="w-4 h-4 mr-1.5" />+ Đánh Giá Sau ĐT (BM04)
+                    <Plus className="w-4 h-4 mr-1.5" /> {t("audits_ext.evalTab.createBtn")}
                   </Button>
                 </div>
               </div>
@@ -2781,7 +2892,7 @@ function AuditManagementPage() {
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold text-muted-foreground">
-                      Tổng bản ghi đánh giá
+                      {t("audits_ext.evalTab.kpiTotal")}
                     </p>
                     <h3 className="text-xl font-extrabold text-foreground mt-0.5">
                       {trainingEvaluations.length}
@@ -2793,7 +2904,9 @@ function AuditManagementPage() {
                 </div>
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold text-emerald-600">Đạt hiệu quả ứng dụng</p>
+                    <p className="text-[11px] font-bold text-emerald-600">
+                      {t("audits_ext.evalTab.kpiEffective")}
+                    </p>
                     <h3 className="text-xl font-extrabold text-emerald-700 mt-0.5">
                       {trainingEvaluations.filter((e) => e.is_effective).length}
                     </h3>
@@ -2804,7 +2917,9 @@ function AuditManagementPage() {
                 </div>
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold text-blue-600">Tỷ lệ đạt hiệu quả</p>
+                    <p className="text-[11px] font-bold text-blue-600">
+                      {t("audits_ext.evalTab.kpiRate")}
+                    </p>
                     <h3 className="text-xl font-extrabold text-blue-700 mt-0.5">
                       {trainingEvaluations.length > 0
                         ? `${Math.round((trainingEvaluations.filter((e) => e.is_effective).length / trainingEvaluations.length) * 100)}%`
@@ -2817,7 +2932,9 @@ function AuditManagementPage() {
                 </div>
                 <div className="bg-card p-4 rounded-2xl border shadow-sm flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold text-muted-foreground">Điểm đánh giá TB</p>
+                    <p className="text-[11px] font-bold text-muted-foreground">
+                      {t("audits_ext.evalTab.kpiAvgRating")}
+                    </p>
                     <h3 className="text-xl font-extrabold text-purple-700 dark:text-purple-400 mt-0.5">
                       {trainingEvaluations.length > 0
                         ? (
@@ -2841,36 +2958,48 @@ function AuditManagementPage() {
                 <div className="p-4 border-b flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-foreground">
-                      Bảng Đánh Giá Chất Lượng Sau Đào Tạo (Biểu mẫu BM04-QTĐT)
+                      {t("audits_ext.evalTab.tableTitle")}
                     </h3>
                     <p className="text-[11px] text-muted-foreground">
-                      Theo dõi khả năng ứng dụng thực tế sau 1 - 3 - 6 tháng tại vị trí làm việc
+                      {t("audits_ext.evalTab.tableSubtitle")}
                     </p>
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Hiển thị {filteredEvaluations.length} bản ghi
+                    {t("audits_ext.evalTab.showingCount", { count: filteredEvaluations.length })}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-muted/50 border-b text-muted-foreground">
-                        <th className="py-3 px-4 text-left font-bold">Mã ĐG & Ngày ĐG</th>
-                        <th className="py-3 px-4 text-left font-bold">Nhân Sự & Bộ Phận</th>
-                        <th className="py-3 px-4 text-center font-bold">Thời Điểm</th>
-                        <th className="py-3 px-4 text-center font-bold">Điểm TB</th>
-                        <th className="py-3 px-4 text-center font-bold">Kết Luận Hiệu Quả</th>
                         <th className="py-3 px-4 text-left font-bold">
-                          Người ĐG & Tiến Bộ Quan Sát
+                          {t("audits_ext.evalTab.colCodeDate")}
                         </th>
-                        <th className="py-3 px-4 text-right font-bold">Thao Tác</th>
+                        <th className="py-3 px-4 text-left font-bold">
+                          {t("audits_ext.evalTab.colEmployeeDept")}
+                        </th>
+                        <th className="py-3 px-4 text-center font-bold">
+                          {t("audits_ext.evalTab.colPeriod")}
+                        </th>
+                        <th className="py-3 px-4 text-center font-bold">
+                          {t("audits_ext.evalTab.colAvgScore")}
+                        </th>
+                        <th className="py-3 px-4 text-center font-bold">
+                          {t("audits_ext.evalTab.colEffectiveness")}
+                        </th>
+                        <th className="py-3 px-4 text-left font-bold">
+                          {t("audits_ext.evalTab.colEvaluatorNotes")}
+                        </th>
+                        <th className="py-3 px-4 text-right font-bold">
+                          {t("audits_ext.evalTab.colActions")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {filteredEvaluations.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="py-8 text-center text-muted-foreground italic">
-                            Chưa có bản ghi đánh giá chất lượng sau đào tạo nào.
+                            {t("audits_ext.evalTab.empty")}
                           </td>
                         </tr>
                       ) : (
@@ -2901,10 +3030,10 @@ function AuditManagementPage() {
                             <td className="py-3 px-4 text-center font-semibold">
                               <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px]">
                                 {ev.post_training_period === "1_MONTH"
-                                  ? "1 Tháng"
+                                  ? t("audits_ext.evalTab.period1m")
                                   : ev.post_training_period === "3_MONTHS"
-                                    ? "3 Tháng"
-                                    : "6 Tháng"}
+                                    ? t("audits_ext.evalTab.period3m")
+                                    : t("audits_ext.evalTab.period6m")}
                               </span>
                             </td>
                             <td className="py-3 px-4 text-center">
@@ -2916,11 +3045,13 @@ function AuditManagementPage() {
                             <td className="py-3 px-4 text-center">
                               {ev.is_effective ? (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                  <Check className="w-3 h-3" /> ĐẠT HIỆU QUẢ
+                                  <Check className="w-3 h-3" />{" "}
+                                  {t("audits_ext.evalTab.badgeEffective")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">
-                                  <X className="w-3 h-3" /> CHƯA ĐẠT
+                                  <X className="w-3 h-3" />{" "}
+                                  {t("audits_ext.evalTab.badgeNotEffective")}
                                 </span>
                               )}
                             </td>
@@ -2931,27 +3062,27 @@ function AuditManagementPage() {
                               <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
                                 {ev.improvements_observed ||
                                   ev.further_actions_needed ||
-                                  "Tuân thủ tốt quy trình"}
+                                  t("audits_ext.evalTab.defaultNote")}
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right">
                               <div className="flex items-center justify-end gap-1">
                                 <button
-                                  title="Xuất PDF biểu mẫu BM04-QTĐT"
+                                  title={t("audits_ext.evalTab.titleExportPdf")}
                                   onClick={() => triggerPrintTrainingEvaluation(ev)}
                                   className="p-1 rounded text-blue-600 hover:bg-blue-50 border border-blue-200"
                                 >
                                   <FileDown className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  title="Chỉnh sửa"
+                                  title={t("audits_ext.evalTab.titleEdit")}
                                   onClick={() => handleOpenEditEval(ev)}
                                   className="p-1 rounded text-slate-600 hover:bg-slate-100 border border-slate-200"
                                 >
                                   <Edit className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  title="Xóa"
+                                  title={t("audits_ext.evalTab.titleDelete")}
                                   onClick={() => handleDeleteEval(ev.evaluation_id)}
                                   className="p-1 rounded text-rose-600 hover:bg-rose-50 border border-rose-200"
                                 >
@@ -2979,7 +3110,7 @@ function AuditManagementPage() {
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm mã NV, tên, phòng ban..."
+                placeholder={t("audits_ext.healthTab.searchPlaceholder")}
                 className="pl-9 text-xs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -2991,10 +3122,10 @@ function AuditManagementPage() {
                 value={healthStatusFilter}
                 onChange={(e) => setHealthStatusFilter(e.target.value)}
               >
-                <option value="ALL">Tất cả tình trạng sức khỏe</option>
-                <option value="CLEARED">Đủ điều kiện vào xưởng (Cleared)</option>
-                <option value="RESTRICTED">Hạn chế vị trí (Restricted)</option>
-                <option value="SUSPENDED">Đình chỉ ca (Suspended)</option>
+                <option value="ALL">{t("audits_ext.healthTab.allStatuses")}</option>
+                <option value="CLEARED">{t("audits_ext.healthTab.statusCleared")}</option>
+                <option value="RESTRICTED">{t("audits_ext.healthTab.statusRestricted")}</option>
+                <option value="SUSPENDED">{t("audits_ext.healthTab.statusSuspended")}</option>
               </select>
 
               <Button
@@ -3003,7 +3134,8 @@ function AuditManagementPage() {
                 onClick={() => setShowPrintHealthModal(true)}
                 className="text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-100"
               >
-                <FileDown className="h-4 w-4 mr-1.5 text-slate-600" /> Xuất PDF (BM-HEALTH-03)
+                <FileDown className="h-4 w-4 mr-1.5 text-slate-600" />{" "}
+                {t("audits_ext.healthTab.exportPdfBtn")}
               </Button>
             </div>
           </div>
@@ -3013,9 +3145,9 @@ function AuditManagementPage() {
             <EmptyState
               loading={loading && healthLogs.length === 0}
               icon={HeartPulse}
-              title="Chưa có bản ghi khai báo sức khỏe nào"
-              description="Thực hiện kiểm tra thân nhiệt, triệu chứng lâm sàng và vệ sinh cá nhân trước ca làm việc."
-              actionLabel="+ Khai Báo Sức Khỏe Ca"
+              title={t("audits_ext.healthTab.emptyTitle")}
+              description={t("audits_ext.healthTab.emptyDesc")}
+              actionLabel={t("audits_ext.healthTab.emptyAction")}
               onAction={() => {
                 setHealthForm({
                   employee_code: `NV-0${healthLogs.length + 101}`,
@@ -3051,22 +3183,22 @@ function AuditManagementPage() {
                 <table className="w-full text-xs text-left border-collapse min-w-[950px]">
                   <thead>
                     <tr className="bg-slate-50 text-slate-700 border-b font-bold uppercase text-[10px] tracking-wider">
-                      <th className="p-3 w-12 text-center">STT</th>
-                      <th className="p-3">Nhân sự</th>
-                      <th className="p-3">Phòng ban</th>
-                      <th className="p-3">Ca / Ngày</th>
-                      <th className="p-3 text-center">Thân nhiệt</th>
-                      <th className="p-3">Triệu chứng lây nhiễm</th>
-                      <th className="p-3">Vệ sinh cá nhân</th>
-                      <th className="p-3 text-center">Kết luận ca</th>
-                      <th className="p-3">Người giám sát / Ghi chú</th>
+                      <th className="p-3 w-12 text-center">{t("audits_ext.healthTab.colStt")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colStaff")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colDept")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colShiftDate")}</th>
+                      <th className="p-3 text-center">{t("audits_ext.healthTab.colTemp")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colSymptoms")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colHygiene")}</th>
+                      <th className="p-3 text-center">{t("audits_ext.healthTab.colConclusion")}</th>
+                      <th className="p-3">{t("audits_ext.healthTab.colSupervisor")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredHealth.length === 0 ? (
                       <tr>
                         <td colSpan={9} className="p-8 text-center text-slate-400">
-                          Chưa có bản ghi khai báo sức khỏe nào.
+                          {t("audits_ext.healthTab.noRows")}
                         </td>
                       </tr>
                     ) : (
@@ -3108,36 +3240,36 @@ function AuditManagementPage() {
                                 <div className="space-y-0.5">
                                   {h.symptoms.fever && (
                                     <span className="inline-block text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-1">
-                                      Sốt
+                                      {t("audits_ext.healthTab.symFever")}
                                     </span>
                                   )}
                                   {h.symptoms.cough && (
                                     <span className="inline-block text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mr-1">
-                                      Ho
+                                      {t("audits_ext.healthTab.symCough")}
                                     </span>
                                   )}
                                   {h.symptoms.open_wound && (
                                     <span className="inline-block text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-1">
-                                      Vết thương hở
+                                      {t("audits_ext.healthTab.symOpenWound")}
                                     </span>
                                   )}
                                   {h.symptoms.diarrhea && (
                                     <span className="inline-block text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-1">
-                                      Tiêu chảy
+                                      {t("audits_ext.healthTab.symDiarrhea")}
                                     </span>
                                   )}
                                 </div>
                               ) : (
                                 <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" /> Không có triệu
-                                  chứng
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />{" "}
+                                  {t("audits_ext.healthTab.noSymptoms")}
                                 </span>
                               )}
                             </td>
                             <td className="p-3 text-[11px] text-slate-600">
                               {h.personal_hygiene_check?.clean_uniform
-                                ? "BHLĐ Đạt · Móng ngắn"
-                                : "Cần chỉnh trang"}
+                                ? t("audits_ext.healthTab.hygieneOk")
+                                : t("audits_ext.healthTab.hygieneFix")}
                             </td>
                             <td className="p-3 text-center">
                               <span
@@ -3150,10 +3282,10 @@ function AuditManagementPage() {
                                 }`}
                               >
                                 {h.cleared_for_shift === "CLEARED"
-                                  ? "ĐỦ ĐIỀU KIỆN"
+                                  ? t("audits_ext.healthTab.badgeCleared")
                                   : h.cleared_for_shift === "RESTRICTED"
-                                    ? "HẠN CHẾ VỊ TRÍ"
-                                    : "ĐÌNH CHỈ VÀO XƯỞNG"}
+                                    ? t("audits_ext.healthTab.badgeRestricted")
+                                    : t("audits_ext.healthTab.badgeSuspended")}
                               </span>
                             </td>
                             <td className="p-3 text-[11px] text-slate-700">
@@ -3186,19 +3318,19 @@ function AuditManagementPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    AI Sinh Checklist ĐGNB Theo Điều Khoản
+                    {t("audits_ext.aiTab.checklistTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Tự động gợi ý bộ câu hỏi và bằng chứng cần kiểm tra theo ISO 22000.
+                    {t("audits_ext.aiTab.checklistDesc")}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs">Nhập điều khoản ISO hoặc phòng ban</Label>
+                <Label className="text-xs">{t("audits_ext.aiTab.checklistLabel")}</Label>
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="VD: 8.5 HACCP, 8.2 PRP, Kho nguyên liệu, QC..."
+                    placeholder={t("audits_ext.aiTab.checklistPlaceholder")}
                     className="text-xs"
                     value={aiTopic}
                     onChange={(e) => setAiTopic(e.target.value)}
@@ -3209,7 +3341,7 @@ function AuditManagementPage() {
                     size="sm"
                     className="bg-blue-600 hover:bg-blue-700 text-white text-xs shrink-0"
                   >
-                    <Sparkles className="w-3.5 h-3.5 mr-1" /> Sinh Câu Hỏi
+                    <Sparkles className="w-3.5 h-3.5 mr-1" /> {t("audits_ext.aiTab.checklistBtn")}
                   </Button>
                 </div>
               </div>
@@ -3217,7 +3349,9 @@ function AuditManagementPage() {
               {aiChecklistResult && (
                 <div className="space-y-2.5 pt-2 border-t">
                   <h4 className="text-xs font-bold text-blue-800">
-                    Danh mục câu hỏi gợi ý ({aiChecklistResult.suggested_questions?.length}):
+                    {t("audits_ext.aiTab.checklistResultTitle", {
+                      count: aiChecklistResult.suggested_questions?.length,
+                    })}
                   </h4>
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                     {aiChecklistResult.suggested_questions?.map((q: any, idx: number) => (
@@ -3227,17 +3361,20 @@ function AuditManagementPage() {
                       >
                         <div className="flex items-center justify-between font-bold text-slate-900">
                           <span>
-                            Điều {q.clause} - {q.title}
+                            {t("audits_ext.aiTab.clausePrefix", {
+                              clause: q.clause,
+                              title: q.title,
+                            })}
                           </span>
                           <span className="text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
                             {q.dept}
                           </span>
                         </div>
                         <p className="text-slate-800">
-                          <b>Hỏi:</b> {q.question}
+                          <b>{t("audits_ext.aiTab.askLabel")}</b> {q.question}
                         </p>
                         <p className="text-slate-500 text-[11px]">
-                          <b>Bằng chứng:</b> {q.evidence}
+                          <b>{t("audits_ext.aiTab.evidenceLabel")}</b> {q.evidence}
                         </p>
                       </div>
                     ))}
@@ -3254,18 +3391,18 @@ function AuditManagementPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    AI Thẩm Định & Phân Loại Lỗi Phát Hiện
+                    {t("audits_ext.aiTab.classifierTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Phân tích mức độ nặng/nhẹ (Major/Minor NC/OFI) từ mô tả hiện trường.
+                    {t("audits_ext.aiTab.classifierDesc")}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs">Nhập mô tả phát hiện thực tế</Label>
+                <Label className="text-xs">{t("audits_ext.aiTab.classifierLabel")}</Label>
                 <Textarea
-                  placeholder="VD: Phát hiện bao bì bột mì bị rách đặt sát nền nhà, có dấu vết ẩm mốc..."
+                  placeholder={t("audits_ext.aiTab.classifierPlaceholder")}
                   className="text-xs h-20"
                   value={aiFindingText}
                   onChange={(e) => setAiFindingText(e.target.value)}
@@ -3276,26 +3413,29 @@ function AuditManagementPage() {
                   size="sm"
                   className="w-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
                 >
-                  <Sparkles className="w-3.5 h-3.5 mr-1" /> Thẩm Định Mức Độ Lỗi
+                  <Sparkles className="w-3.5 h-3.5 mr-1" /> {t("audits_ext.aiTab.classifierBtn")}
                 </Button>
               </div>
 
               {aiEvalResult && (
                 <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-700">Phân loại đề xuất:</span>
+                    <span className="font-bold text-slate-700">
+                      {t("audits_ext.aiTab.classifierSuggested")}
+                    </span>
                     <span className="font-black text-rose-700 bg-rose-100 px-2 py-0.5 rounded border border-rose-300">
                       {aiEvalResult.suggested_classification}
                     </span>
                   </div>
                   <p>
-                    <b>Điều khoản vi phạm:</b> {aiEvalResult.suggested_clause}
+                    <b>{t("audits_ext.aiTab.classifierClause")}</b> {aiEvalResult.suggested_clause}
                   </p>
                   <p>
-                    <b>Lý do mức độ:</b> {aiEvalResult.severity_reason}
+                    <b>{t("audits_ext.aiTab.classifierReason")}</b> {aiEvalResult.severity_reason}
                   </p>
                   <p className="text-rose-700 font-bold">
-                    <b>Hành động khắc phục:</b> {aiEvalResult.recommended_action}
+                    <b>{t("audits_ext.aiTab.classifierAction")}</b>{" "}
+                    {aiEvalResult.recommended_action}
                   </p>
                 </div>
               )}
@@ -3309,19 +3449,19 @@ function AuditManagementPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    AI Sinh Đề Thi Trắc Nghiệm Sát Hạch
+                    {t("audits_ext.aiTab.quizTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Tự động sinh 5 câu hỏi trắc nghiệm kèm đáp án giải thích theo chuyên đề.
+                    {t("audits_ext.aiTab.quizDesc")}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs">Chuyên đề thi sát hạch</Label>
+                <Label className="text-xs">{t("audits_ext.aiTab.quizLabel")}</Label>
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="VD: 7 Nguyên tắc HACCP, SSOP Vệ sinh, Dị nguyên..."
+                    placeholder={t("audits_ext.aiTab.quizPlaceholder")}
                     className="text-xs"
                     value={aiQuizTopic}
                     onChange={(e) => setAiQuizTopic(e.target.value)}
@@ -3332,7 +3472,7 @@ function AuditManagementPage() {
                     size="sm"
                     className="bg-purple-600 hover:bg-purple-700 text-white text-xs shrink-0 font-bold"
                   >
-                    <Sparkles className="w-3.5 h-3.5 mr-1" /> Tạo Đề Thi
+                    <Sparkles className="w-3.5 h-3.5 mr-1" /> {t("audits_ext.aiTab.quizBtn")}
                   </Button>
                 </div>
               </div>
@@ -3340,7 +3480,9 @@ function AuditManagementPage() {
               {aiQuizResult && (
                 <div className="space-y-2.5 pt-2 border-t">
                   <h4 className="text-xs font-bold text-purple-800">
-                    Bộ đề thi trắc nghiệm mẫu ({aiQuizResult.questions?.length} câu):
+                    {t("audits_ext.aiTab.quizResultTitle", {
+                      count: aiQuizResult.questions?.length,
+                    })}
                   </h4>
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                     {aiQuizResult.questions?.map((q: any) => (
@@ -3349,7 +3491,7 @@ function AuditManagementPage() {
                         className="p-2.5 rounded-xl bg-slate-50 border text-xs space-y-1"
                       >
                         <div className="font-bold text-slate-900">
-                          Câu {q.id}: {q.question}
+                          {t("audits_ext.aiTab.quizQuestionPrefix", { id: q.id })} {q.question}
                         </div>
                         <div className="space-y-0.5 text-slate-700 pl-2">
                           {q.options.map((opt: string, i: number) => (
@@ -3364,7 +3506,7 @@ function AuditManagementPage() {
                           ))}
                         </div>
                         <div className="text-[10px] text-slate-500 italic pt-1">
-                          Giải thích: {q.explanation}
+                          {t("audits_ext.aiTab.quizExplanation")} {q.explanation}
                         </div>
                       </div>
                     ))}
@@ -3381,10 +3523,10 @@ function AuditManagementPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    AI Quét Phân Tích Rủi Ro Sức Khỏe Ca
+                    {t("audits_ext.aiTab.healthScanTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Tự động phát hiện nguy cơ lây nhiễm vi sinh từ sổ khai báo sức khỏe.
+                    {t("audits_ext.aiTab.healthScanDesc")}
                   </p>
                 </div>
               </div>
@@ -3396,14 +3538,16 @@ function AuditManagementPage() {
                   size="sm"
                   className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                 >
-                  <Sparkles className="w-3.5 h-3.5 mr-1" /> Quét Toàn Bộ Nhật Ký Sức Khỏe Ca
+                  <Sparkles className="w-3.5 h-3.5 mr-1" /> {t("audits_ext.aiTab.healthScanBtn")}
                 </Button>
               </div>
 
               {aiHealthRiskResult && (
                 <div className="p-3 rounded-xl bg-slate-50 border text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-700">Mức độ rủi ro dịch tễ:</span>
+                    <span className="font-bold text-slate-700">
+                      {t("audits_ext.aiTab.healthRiskLevel")}
+                    </span>
                     <span
                       className={`font-black px-2 py-0.5 rounded ${
                         aiHealthRiskResult.risk_level === "HIGH"
@@ -3414,31 +3558,33 @@ function AuditManagementPage() {
                       }`}
                     >
                       {aiHealthRiskResult.risk_level === "HIGH"
-                        ? "NGUY CƠ CAO (CÁCH LY)"
+                        ? t("audits_ext.aiTab.riskHigh")
                         : aiHealthRiskResult.risk_level === "MEDIUM"
-                          ? "CẢNH BÁO VỪA"
-                          : "AN TOÀN"}
+                          ? t("audits_ext.aiTab.riskMedium")
+                          : t("audits_ext.aiTab.riskLow")}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] bg-white p-2 rounded-lg border">
                     <div>
-                      Số ca sốt: <b className="text-rose-700">{aiHealthRiskResult.fever_count}</b>
+                      {t("audits_ext.aiTab.feverCases")}{" "}
+                      <b className="text-rose-700">{aiHealthRiskResult.fever_count}</b>
                     </div>
                     <div>
-                      Vết thương hở:{" "}
+                      {t("audits_ext.aiTab.openWoundCases")}{" "}
                       <b className="text-rose-700">{aiHealthRiskResult.open_wound_count}</b>
                     </div>
                     <div>
-                      Ca đình chỉ:{" "}
+                      {t("audits_ext.aiTab.suspendedCases")}{" "}
                       <b className="text-rose-700">{aiHealthRiskResult.suspended_count}</b>
                     </div>
                     <div>
-                      Tổng số đã quét: <b>{aiHealthRiskResult.total_scanned}</b>
+                      {t("audits_ext.aiTab.totalScanned")}{" "}
+                      <b>{aiHealthRiskResult.total_scanned}</b>
                     </div>
                   </div>
                   <div className="space-y-1">
                     <span className="font-bold text-slate-900 block text-[11px]">
-                      Khuyến nghị y tế:
+                      {t("audits_ext.aiTab.medicalRecs")}
                     </span>
                     {aiHealthRiskResult.recommendations?.map((r: string, i: number) => (
                       <div
@@ -3460,7 +3606,7 @@ function AuditManagementPage() {
       <Dialog open={showAuditModal} onOpenChange={setShowAuditModal}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Lập Kế Hoạch Đánh Giá Nội Bộ ISO 22000</DialogTitle>
+            <DialogTitle>{t("audits_ext.modals.audit.title")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={async (e) => {
@@ -3468,22 +3614,26 @@ function AuditManagementPage() {
               try {
                 if (editingAudit) {
                   await api.put(`/audits/audits/${editingAudit.audit_id}`, auditForm);
-                  toast.success("Cập nhật đợt đánh giá thành công!");
+                  toast.success(t("audits_ext.toast.auditUpdated"));
                 } else {
                   await api.post("/audits/audits", auditForm);
-                  toast.success("Tạo đợt đánh giá nội bộ mới thành công!");
+                  toast.success(t("audits_ext.toast.auditCreated"));
                 }
                 setShowAuditModal(false);
                 fetchData();
               } catch (err: any) {
-                toast.error("Lỗi: " + (err.response?.data?.detail || err.message));
+                toast.error(
+                  t("audits_ext.toast.genericError", {
+                    error: err.response?.data?.detail || err.message,
+                  }),
+                );
               }
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã đợt đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.codeLabel")}</Label>
                 <Input
                   required
                   value={auditForm.audit_code}
@@ -3491,22 +3641,22 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Loại hình đánh giá</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.typeLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background"
                   value={auditForm.audit_type}
                   onChange={(e) => setAuditForm({ ...auditForm, audit_type: e.target.value })}
                 >
-                  <option value="PERIODIC">Đánh giá định kỳ</option>
-                  <option value="UNANNOUNCED">Đánh giá đột xuất</option>
-                  <option value="PRE_CERTIFICATION">Tiền chứng nhận</option>
-                  <option value="FOLLOW_UP">Tái kiểm tra khắc phục</option>
+                  <option value="PERIODIC">{t("audits_ext.auditTab.typePeriodic")}</option>
+                  <option value="UNANNOUNCED">{t("audits_ext.auditTab.typeUnannounced")}</option>
+                  <option value="PRE_CERTIFICATION">{t("audits_ext.auditTab.typePreCert")}</option>
+                  <option value="FOLLOW_UP">{t("audits_ext.auditTab.typeFollowUp")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Tiêu đề đợt đánh giá *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.audit.titleLabel")}</Label>
               <Input
                 required
                 value={auditForm.title}
@@ -3516,7 +3666,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Phòng ban được đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.deptLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={auditForm.audited_dept}
@@ -3530,7 +3680,7 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Trưởng đoàn đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.leadLabel")}</Label>
                 <select
                   required
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
@@ -3539,7 +3689,7 @@ function AuditManagementPage() {
                     setAuditForm({ ...auditForm, lead_auditor_name: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn trưởng đoàn đánh giá --</option>
+                  <option value="">{t("audits_ext.modals.audit.selectLead")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={`${u.name} (${u.role})`}>
                       {u.name} — {u.role} [{u.dept}]
@@ -3561,7 +3711,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Ngày bắt đầu *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.startLabel")}</Label>
                 <Input
                   type="date"
                   required
@@ -3570,7 +3720,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Ngày kết thúc *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.audit.endLabel")}</Label>
                 <Input
                   type="date"
                   required
@@ -3581,7 +3731,7 @@ function AuditManagementPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Phạm vi đánh giá</Label>
+              <Label className="text-xs">{t("audits_ext.modals.audit.scopeLabel")}</Label>
               <Textarea
                 rows={2}
                 value={auditForm.scope}
@@ -3591,10 +3741,10 @@ function AuditManagementPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowAuditModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button type="submit" className="bg-primary text-primary-foreground">
-                Lưu Kế Hoạch
+                {t("audits_ext.modals.audit.saveBtn")}
               </Button>
             </DialogFooter>
           </form>
@@ -3605,7 +3755,7 @@ function AuditManagementPage() {
       <Dialog open={showFindingModal} onOpenChange={setShowFindingModal}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Ghi Nhận Câu Hỏi & Kết Quả Đánh Giá Hiện Trường</DialogTitle>
+            <DialogTitle>{t("audits_ext.modals.finding.title")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={async (e) => {
@@ -3616,22 +3766,26 @@ function AuditManagementPage() {
                   ...findingForm,
                   audit_id: selectedAudit.audit_id,
                 });
-                toast.success("Đã lưu phát hiện đánh giá!");
+                toast.success(t("audits_ext.toast.findingSaved"));
                 setShowFindingModal(false);
                 loadFindings(selectedAudit.audit_id);
                 fetchData();
               } catch (err: any) {
-                toast.error("Lỗi: " + (err.response?.data?.detail || err.message));
+                toast.error(
+                  t("audits_ext.toast.genericError", {
+                    error: err.response?.data?.detail || err.message,
+                  }),
+                );
               }
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Điều khoản ISO *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.finding.clauseLabel")}</Label>
                 <Input
                   required
-                  placeholder="VD: 8.2.4, 8.5.4"
+                  placeholder={t("audits_ext.modals.finding.clausePlaceholder")}
                   value={findingForm.clause_number}
                   onChange={(e) =>
                     setFindingForm({ ...findingForm, clause_number: e.target.value })
@@ -3639,10 +3793,10 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Tiêu đề điều khoản *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.finding.clauseTitleLabel")}</Label>
                 <Input
                   required
-                  placeholder="VD: Kiểm soát lây nhiễm chéo dị nguyên"
+                  placeholder={t("audits_ext.modals.finding.clauseTitlePlaceholder")}
                   value={findingForm.clause_title}
                   onChange={(e) => setFindingForm({ ...findingForm, clause_title: e.target.value })}
                 />
@@ -3650,7 +3804,7 @@ function AuditManagementPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Nội dung câu hỏi / Chuẩn mực kiểm tra *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.finding.questionLabel")}</Label>
               <Textarea
                 required
                 rows={2}
@@ -3660,9 +3814,9 @@ function AuditManagementPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Bằng chứng xem xét tại chỗ</Label>
+              <Label className="text-xs">{t("audits_ext.modals.finding.evidenceLabel")}</Label>
               <Input
-                placeholder="Hồ sơ, nhật ký, phỏng vấn, quan sát..."
+                placeholder={t("audits_ext.modals.finding.evidencePlaceholder")}
                 value={findingForm.evidence_reviewed}
                 onChange={(e) =>
                   setFindingForm({ ...findingForm, evidence_reviewed: e.target.value })
@@ -3671,24 +3825,24 @@ function AuditManagementPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Kết luận đánh giá *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.finding.resultLabel")}</Label>
               <select
                 className="w-full border rounded-md px-3 py-2 text-xs bg-background font-bold"
                 value={findingForm.result}
                 onChange={(e) => setFindingForm({ ...findingForm, result: e.target.value })}
               >
-                <option value="CONFORMITY">PHÙ HỢP (CONFORMITY - ĐẠT CHUẨN)</option>
-                <option value="MINOR_NC">MINOR NC (SỰ KHÔNG PHÙ HỢP NHẸ)</option>
-                <option value="MAJOR_NC">MAJOR NC (SỰ KHÔNG PHÙ HỢP NẶNG)</option>
-                <option value="OFI">OFI (CƠ HỘI CẢI TIẾN)</option>
+                <option value="CONFORMITY">{t("audits_ext.modals.finding.optConformity")}</option>
+                <option value="MINOR_NC">{t("audits_ext.modals.finding.optMinor")}</option>
+                <option value="MAJOR_NC">{t("audits_ext.modals.finding.optMajor")}</option>
+                <option value="OFI">{t("audits_ext.modals.finding.optOfi")}</option>
               </select>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Mô tả sai lệch chi tiết (nếu có)</Label>
+              <Label className="text-xs">{t("audits_ext.modals.finding.notesLabel")}</Label>
               <Textarea
                 rows={2}
-                placeholder="Ghi rõ vị trí, bằng chứng không phù hợp..."
+                placeholder={t("audits_ext.modals.finding.notesPlaceholder")}
                 value={findingForm.finding_notes}
                 onChange={(e) => setFindingForm({ ...findingForm, finding_notes: e.target.value })}
               />
@@ -3696,10 +3850,10 @@ function AuditManagementPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowFindingModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button type="submit" className="bg-primary text-primary-foreground font-bold">
-                Lưu Phát Hiện
+                {t("audits_ext.modals.finding.saveBtn")}
               </Button>
             </DialogFooter>
           </form>
@@ -3710,25 +3864,29 @@ function AuditManagementPage() {
       <Dialog open={showCourseModal} onOpenChange={setShowCourseModal}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Thêm Khóa Đào Tạo Nhân Sự Mới</DialogTitle>
+            <DialogTitle>{t("audits_ext.modals.course.title")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               try {
                 await api.post("/audits/training/courses", courseForm);
-                toast.success("Tạo khóa đào tạo mới thành công!");
+                toast.success(t("audits_ext.toast.courseCreated"));
                 setShowCourseModal(false);
                 fetchData();
               } catch (err: any) {
-                toast.error("Lỗi: " + (err.response?.data?.detail || err.message));
+                toast.error(
+                  t("audits_ext.toast.genericError", {
+                    error: err.response?.data?.detail || err.message,
+                  }),
+                );
               }
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã khóa học *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.codeLabel")}</Label>
                 <Input
                   required
                   value={courseForm.course_code}
@@ -3736,23 +3894,23 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Chuyên đề đào tạo</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.categoryLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={courseForm.category}
                   onChange={(e) => setCourseForm({ ...courseForm, category: e.target.value })}
                 >
-                  <option value="HACCP_CCP">HACCP & Giám sát CCP</option>
-                  <option value="FOOD_HYGIENE_GMP">Vệ sinh cá nhân GMP/SSOP</option>
-                  <option value="ALLERGEN_CONTROL">Kiểm soát Dị nguyên</option>
-                  <option value="EMERGENCY_RECALL">Triệu hồi khẩn cấp</option>
-                  <option value="ISO_AWARENESS">Nhận thức ISO 22000</option>
+                  <option value="HACCP_CCP">{t("audits_ext.trainingTab.catHaccp")}</option>
+                  <option value="FOOD_HYGIENE_GMP">{t("audits_ext.trainingTab.catGmp")}</option>
+                  <option value="ALLERGEN_CONTROL">{t("audits_ext.trainingTab.catAllergen")}</option>
+                  <option value="EMERGENCY_RECALL">{t("audits_ext.trainingTab.catRecall")}</option>
+                  <option value="ISO_AWARENESS">{t("audits_ext.trainingTab.catIso")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Tên khóa đào tạo *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.course.titleLabel")}</Label>
               <Input
                 required
                 value={courseForm.title}
@@ -3762,29 +3920,31 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Giảng viên phụ trách *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.trainerLabel")}</Label>
                 <select
                   required
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={courseForm.trainer_name}
                   onChange={(e) => setCourseForm({ ...courseForm, trainer_name: e.target.value })}
                 >
-                  <option value="">-- Chọn giảng viên / chuyên gia --</option>
-                  <optgroup label="Cán bộ nội bộ">
+                  <option value="">{t("audits_ext.modals.course.selectTrainer")}</option>
+                  <optgroup label={t("audits_ext.modals.course.internalGroup")}>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Chuyên gia / Đơn vị ngoài">
+                  <optgroup label={t("audits_ext.modals.course.externalGroup")}>
                     <option value="ThS. Nguyễn Văn An (Chuyên gia Lead Auditor)">
-                      ThS. Nguyễn Văn An (Chuyên gia Lead Auditor)
+                      {t("audits_ext.modals.course.extTrainer1")}
                     </option>
                     <option value="Viện Đào Tạo Tiêu Chuẩn Chất Lượng">
-                      Viện Đào Tạo Tiêu Chuẩn Chất Lượng
+                      {t("audits_ext.modals.course.extTrainer2")}
                     </option>
-                    <option value="Tổ chức Chứng nhận Quốc tế">Tổ chức Chứng nhận Quốc tế</option>
+                    <option value="Tổ chức Chứng nhận Quốc tế">
+                      {t("audits_ext.modals.course.extTrainer3")}
+                    </option>
                   </optgroup>
                   {courseForm.trainer_name &&
                     !users.some((u) => `${u.name} (${u.role})` === courseForm.trainer_name) && (
@@ -3793,7 +3953,7 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Đối tượng tham gia</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.audienceLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={courseForm.target_dept}
@@ -3810,7 +3970,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Ngày tổ chức *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.dateLabel")}</Label>
                 <Input
                   type="date"
                   required
@@ -3819,7 +3979,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Thời lượng (giờ)</Label>
+                <Label className="text-xs">{t("audits_ext.modals.course.durationLabel")}</Label>
                 <Input
                   type="number"
                   step="0.5"
@@ -3836,10 +3996,10 @@ function AuditManagementPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowCourseModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button type="submit" className="bg-primary text-primary-foreground font-bold">
-                Lưu Khóa Học
+                {t("audits_ext.modals.course.saveBtn")}
               </Button>
             </DialogFooter>
           </form>
@@ -3850,7 +4010,7 @@ function AuditManagementPage() {
       <Dialog open={showParticipantModal} onOpenChange={setShowParticipantModal}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Thêm Học Viên & Điểm Số Sát Hạch</DialogTitle>
+            <DialogTitle>{t("audits_ext.modals.participant.title")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={async (e) => {
@@ -3867,19 +4027,23 @@ function AuditManagementPage() {
                     certificate_issued: passed,
                   },
                 );
-                toast.success("Thêm học viên thành công!");
+                toast.success(t("audits_ext.toast.participantAdded"));
                 setShowParticipantModal(false);
                 loadParticipants(selectedCourse.course_id);
                 fetchData();
               } catch (err: any) {
-                toast.error("Lỗi: " + (err.response?.data?.detail || err.message));
+                toast.error(
+                  t("audits_ext.toast.genericError", {
+                    error: err.response?.data?.detail || err.message,
+                  }),
+                );
               }
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã nhân viên *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.codeLabel")}</Label>
                 <Input
                   required
                   value={participantForm.employee_code}
@@ -3889,7 +4053,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Họ và tên *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.nameLabel")}</Label>
                 <Input
                   required
                   value={participantForm.employee_name}
@@ -3902,7 +4066,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Phòng ban</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.deptLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={participantForm.department}
@@ -3918,7 +4082,7 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Vị trí công việc</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.positionLabel")}</Label>
                 <Input
                   value={participantForm.position}
                   onChange={(e) =>
@@ -3930,7 +4094,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Điểm Pre-Test (Đầu vào)</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.preTestLabel")}</Label>
                 <Input
                   type="number"
                   step="1"
@@ -3944,7 +4108,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Điểm Post-Test (Sau khóa) *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.participant.postTestLabel")}</Label>
                 <Input
                   type="number"
                   step="1"
@@ -3966,10 +4130,10 @@ function AuditManagementPage() {
                 variant="outline"
                 onClick={() => setShowParticipantModal(false)}
               >
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button type="submit" className="bg-primary text-primary-foreground font-bold">
-                Lưu Học Viên
+                {t("audits_ext.modals.participant.saveBtn")}
               </Button>
             </DialogFooter>
           </form>
@@ -3982,14 +4146,14 @@ function AuditManagementPage() {
           <DialogHeader>
             <DialogTitle>
               {editingRequest
-                ? "Chỉnh Sửa Phiếu Đề Xuất Đào Tạo (BM01)"
-                : "Lập Phiếu Đề Xuất Đào Tạo Mới (BM01-QTĐT)"}
+                ? t("audits_ext.modals.request.editTitle")
+                : t("audits_ext.modals.request.createTitle")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveRequest} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã phiếu đề xuất *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.codeLabel")}</Label>
                 <Input
                   required
                   value={requestForm.request_code}
@@ -3997,7 +4161,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Ngày đề xuất *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.dateLabel")}</Label>
                 <Input
                   type="date"
                   required
@@ -4008,21 +4172,21 @@ function AuditManagementPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Chuyên đề đào tạo kiến nghị *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.request.topicLabel")}</Label>
               <Input
                 required
-                placeholder="VD: Kiểm soát mối nguy vật lý và vận hành máy dò kim loại"
+                placeholder={t("audits_ext.modals.request.topicPlaceholder")}
                 value={requestForm.training_topic}
                 onChange={(e) => setRequestForm({ ...requestForm, training_topic: e.target.value })}
               />
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Lý do & Mục tiêu đào tạo *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.request.reasonLabel")}</Label>
               <Textarea
                 rows={2}
                 required
-                placeholder="Mô tả nhu cầu phát sinh, rủi ro an toàn thực phẩm cần khắc phục hoặc mục tiêu nâng cao tay nghề..."
+                placeholder={t("audits_ext.modals.request.reasonPlaceholder")}
                 value={requestForm.reason_and_objective}
                 onChange={(e) =>
                   setRequestForm({ ...requestForm, reason_and_objective: e.target.value })
@@ -4032,7 +4196,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Bộ phận đề xuất</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.deptLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={requestForm.department}
@@ -4046,7 +4210,7 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Người lập đề xuất *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.requesterLabel")}</Label>
                 <Input
                   required
                   value={requestForm.requested_by}
@@ -4057,9 +4221,9 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Đối tượng tham gia</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.audienceLabel")}</Label>
                 <Input
-                  placeholder="VD: Công nhân vận hành, KTV QA"
+                  placeholder={t("audits_ext.modals.request.audiencePlaceholder")}
                   value={requestForm.target_audience}
                   onChange={(e) =>
                     setRequestForm({ ...requestForm, target_audience: e.target.value })
@@ -4067,7 +4231,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Số lượng dự kiến (người)</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.countLabel")}</Label>
                 <Input
                   type="number"
                   min="1"
@@ -4084,9 +4248,9 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Thời gian dự kiến</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.timeframeLabel")}</Label>
                 <Input
-                  placeholder="VD: Tháng 03/2026"
+                  placeholder={t("audits_ext.modals.request.timeframePlaceholder")}
                   value={requestForm.expected_timeframe}
                   onChange={(e) =>
                     setRequestForm({ ...requestForm, expected_timeframe: e.target.value })
@@ -4094,7 +4258,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Đơn vị / Giảng viên dự kiến</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.trainerLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={requestForm.proposed_trainer}
@@ -4102,22 +4266,24 @@ function AuditManagementPage() {
                     setRequestForm({ ...requestForm, proposed_trainer: e.target.value })
                   }
                 >
-                  <option value="">-- Chọn giảng viên dự kiến --</option>
-                  <optgroup label="Cán bộ nội bộ">
+                  <option value="">{t("audits_ext.modals.request.selectTrainer")}</option>
+                  <optgroup label={t("audits_ext.modals.course.internalGroup")}>
                     {users.map((u) => (
                       <option key={u.id} value={`${u.name} (${u.role})`}>
                         {u.name} — {u.role} [{u.dept}]
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Chuyên gia / Đơn vị ngoài">
+                  <optgroup label={t("audits_ext.modals.course.externalGroup")}>
                     <option value="Viện Đào Tạo Tiêu Chuẩn Chất Lượng">
-                      Viện Đào Tạo Tiêu Chuẩn Chất Lượng
+                      {t("audits_ext.modals.course.extTrainer2")}
                     </option>
                     <option value="Chuyên gia Đánh giá Trưởng Lead Auditor">
-                      Chuyên gia Đánh giá Trưởng Lead Auditor
+                      {t("audits_ext.modals.course.extTrainer1")}
                     </option>
-                    <option value="Tổ chức Chứng nhận Quốc tế">Tổ chức Chứng nhận Quốc tế</option>
+                    <option value="Tổ chức Chứng nhận Quốc tế">
+                      {t("audits_ext.modals.course.extTrainer3")}
+                    </option>
                   </optgroup>
                   {requestForm.proposed_trainer &&
                     !users.some(
@@ -4130,7 +4296,7 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Dự toán chi phí (VNĐ)</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.costLabel")}</Label>
                 <Input
                   type="number"
                   step="50000"
@@ -4147,7 +4313,9 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-3 gap-3 pt-2 border-t">
               <div className="space-y-1">
-                <Label className="text-xs">Trạng thái phê duyệt</Label>
+                <Label className="text-xs">
+                  {t("audits_ext.modals.request.approvalStatusLabel")}
+                </Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={requestForm.approval_status}
@@ -4155,15 +4323,15 @@ function AuditManagementPage() {
                     setRequestForm({ ...requestForm, approval_status: e.target.value as any })
                   }
                 >
-                  <option value="PENDING">Chờ phê duyệt</option>
-                  <option value="APPROVED">Đã phê duyệt</option>
-                  <option value="REJECTED">Từ chối duyệt</option>
+                  <option value="PENDING">{t("audits_ext.requestTab.statusPending")}</option>
+                  <option value="APPROVED">{t("audits_ext.requestTab.statusApproved")}</option>
+                  <option value="REJECTED">{t("audits_ext.requestTab.statusRejected")}</option>
                 </select>
               </div>
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Người duyệt / Ý kiến phê duyệt</Label>
+                <Label className="text-xs">{t("audits_ext.modals.request.approverLabel")}</Label>
                 <Input
-                  placeholder="VD: Giám Đốc Điều Hành - Đã duyệt triển khai theo kế hoạch"
+                  placeholder={t("audits_ext.modals.request.approverPlaceholder")}
                   value={requestForm.approved_by || ""}
                   onChange={(e) =>
                     setRequestForm({
@@ -4178,13 +4346,15 @@ function AuditManagementPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowRequestModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-purple-600 hover:bg-purple-700 text-white font-bold"
               >
-                {editingRequest ? "Cập Nhật Phiếu" : "Lưu Phiếu Đề Xuất"}
+                {editingRequest
+                  ? t("audits_ext.modals.request.saveEdit")
+                  : t("audits_ext.modals.request.saveCreate")}
               </Button>
             </DialogFooter>
           </form>
@@ -4197,14 +4367,14 @@ function AuditManagementPage() {
           <DialogHeader>
             <DialogTitle>
               {editingEvaluation
-                ? "Chỉnh Sửa Bản Đánh Giá Sau Đào Tạo (BM04)"
-                : "Lập Đánh Giá Chất Lượng Sau Đào Tạo (BM04-QTĐT)"}
+                ? t("audits_ext.modals.eval.editTitle")
+                : t("audits_ext.modals.eval.createTitle")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveEval} className="space-y-4 text-xs">
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.codeLabel")}</Label>
                 <Input
                   required
                   value={evalForm.evaluation_code}
@@ -4212,7 +4382,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Ngày đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.dateLabel")}</Label>
                 <Input
                   type="date"
                   required
@@ -4221,7 +4391,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Thời điểm đánh giá</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.periodLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={evalForm.post_training_period}
@@ -4229,15 +4399,15 @@ function AuditManagementPage() {
                     setEvalForm({ ...evalForm, post_training_period: e.target.value as any })
                   }
                 >
-                  <option value="1_MONTH">1 Tháng sau đào tạo</option>
-                  <option value="3_MONTHS">3 Tháng sau đào tạo</option>
-                  <option value="6_MONTHS">6 Tháng sau đào tạo</option>
+                  <option value="1_MONTH">{t("audits_ext.modals.eval.period1m")}</option>
+                  <option value="3_MONTHS">{t("audits_ext.modals.eval.period3m")}</option>
+                  <option value="6_MONTHS">{t("audits_ext.modals.eval.period6m")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Khóa đào tạo liên kết (Nếu có)</Label>
+              <Label className="text-xs">{t("audits_ext.modals.eval.courseLabel")}</Label>
               <select
                 className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                 value={evalForm.course_id || ""}
@@ -4248,7 +4418,7 @@ function AuditManagementPage() {
                   })
                 }
               >
-                <option value="">-- Chọn khóa học thực hiện --</option>
+                <option value="">{t("audits_ext.modals.eval.selectCourse")}</option>
                 {courses.map((c) => (
                   <option key={c.course_id} value={c.course_id}>
                     [{c.course_code}] {c.title} ({c.schedule_date})
@@ -4259,7 +4429,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã NV được đánh giá *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.empCodeLabel")}</Label>
                 <Input
                   required
                   value={evalForm.employee_code}
@@ -4267,7 +4437,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Họ tên nhân viên *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.empNameLabel")}</Label>
                 <Input
                   required
                   value={evalForm.evaluated_employee_name}
@@ -4277,7 +4447,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Bộ phận</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.deptLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={evalForm.department}
@@ -4294,7 +4464,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Người đánh giá (Trưởng bộ phận) *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.evaluatorLabel")}</Label>
                 <Input
                   required
                   value={evalForm.evaluator_name}
@@ -4302,7 +4472,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Chức danh người đánh giá</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.evaluatorTitleLabel")}</Label>
                 <Input
                   value={evalForm.evaluator_title}
                   onChange={(e) => setEvalForm({ ...evalForm, evaluator_title: e.target.value })}
@@ -4313,7 +4483,7 @@ function AuditManagementPage() {
             <div className="grid grid-cols-2 gap-3 p-3 bg-purple-50/50 dark:bg-purple-950/20 rounded-xl border border-purple-100">
               <div className="space-y-1">
                 <Label className="text-xs font-bold text-purple-900 dark:text-purple-200">
-                  Điểm đánh giá tổng thể (Thang 1-5)
+                  {t("audits_ext.modals.eval.ratingLabel")}
                 </Label>
                 <Input
                   type="number"
@@ -4334,7 +4504,7 @@ function AuditManagementPage() {
               </div>
               <div className="space-y-1 flex flex-col justify-end">
                 <Label className="text-xs font-bold text-purple-900 dark:text-purple-200">
-                  Kết luận hiệu quả ứng dụng
+                  {t("audits_ext.modals.eval.conclusionLabel")}
                 </Label>
                 <div className="flex items-center gap-2 mt-2">
                   <input
@@ -4348,17 +4518,19 @@ function AuditManagementPage() {
                     htmlFor="is_effective_check"
                     className="text-xs font-bold text-foreground cursor-pointer"
                   >
-                    {evalForm.is_effective ? "✅ ĐẠT HIỆU QUẢ SAU ĐÀO TẠO" : "❌ CHƯA ĐẠT HIỆU QUẢ"}
+                    {evalForm.is_effective
+                      ? t("audits_ext.modals.eval.effectiveCheck")
+                      : t("audits_ext.modals.eval.notEffectiveCheck")}
                   </label>
                 </div>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Những tiến bộ cụ thể quan sát được trong công việc</Label>
+              <Label className="text-xs">{t("audits_ext.modals.eval.improvementsLabel")}</Label>
               <Textarea
                 rows={2}
-                placeholder="VD: Thao tác đúng quy trình SOP, kiểm soát tốt mối nguy, không xảy ra sai sót..."
+                placeholder={t("audits_ext.modals.eval.improvementsPlaceholder")}
                 value={evalForm.improvements_observed}
                 onChange={(e) =>
                   setEvalForm({ ...evalForm, improvements_observed: e.target.value })
@@ -4368,9 +4540,9 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Biện pháp cần thực hiện thêm (nếu có)</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.furtherLabel")}</Label>
                 <Input
-                  placeholder="VD: Kèm cặp thực hành thêm 1 tuần"
+                  placeholder={t("audits_ext.modals.eval.furtherPlaceholder")}
                   value={evalForm.further_actions_needed}
                   onChange={(e) =>
                     setEvalForm({ ...evalForm, further_actions_needed: e.target.value })
@@ -4378,7 +4550,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Cấp xem xét / Ban Giám Đốc</Label>
+                <Label className="text-xs">{t("audits_ext.modals.eval.reviewedByLabel")}</Label>
                 <Input
                   value={evalForm.reviewed_by}
                   onChange={(e) => setEvalForm({ ...evalForm, reviewed_by: e.target.value })}
@@ -4388,13 +4560,15 @@ function AuditManagementPage() {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowEvalModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-purple-600 hover:bg-purple-700 text-white font-bold"
               >
-                {editingEvaluation ? "Cập Nhật Đánh Giá" : "Lưu Đánh Giá BM04"}
+                {editingEvaluation
+                  ? t("audits_ext.modals.eval.saveEdit")
+                  : t("audits_ext.modals.eval.saveCreate")}
               </Button>
             </DialogFooter>
           </form>
@@ -4405,25 +4579,29 @@ function AuditManagementPage() {
       <Dialog open={showHealthModal} onOpenChange={setShowHealthModal}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Khai Báo Sức Khỏe & Vệ Sinh Cá Nhân Trước Ca</DialogTitle>
+            <DialogTitle>{t("audits_ext.modals.health.title")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               try {
                 await api.post("/audits/health-declarations", healthForm);
-                toast.success("Đã ghi nhận bản khai báo sức khỏe ca!");
+                toast.success(t("audits_ext.toast.healthSaved"));
                 setShowHealthModal(false);
                 fetchData();
               } catch (err: any) {
-                toast.error("Lỗi: " + (err.response?.data?.detail || err.message));
+                toast.error(
+                  t("audits_ext.toast.genericError", {
+                    error: err.response?.data?.detail || err.message,
+                  }),
+                );
               }
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Mã nhân viên *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.health.codeLabel")}</Label>
                 <Input
                   required
                   value={healthForm.employee_code}
@@ -4431,7 +4609,7 @@ function AuditManagementPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Họ và tên *</Label>
+                <Label className="text-xs">{t("audits_ext.modals.health.nameLabel")}</Label>
                 <Input
                   required
                   value={healthForm.employee_name}
@@ -4442,7 +4620,7 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Bộ phận / Phân xưởng</Label>
+                <Label className="text-xs">{t("audits_ext.modals.health.deptLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={healthForm.department}
@@ -4456,21 +4634,21 @@ function AuditManagementPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Ca sản xuất</Label>
+                <Label className="text-xs">{t("audits_ext.modals.health.shiftLabel")}</Label>
                 <select
                   className="w-full border rounded-md px-3 py-2 text-xs bg-background font-semibold"
                   value={healthForm.shift_name}
                   onChange={(e) => setHealthForm({ ...healthForm, shift_name: e.target.value })}
                 >
-                  <option value="Ca Sáng">Ca Sáng</option>
-                  <option value="Ca Chiều">Ca Chiều</option>
-                  <option value="Ca Đêm">Ca Đêm</option>
+                  <option value="Ca Sáng">{t("audits_ext.modals.health.shiftMorning")}</option>
+                  <option value="Ca Chiều">{t("audits_ext.modals.health.shiftAfternoon")}</option>
+                  <option value="Ca Đêm">{t("audits_ext.modals.health.shiftNight")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs">Thân nhiệt đo tại cửa xưởng (°C) *</Label>
+              <Label className="text-xs">{t("audits_ext.modals.health.tempLabel")}</Label>
               <Input
                 type="number"
                 step="0.1"
@@ -4488,7 +4666,7 @@ function AuditManagementPage() {
             {/* Symptoms Checklist */}
             <div className="p-3 bg-slate-50 rounded-xl border space-y-2">
               <Label className="text-xs font-bold text-slate-800">
-                Kiểm tra triệu chứng bệnh truyền nhiễm:
+                {t("audits_ext.modals.health.symptomsLabel")}
               </Label>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -4503,7 +4681,7 @@ function AuditManagementPage() {
                     }
                     className="rounded text-rose-600"
                   />
-                  <span>Sốt (&gt;= 37.8°C)</span>
+                  <span>{t("audits_ext.modals.health.symFever")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -4517,7 +4695,7 @@ function AuditManagementPage() {
                     }
                     className="rounded text-amber-600"
                   />
-                  <span>Ho, đau họng, khó thở</span>
+                  <span>{t("audits_ext.modals.health.symCough")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -4531,7 +4709,7 @@ function AuditManagementPage() {
                     }
                     className="rounded text-rose-600"
                   />
-                  <span>Vết thương hở / Đứt tay</span>
+                  <span>{t("audits_ext.modals.health.symOpenWound")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -4545,20 +4723,20 @@ function AuditManagementPage() {
                     }
                     className="rounded text-rose-600"
                   />
-                  <span>Tiêu chảy / Nôn mửa</span>
+                  <span>{t("audits_ext.modals.health.symDiarrhea")}</span>
                 </label>
               </div>
             </div>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowHealthModal(false)}>
-                Hủy
+                {t("audits_ext.modals.cancel")}
               </Button>
               <Button
                 type="submit"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
-                Lưu Khai Báo
+                {t("audits_ext.modals.health.saveBtn")}
               </Button>
             </DialogFooter>
           </form>
@@ -4569,7 +4747,7 @@ function AuditManagementPage() {
       <Dialog open={showPrintAuditModal} onOpenChange={setShowPrintAuditModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto print:p-0 print:border-none print:shadow-none">
           <DialogHeader className="print:hidden">
-            <DialogTitle>Báo Cáo Kết Quả Đánh Giá Nội Bộ (BM-AUDIT-01)</DialogTitle>
+            <DialogTitle>{t("audits_ext.print.audit.modalTitle")}</DialogTitle>
           </DialogHeader>
 
           {selectedAudit && (
@@ -4582,61 +4760,73 @@ function AuditManagementPage() {
                   <img src={logoImg} alt="WCERT Logo" className="h-14 w-auto object-contain" />
                   <div>
                     <h2 className="font-extrabold text-base tracking-tight text-slate-900">
-                      CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT
+                      {t("audits_ext.print.companyName")}
                     </h2>
                     <p className="text-[11px] text-slate-600">
-                      Ban Quản lý Chất lượng & An toàn Thực phẩm (FSMS)
+                      {t("audits_ext.print.audit.deptSub")}
                     </p>
                   </div>
                 </div>
                 <div className="text-right text-[11px] text-slate-600">
-                  <p className="font-bold text-slate-900 text-sm">BIỂU MẪU: BM-AUDIT-01</p>
-                  <p>Tiêu chuẩn: ISO 22000:2018 Điều khoản 9.2</p>
+                  <p className="font-bold text-slate-900 text-sm">
+                    {t("audits_ext.print.audit.formCode")}
+                  </p>
+                  <p>{t("audits_ext.print.audit.standardClause")}</p>
                   <p>
-                    Mã đợt: <b className="text-blue-800">{selectedAudit.audit_code}</b>
+                    {t("audits_ext.print.audit.codeLabel")}{" "}
+                    <b className="text-blue-800">{selectedAudit.audit_code}</b>
                   </p>
                 </div>
               </div>
 
               <div className="text-center space-y-1">
                 <h1 className="text-lg font-black text-slate-900 uppercase">
-                  BÁO CÁO TỔNG KẾT ĐÁNH GIÁ NỘI BỘ HỆ THỐNG FSMS
+                  {t("audits_ext.print.audit.docTitle")}
                 </h1>
                 <p className="text-xs text-slate-600">{selectedAudit.title}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4 border p-3 rounded-lg bg-slate-50 text-[11px]">
                 <div>
-                  <b>Phòng ban được đánh giá:</b> {selectedAudit.audited_dept}
+                  <b>{t("audits_ext.print.audit.deptAudited")}</b> {selectedAudit.audited_dept}
                 </div>
                 <div>
-                  <b>Trưởng đoàn đánh giá:</b> {selectedAudit.lead_auditor_name}
+                  <b>{t("audits_ext.print.audit.leadAuditor")}</b> {selectedAudit.lead_auditor_name}
                 </div>
                 <div>
-                  <b>Thời gian đánh giá:</b> {selectedAudit.start_date} ~ {selectedAudit.end_date}
+                  <b>{t("audits_ext.print.audit.period")}</b> {selectedAudit.start_date} ~{" "}
+                  {selectedAudit.end_date}
                 </div>
                 <div>
-                  <b>Loại hình đánh giá:</b> {selectedAudit.audit_type}
+                  <b>{t("audits_ext.print.audit.type")}</b> {selectedAudit.audit_type}
                 </div>
                 <div className="col-span-2">
-                  <b>Phạm vi đánh giá:</b> {selectedAudit.scope}
+                  <b>{t("audits_ext.print.audit.scope")}</b> {selectedAudit.scope}
                 </div>
               </div>
 
               {/* Table of Findings */}
               <div className="space-y-2">
                 <h3 className="font-bold text-slate-900 uppercase text-xs">
-                  Danh mục Phát hiện & Bảng kiểm Checklist:
+                  {t("audits_ext.print.audit.tableTitle")}
                 </h3>
                 <table className="w-full border-collapse border border-slate-400 text-[11px]">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-400 font-bold text-center">
-                      <th className="border border-slate-400 p-2 w-12">STT</th>
-                      <th className="border border-slate-400 p-2 w-24">Điều khoản</th>
-                      <th className="border border-slate-400 p-2">Nội dung câu hỏi / Chuẩn mực</th>
-                      <th className="border border-slate-400 p-2 w-28">Kết luận</th>
+                      <th className="border border-slate-400 p-2 w-12">
+                        {t("audits_ext.print.audit.colStt")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-24">
+                        {t("audits_ext.print.audit.colClause")}
+                      </th>
                       <th className="border border-slate-400 p-2">
-                        Ghi nhận sai lệch & Bằng chứng
+                        {t("audits_ext.print.audit.colQuestion")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-28">
+                        {t("audits_ext.print.audit.colResult")}
+                      </th>
+                      <th className="border border-slate-400 p-2">
+                        {t("audits_ext.print.audit.colNotes")}
                       </th>
                     </tr>
                   </thead>
@@ -4647,8 +4837,7 @@ function AuditManagementPage() {
                           colSpan={5}
                           className="border border-slate-300 p-4 text-center font-bold text-emerald-700 bg-emerald-50"
                         >
-                          ✓ Toàn bộ các tiêu chí đánh giá trong phạm vi đều đạt chuẩn tuân thủ (100%
-                          Conformity) - Không ghi nhận điểm không phù hợp (No NC).
+                          {t("audits_ext.print.audit.allConformity")}
                         </td>
                       </tr>
                     ) : (
@@ -4658,7 +4847,7 @@ function AuditManagementPage() {
                             {idx + 1}
                           </td>
                           <td className="border border-slate-300 p-2 text-center font-bold font-mono">
-                            Điều {f.clause_number}
+                            {t("audits_ext.auditTab.clausePrefix", { clause: f.clause_number })}
                           </td>
                           <td className="border border-slate-300 p-2">
                             <b>{f.clause_title}</b>
@@ -4682,7 +4871,7 @@ function AuditManagementPage() {
                                   ? "MINOR NC"
                                   : f.result === "OFI"
                                     ? "OFI"
-                                    : "PHÙ HỢP"}
+                                    : t("audits_ext.print.audit.resultConformity")}
                             </span>
                           </td>
                           <td className="border border-slate-300 p-2">
@@ -4691,7 +4880,7 @@ function AuditManagementPage() {
                             ) : null}
                             {f.evidence_reviewed ? (
                               <p className="text-slate-500 text-[10px]">
-                                Bằng chứng: {f.evidence_reviewed}
+                                {t("audits_ext.print.audit.evidencePrefix")} {f.evidence_reviewed}
                               </p>
                             ) : (
                               "--"
@@ -4706,16 +4895,26 @@ function AuditManagementPage() {
 
               <div className="grid grid-cols-3 gap-6 pt-8 text-center text-xs">
                 <div className="space-y-12">
-                  <p className="font-bold text-slate-900">ĐẠI DIỆN PHÒNG BAN</p>
-                  <p className="font-semibold text-slate-700">(Ký & ghi rõ họ tên)</p>
+                  <p className="font-bold text-slate-900">
+                    {t("audits_ext.print.audit.sigDeptRep")}
+                  </p>
+                  <p className="font-semibold text-slate-700">
+                    {t("audits_ext.print.audit.sigSignName")}
+                  </p>
                 </div>
                 <div className="space-y-12">
-                  <p className="font-bold text-slate-900">TRƯỞNG ĐOÀN ĐÁNH GIÁ</p>
+                  <p className="font-bold text-slate-900">
+                    {t("audits_ext.print.audit.sigLeadAuditor")}
+                  </p>
                   <p className="font-semibold text-slate-700">{selectedAudit.lead_auditor_name}</p>
                 </div>
                 <div className="space-y-12">
-                  <p className="font-bold text-slate-900">TRƯỞNG BAN ISO / BAN GIÁM ĐỐC</p>
-                  <p className="font-semibold text-slate-700">(Ký & đóng dấu)</p>
+                  <p className="font-bold text-slate-900">
+                    {t("audits_ext.print.audit.sigDirector")}
+                  </p>
+                  <p className="font-semibold text-slate-700">
+                    {t("audits_ext.print.audit.sigStamp")}
+                  </p>
                 </div>
               </div>
             </div>
@@ -4723,13 +4922,13 @@ function AuditManagementPage() {
 
           <DialogFooter className="print:hidden">
             <Button variant="outline" onClick={() => setShowPrintAuditModal(false)}>
-              Đóng
+              {t("audits_ext.modals.close")}
             </Button>
             <Button
               onClick={() => selectedAudit && triggerPrintAuditReport(selectedAudit, findings)}
               className="bg-primary text-primary-foreground font-bold"
             >
-              <FileDown className="h-4 w-4 mr-1.5" /> Xuất File PDF (BM-AUDIT-01)
+              <FileDown className="h-4 w-4 mr-1.5" /> {t("audits_ext.print.audit.exportBtn")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -4739,7 +4938,7 @@ function AuditManagementPage() {
       <Dialog open={showPrintTrainModal} onOpenChange={setShowPrintTrainModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto print:p-0 print:border-none print:shadow-none">
           <DialogHeader className="print:hidden">
-            <DialogTitle>Biên Bản Đánh Giá Hiệu Quả Đào Tạo Nhân Sự (BM-TRAIN-02)</DialogTitle>
+            <DialogTitle>{t("audits_ext.print.train.modalTitle")}</DialogTitle>
           </DialogHeader>
 
           {selectedCourse && (
@@ -4752,64 +4951,83 @@ function AuditManagementPage() {
                   <img src={logoImg} alt="WCERT Logo" className="h-14 w-auto object-contain" />
                   <div>
                     <h2 className="font-extrabold text-base tracking-tight text-slate-900">
-                      CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT
+                      {t("audits_ext.print.companyName")}
                     </h2>
                     <p className="text-[11px] text-slate-600">
-                      Phòng Nhân sự & Ban Quản lý Chất lượng (FSMS)
+                      {t("audits_ext.print.train.deptSub")}
                     </p>
                   </div>
                 </div>
                 <div className="text-right text-[11px] text-slate-600">
-                  <p className="font-bold text-slate-900 text-sm">BIỂU MẪU: BM-TRAIN-02</p>
-                  <p>Tiêu chuẩn: ISO 22000:2018 Điều khoản 7.2</p>
+                  <p className="font-bold text-slate-900 text-sm">
+                    {t("audits_ext.print.train.formCode")}
+                  </p>
+                  <p>{t("audits_ext.print.train.standardClause")}</p>
                   <p>
-                    Mã khóa: <b className="text-purple-800">{selectedCourse.course_code}</b>
+                    {t("audits_ext.print.train.codeLabel")}{" "}
+                    <b className="text-purple-800">{selectedCourse.course_code}</b>
                   </p>
                 </div>
               </div>
 
               <div className="text-center space-y-1">
                 <h1 className="text-lg font-black text-slate-900 uppercase">
-                  BIÊN BẢN TỔNG KẾT & ĐÁNH GIÁ KẾT QUẢ ĐÀO TẠO NĂNG LỰC
+                  {t("audits_ext.print.train.docTitle")}
                 </h1>
                 <p className="text-xs text-slate-600">{selectedCourse.title}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4 border p-3 rounded-lg bg-slate-50 text-[11px]">
                 <div>
-                  <b>Giảng viên / Đơn vị đào tạo:</b> {selectedCourse.trainer_name}
+                  <b>{t("audits_ext.print.train.trainerLabel")}</b> {selectedCourse.trainer_name}
                 </div>
                 <div>
-                  <b>Thời gian tổ chức:</b> {selectedCourse.schedule_date} (
-                  {selectedCourse.duration_hours} giờ)
+                  <b>{t("audits_ext.print.train.scheduleLabel")}</b> {selectedCourse.schedule_date} (
+                  {selectedCourse.duration_hours} {t("audits_ext.print.train.hoursUnit")})
                 </div>
                 <div>
-                  <b>Đối tượng tham gia:</b> {selectedCourse.target_dept}
+                  <b>{t("audits_ext.print.train.audienceLabel")}</b> {selectedCourse.target_dept}
                 </div>
                 <div>
-                  <b>Hình thức đào tạo:</b>{" "}
+                  <b>{t("audits_ext.print.train.typeLabel")}</b>{" "}
                   {selectedCourse.training_type === "INTERNAL"
-                    ? "Đào tạo nội bộ"
-                    : "Chuyên gia bên ngoài"}
+                    ? t("audits_ext.trainingTab.typeInternal")
+                    : t("audits_ext.trainingTab.typeExternal")}
                 </div>
               </div>
 
               {/* Table of Participants */}
               <div className="space-y-2">
                 <h3 className="font-bold text-slate-900 uppercase text-xs">
-                  Danh Sách Học Viên & Kết Quả Sát Hạch:
+                  {t("audits_ext.print.train.tableTitle")}
                 </h3>
                 <table className="w-full border-collapse border border-slate-400 text-[11px]">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-400 font-bold text-center">
-                      <th className="border border-slate-400 p-2 w-12">STT</th>
-                      <th className="border border-slate-400 p-2 w-20">Mã NV</th>
-                      <th className="border border-slate-400 p-2">Họ và tên</th>
-                      <th className="border border-slate-400 p-2 w-32">Bộ phận</th>
-                      <th className="border border-slate-400 p-2 w-20">Pre-Test</th>
-                      <th className="border border-slate-400 p-2 w-20">Post-Test</th>
-                      <th className="border border-slate-400 p-2 w-24">Kết quả</th>
-                      <th className="border border-slate-400 p-2 w-24">Chứng chỉ</th>
+                      <th className="border border-slate-400 p-2 w-12">
+                        {t("audits_ext.print.train.colStt")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-20">
+                        {t("audits_ext.print.train.colEmpCode")}
+                      </th>
+                      <th className="border border-slate-400 p-2">
+                        {t("audits_ext.print.train.colEmpName")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-32">
+                        {t("audits_ext.print.train.colDept")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-20">
+                        {t("audits_ext.print.train.colPre")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-20">
+                        {t("audits_ext.print.train.colPost")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-24">
+                        {t("audits_ext.print.train.colResult")}
+                      </th>
+                      <th className="border border-slate-400 p-2 w-24">
+                        {t("audits_ext.print.train.colCert")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -4819,8 +5037,7 @@ function AuditManagementPage() {
                           colSpan={8}
                           className="border border-slate-300 p-4 text-center text-slate-500 italic bg-slate-50"
                         >
-                          (Khóa đào tạo đang trong giai đoạn tiếp nhận đăng ký học viên - Chưa ghi
-                          nhận điểm sát hạch)
+                          {t("audits_ext.print.train.noParticipants")}
                         </td>
                       </tr>
                     ) : (
@@ -4837,23 +5054,29 @@ function AuditManagementPage() {
                           </td>
                           <td className="border border-slate-300 p-2">{p.department}</td>
                           <td className="border border-slate-300 p-2 text-center font-mono">
-                            {p.pre_test_score !== null ? `${p.pre_test_score}đ` : "--"}
+                            {p.pre_test_score !== null ? `${p.pre_test_score}` : "--"}
                           </td>
                           <td className="border border-slate-300 p-2 text-center font-mono font-bold text-purple-800">
-                            {p.post_test_score !== null ? `${p.post_test_score}đ` : "--"}
+                            {p.post_test_score !== null ? `${p.post_test_score}` : "--"}
                           </td>
                           <td className="border border-slate-300 p-2 text-center font-bold">
                             <span
                               className={`inline-block px-2 py-0.5 rounded text-[10px] ${p.evaluation_result === "PASSED" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-rose-100 text-rose-800 border border-rose-200"}`}
                             >
-                              {p.evaluation_result === "PASSED" ? "ĐẠT" : "CHƯA ĐẠT"}
+                              {p.evaluation_result === "PASSED"
+                                ? t("audits_ext.print.train.passed")
+                                : t("audits_ext.print.train.failed")}
                             </span>
                           </td>
                           <td className="border border-slate-300 p-2 text-center">
                             {p.certificate_issued ? (
-                              <span className="text-emerald-700 font-bold">✓ ĐÃ CẤP</span>
+                              <span className="text-emerald-700 font-bold">
+                                {t("audits_ext.print.train.certYes")}
+                              </span>
                             ) : (
-                              <span className="text-slate-400">CHƯA</span>
+                              <span className="text-slate-400">
+                                {t("audits_ext.print.train.certNo")}
+                              </span>
                             )}
                           </td>
                         </tr>
@@ -4865,12 +5088,18 @@ function AuditManagementPage() {
 
               <div className="grid grid-cols-2 gap-8 pt-8 text-center text-xs">
                 <div className="space-y-12">
-                  <p className="font-bold text-slate-900">GIẢNG VIÊN / NGƯỜI ĐÀO TẠO</p>
+                  <p className="font-bold text-slate-900">
+                    {t("audits_ext.print.train.sigTrainer")}
+                  </p>
                   <p className="font-semibold text-slate-700">{selectedCourse.trainer_name}</p>
                 </div>
                 <div className="space-y-12">
-                  <p className="font-bold text-slate-900">TRƯỞNG PHÒNG NHÂN SỰ & QA</p>
-                  <p className="font-semibold text-slate-700">(Ký & xác nhận)</p>
+                  <p className="font-bold text-slate-900">
+                    {t("audits_ext.print.train.sigHrQa")}
+                  </p>
+                  <p className="font-semibold text-slate-700">
+                    {t("audits_ext.print.train.sigSignConfirm")}
+                  </p>
                 </div>
               </div>
             </div>
@@ -4878,7 +5107,7 @@ function AuditManagementPage() {
 
           <DialogFooter className="print:hidden">
             <Button variant="outline" onClick={() => setShowPrintTrainModal(false)}>
-              Đóng
+              {t("audits_ext.modals.close")}
             </Button>
             <Button
               onClick={() =>
@@ -4886,7 +5115,7 @@ function AuditManagementPage() {
               }
               className="bg-primary text-primary-foreground font-bold"
             >
-              <FileDown className="h-4 w-4 mr-1.5" /> Xuất File PDF (BM-TRAIN-02)
+              <FileDown className="h-4 w-4 mr-1.5" /> {t("audits_ext.print.train.exportBtn")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -4896,7 +5125,7 @@ function AuditManagementPage() {
       <Dialog open={showPrintHealthModal} onOpenChange={setShowPrintHealthModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto print:p-0 print:border-none print:shadow-none">
           <DialogHeader className="print:hidden">
-            <DialogTitle>Sổ Nhật Ký Khai Báo Sức Khỏe & Vệ Sinh Cá Nhân (BM-HEALTH-03)</DialogTitle>
+            <DialogTitle>{t("audits_ext.print.health.modalTitle")}</DialogTitle>
           </DialogHeader>
 
           <div
@@ -4908,42 +5137,63 @@ function AuditManagementPage() {
                 <img src={logoImg} alt="WCERT Logo" className="h-14 w-auto object-contain" />
                 <div>
                   <h2 className="font-extrabold text-base tracking-tight text-slate-900">
-                    CÔNG TY CỔ PHẦN CHẾ BIẾN THỰC PHẨM WCERT
+                    {t("audits_ext.print.companyName")}
                   </h2>
                   <p className="text-[11px] text-slate-600">
-                    Bộ phận Y tế Nhà máy & Ban Quản lý Chất lượng (FSMS)
+                    {t("audits_ext.print.health.deptSub")}
                   </p>
                 </div>
               </div>
               <div className="text-right text-[11px] text-slate-600">
-                <p className="font-bold text-slate-900 text-sm">BIỂU MẪU: BM-HEALTH-03</p>
-                <p>Tiêu chuẩn: ISO 22000:2018 Điều khoản 8.2 (PRP)</p>
-                <p>Ngày in: {new Date().toLocaleDateString("vi-VN")}</p>
+                <p className="font-bold text-slate-900 text-sm">
+                  {t("audits_ext.print.health.formCode")}
+                </p>
+                <p>{t("audits_ext.print.health.standardClause")}</p>
+                <p>
+                  {t("audits_ext.print.health.printDateLabel")}{" "}
+                  {new Date().toLocaleDateString("vi-VN")}
+                </p>
               </div>
             </div>
 
             <div className="text-center space-y-1">
               <h1 className="text-lg font-black text-slate-900 uppercase">
-                SỔ NHẬT KÝ KIỂM TRA SỨC KHỎE & VỆ SINH CÔNG NHÂN TRƯỚC CA
+                {t("audits_ext.print.health.docTitle")}
               </h1>
-              <p className="text-xs text-slate-600">
-                Kiểm soát phòng ngừa lây nhiễm chéo vi sinh vật vào thực phẩm
-              </p>
+              <p className="text-xs text-slate-600">{t("audits_ext.print.health.docSubtitle")}</p>
             </div>
 
             {/* Table of Health Declarations */}
             <table className="w-full border-collapse border border-slate-400 text-[11px]">
               <thead>
                 <tr className="bg-slate-100 border-b border-slate-400 font-bold text-center">
-                  <th className="border border-slate-400 p-2 w-10">STT</th>
-                  <th className="border border-slate-400 p-2 w-16">Mã NV</th>
-                  <th className="border border-slate-400 p-2">Họ và tên</th>
-                  <th className="border border-slate-400 p-2 w-28">Bộ phận</th>
-                  <th className="border border-slate-400 p-2 w-16">Ca</th>
-                  <th className="border border-slate-400 p-2 w-16">Thân nhiệt</th>
-                  <th className="border border-slate-400 p-2">Triệu chứng lâm sàng</th>
-                  <th className="border border-slate-400 p-2 w-28">Kết luận</th>
-                  <th className="border border-slate-400 p-2 w-24">Người kiểm tra</th>
+                  <th className="border border-slate-400 p-2 w-10">
+                    {t("audits_ext.print.health.colStt")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-16">
+                    {t("audits_ext.print.health.colEmpCode")}
+                  </th>
+                  <th className="border border-slate-400 p-2">
+                    {t("audits_ext.print.health.colEmpName")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-28">
+                    {t("audits_ext.print.health.colDept")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-16">
+                    {t("audits_ext.print.health.colShift")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-16">
+                    {t("audits_ext.print.health.colTemp")}
+                  </th>
+                  <th className="border border-slate-400 p-2">
+                    {t("audits_ext.print.health.colSymptoms")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-28">
+                    {t("audits_ext.print.health.colResult")}
+                  </th>
+                  <th className="border border-slate-400 p-2 w-24">
+                    {t("audits_ext.print.health.colChecker")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -4953,7 +5203,7 @@ function AuditManagementPage() {
                       colSpan={9}
                       className="border border-slate-300 p-4 text-center text-slate-500 italic bg-slate-50"
                     >
-                      Chưa có bản ghi khai báo sức khỏe nào.
+                      {t("audits_ext.print.health.noRows")}
                     </td>
                   </tr>
                 ) : (
@@ -4973,18 +5223,30 @@ function AuditManagementPage() {
                       </td>
                       <td className="border border-slate-300 p-2">
                         {h.symptoms?.fever ? (
-                          <span className="text-rose-600 font-bold">Sốt. </span>
+                          <span className="text-rose-600 font-bold">
+                            {t("audits_ext.healthTab.symFever")}.{" "}
+                          </span>
                         ) : (
                           ""
                         )}
-                        {h.symptoms?.cough ? <span className="text-amber-600">Ho. </span> : ""}
+                        {h.symptoms?.cough ? (
+                          <span className="text-amber-600">
+                            {t("audits_ext.healthTab.symCough")}.{" "}
+                          </span>
+                        ) : (
+                          ""
+                        )}
                         {h.symptoms?.open_wound ? (
-                          <span className="text-rose-600 font-bold">Vết thương hở. </span>
+                          <span className="text-rose-600 font-bold">
+                            {t("audits_ext.healthTab.symOpenWound")}.{" "}
+                          </span>
                         ) : (
                           ""
                         )}
                         {h.symptoms?.diarrhea ? (
-                          <span className="text-rose-600 font-bold">Tiêu chảy. </span>
+                          <span className="text-rose-600 font-bold">
+                            {t("audits_ext.healthTab.symDiarrhea")}.{" "}
+                          </span>
                         ) : (
                           ""
                         )}
@@ -4992,7 +5254,9 @@ function AuditManagementPage() {
                         !h.symptoms?.cough &&
                         !h.symptoms?.open_wound &&
                         !h.symptoms?.diarrhea ? (
-                          <span className="text-emerald-700">Bình thường</span>
+                          <span className="text-emerald-700">
+                            {t("audits_ext.print.health.normal")}
+                          </span>
                         ) : (
                           ""
                         )}
@@ -5008,10 +5272,10 @@ function AuditManagementPage() {
                           }`}
                         >
                           {h.cleared_for_shift === "CLEARED"
-                            ? "ĐỦ ĐIỀU KIỆN"
+                            ? t("audits_ext.print.health.cleared")
                             : h.cleared_for_shift === "RESTRICTED"
-                              ? "HẠN CHẾ"
-                              : "ĐÌNH CHỈ CA"}
+                              ? t("audits_ext.print.health.restricted")
+                              : t("audits_ext.print.health.suspended")}
                         </span>
                       </td>
                       <td className="border border-slate-300 p-2 text-center">
@@ -5025,25 +5289,29 @@ function AuditManagementPage() {
 
             <div className="grid grid-cols-2 gap-8 pt-8 text-center text-xs">
               <div className="space-y-12">
-                <p className="font-bold text-slate-900">CÁN BỘ Y TẾ / GIÁM SÁT CA</p>
-                <p className="font-semibold text-slate-700">(Ký & ghi rõ họ tên)</p>
+                <p className="font-bold text-slate-900">{t("audits_ext.print.health.sigMedic")}</p>
+                <p className="font-semibold text-slate-700">
+                  {t("audits_ext.print.health.sigSignName")}
+                </p>
               </div>
               <div className="space-y-12">
-                <p className="font-bold text-slate-900">TRƯỞNG BAN AN TOÀN THỰC PHẨM</p>
-                <p className="font-semibold text-slate-700">(Ký & xác nhận)</p>
+                <p className="font-bold text-slate-900">{t("audits_ext.print.health.sigFsms")}</p>
+                <p className="font-semibold text-slate-700">
+                  {t("audits_ext.print.health.sigSignConfirm")}
+                </p>
               </div>
             </div>
           </div>
 
           <DialogFooter className="print:hidden">
             <Button variant="outline" onClick={() => setShowPrintHealthModal(false)}>
-              Đóng
+              {t("audits_ext.modals.close")}
             </Button>
             <Button
               onClick={() => triggerPrintHealthLog(healthLogs)}
               className="bg-primary text-primary-foreground font-bold"
             >
-              <FileDown className="h-4 w-4 mr-1.5" /> Xuất File PDF (BM-HEALTH-03)
+              <FileDown className="h-4 w-4 mr-1.5" /> {t("audits_ext.print.health.exportBtn")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -5064,16 +5332,16 @@ function AuditManagementPage() {
                 onClick={() => setShowWorkflowModal(false)}
                 className="text-xs"
               >
-                Đóng
+                {t("audits_ext.workflow.close")}
               </Button>
             </div>
             <div className="flex-1 overflow-auto pt-4 space-y-4">
               <p className="text-sm text-slate-600">{workflowTemplate.description}</p>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-medium">
-                <div className="rounded-lg border p-3 bg-slate-50">1. Lập kế hoạch & Checklist</div>
-                <div className="rounded-lg border p-3 bg-blue-50">2. Đánh giá độc lập</div>
-                <div className="rounded-lg border p-3 bg-amber-50">3. Ghi phát hiện & Chuyển NC</div>
-                <div className="rounded-lg border p-3 bg-emerald-50">4. Thẩm tra khắc phục CAPA</div>
+                <div className="rounded-lg border p-3 bg-slate-50">{t("audits_ext.workflow.step1")}</div>
+                <div className="rounded-lg border p-3 bg-blue-50">{t("audits_ext.workflow.step2")}</div>
+                <div className="rounded-lg border p-3 bg-amber-50">{t("audits_ext.workflow.step3")}</div>
+                <div className="rounded-lg border p-3 bg-emerald-50">{t("audits_ext.workflow.step4")}</div>
               </div>
             </div>
           </div>
