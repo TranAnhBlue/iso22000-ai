@@ -19,6 +19,9 @@ class UserOut(BaseModel):
     status: str
     must_change_password: bool = False
     temporary_password: Optional[str] = None
+    tenant_id: Optional[str] = None
+    tenant_code: Optional[str] = None
+    tenant_name: Optional[str] = None
 
 class UserCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
@@ -29,6 +32,7 @@ class UserCreate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     status: str = "Hoạt động"
+    tenant_id: Optional[str] = None
 
     @field_validator("username")
     @classmethod

@@ -13,6 +13,7 @@ class QualityObjective(Base):
     __tablename__ = "quality_objectives"
 
     objective_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), index=True, nullable=True)
     objective_code = Column(String(50), unique=True, nullable=False, index=True)
     metric_name = Column(String(255), nullable=False)
     clause_reference = Column(String(50), default="6.2", nullable=False)
@@ -36,6 +37,7 @@ class ManagementReview(Base):
     __tablename__ = "management_reviews"
 
     review_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), index=True, nullable=True)
     review_code = Column(String(50), unique=True, nullable=False, index=True)
     title = Column(String(255), nullable=False)
     meeting_date = Column(Date, default=date.today, nullable=False)

@@ -12,6 +12,7 @@ class InternalAudit(Base):
     audit_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("uuid_generate_v4()")
     )
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     audit_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     audit_type: Mapped[str] = mapped_column(String(50), default="PERIODIC", nullable=False)  # PERIODIC, UNANNOUNCED, FOLLOW_UP, PRE_CERTIFICATION
@@ -60,6 +61,7 @@ class TrainingCourse(Base):
     course_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("uuid_generate_v4()")
     )
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     course_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     category: Mapped[str] = mapped_column(String(50), default="HACCP_CCP", nullable=False)  # ISO_AWARENESS, HACCP_CCP, FOOD_HYGIENE_GMP, ALLERGEN_CONTROL, EQUIPMENT_OPERATION, EMERGENCY_RECALL
@@ -105,6 +107,7 @@ class HealthDeclarationRecord(Base):
     declaration_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("uuid_generate_v4()")
     )
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     employee_code: Mapped[str] = mapped_column(String(50), nullable=False)
     employee_name: Mapped[str] = mapped_column(String(100), nullable=False)
     department: Mapped[str] = mapped_column(String(100), nullable=False)

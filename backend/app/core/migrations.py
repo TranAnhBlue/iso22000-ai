@@ -26,6 +26,16 @@ def run_migration_sql(sql_query: str):
 
 
 MIGRATION_STATEMENTS = [
+    # Multi-tenant isolation columns on core business tables
+    "ALTER TABLE documents ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE records_retention ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE non_conformances ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE capa_records ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE internal_audits ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE training_courses ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE health_declaration_records ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE quality_objectives ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE management_reviews ADD COLUMN IF NOT EXISTS tenant_id UUID;",
     # Public registrations are requests only; an admin must activate and assign roles.
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;",

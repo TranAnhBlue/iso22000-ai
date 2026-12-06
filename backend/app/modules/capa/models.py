@@ -14,6 +14,7 @@ class NonConformance(Base):
     __tablename__ = "non_conformances"
 
     nc_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     nc_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     source: Mapped[str] = mapped_column(String(50), nullable=False, default="HACCP_CCP")  # HACCP_CCP, PRP_GMP, IQC_INCOMING, INTERNAL_AUDIT, CUSTOMER_COMPLAINT, EQUIPMENT_FAIL
@@ -43,6 +44,7 @@ class CAPARecord(Base):
     __tablename__ = "capa_records"
 
     capa_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     capa_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     nc_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("non_conformances.nc_id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

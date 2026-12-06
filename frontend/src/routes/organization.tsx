@@ -214,6 +214,7 @@ function Org() {
   });
   const [assignAdminTenant, setAssignAdminTenant] = useState<any | null>(null);
   const [assignAdminUserId, setAssignAdminUserId] = useState("");
+  const [userTenantFilter, setUserTenantFilter] = useState<string>("ALL");
   const [objectives, setObjectives] = useState<QualityObjectiveItem[]>(() =>
     initCached("/dashboard/quality-objectives", []),
   );
@@ -461,6 +462,21 @@ function Org() {
     { key: "dept", label: "Phòng ban", type: "select", options: deptNames },
     { key: "role", label: "Vai trò", type: "select", options: STANDARD_ROLES },
     {
+      key: "tenant_code",
+      label: "Doanh nghiệp",
+      hideInForm: true,
+      render: (_v: any, row: any) =>
+        row.tenant_code ? (
+          <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-200 whitespace-nowrap">
+            {row.tenant_code} — {row.tenant_name}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700 border border-purple-200 whitespace-nowrap">
+            Nền tảng (Admin Tổng)
+          </span>
+        ),
+    },
+    {
       key: "email",
       label: "Email",
       validate: (v) => {
@@ -496,11 +512,17 @@ function Org() {
     },
   ];
 
-  const totalPages = Math.ceil(users.length / pageSize) || 1;
+  const filteredUsers = useMemo(() => {
+    if (userTenantFilter === "ALL") return users;
+    if (userTenantFilter === "PLATFORM") return users.filter((u) => !u.tenant_id);
+    return users.filter((u) => u.tenant_id === userTenantFilter);
+  }, [users, userTenantFilter]);
+
+  const totalPages = Math.ceil(filteredUsers.length / pageSize) || 1;
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
-    return users.slice(start, start + pageSize);
-  }, [users, currentPage, pageSize]);
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, currentPage, pageSize]);
 
   // Handlers Phòng ban
   const handleCreateDept = async (row: Record<string, any>) => {
@@ -1552,25 +1574,25 @@ function Org() {
         <Kpi
           icon={<Award className="h-5 w-5 text-emerald-600" />}
           v={String(objectives.length || 4)}
-          l="Mục tiêu ATTP 2026"
+          l={t("org.kpi_obj")}
           sub={`${objectives.filter((o) => o.status === "ACHIEVED").length} mục tiêu đạt chuẩn · BM 03`}
         />
         <Kpi
           icon={<ShieldCheck className="h-5 w-5 text-blue-600" />}
           v={String(fstMembers.filter((m) => m.status === "ACTIVE").length)}
-          l="Đội ATTP"
+          l={t("org.kpi_fst")}
           sub={`QĐ 02/QĐ-ATTP-2026 · ${fstMembers.filter((m) => m.role === "Đội trưởng").length} Đội trưởng`}
         />
         <Kpi
           icon={<Globe className="h-5 w-5 text-teal-600" />}
           v={String(contextStats.total_parties)}
-          l="Các bên quan tâm"
+          l={t("org.kpi_parties")}
           sub={`${contextStats.internal_parties} nội bộ · ${contextStats.external_parties} bên ngoài`}
         />
         <Kpi
           icon={<MessageSquare className="h-5 w-5 text-purple-600" />}
           v={String(communications.length)}
-          l="Trao đổi thông tin"
+          l={t("org.kpi_comm")}
           sub={`${communications.filter((c) => c.status === "OPEN").length} đang mở · ${communications.filter((c) => c.action_required).length} cần xử lý`}
         />
       </div>
@@ -1589,7 +1611,7 @@ function Org() {
             }`}
           >
             <Award className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span>Chính Sách & Mục Tiêu ATTP</span>
+            <span>{t("org.tab_policy")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono font-medium">
               Điều 5.2 & 6.2
             </span>
@@ -1629,7 +1651,7 @@ function Org() {
             }`}
           >
             <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0" />
-            <span>Đội ATTP & Truyền Thông</span>
+            <span>{t("org.tab_fst")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-mono font-medium">
               Điều 5.3 & 7.4
             </span>
@@ -1649,7 +1671,7 @@ function Org() {
             }`}
           >
             <Users className="h-4 w-4 text-purple-600 shrink-0" />
-            <span>Nhân Sự & Cơ Cấu</span>
+            <span>{t("org.tab_hr")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-mono font-medium">
               Phân quyền & Sơ đồ
             </span>
@@ -1666,7 +1688,7 @@ function Org() {
               }`}
             >
               <Building2 className="h-4 w-4 text-amber-600 shrink-0" />
-              <span>Doanh Nghiệp</span>
+              <span>{t("org.tab_tenants")}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono font-medium">
                 Admin Tổng
               </span>
@@ -2400,6 +2422,30 @@ function Org() {
       {/* TAB 1: USERS */}
       {activeTab === "users" && (
         <div className="space-y-4">
+          {isPlatformAdmin && tenants.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <Building2 className="h-4 w-4 text-emerald-600" />
+                <span>{t("org.filter_tenant_label")}</span>
+              </div>
+              <select
+                value={userTenantFilter}
+                onChange={(e) => {
+                  setUserTenantFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+              >
+                <option value="ALL">{t("org.all_tenants", { count: users.length })}</option>
+                <option value="PLATFORM">{t("org.platform_scope")}</option>
+                {tenants.map((tn) => (
+                  <option key={tn.tenant_id} value={tn.tenant_id}>
+                    {tn.tenant_code} — {tn.tenant_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <CrudTable
             title="Tài khoản người dùng & Phân quyền RBAC"
             fields={userFields}

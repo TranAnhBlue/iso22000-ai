@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func, and_
 
 from app.core.database import get_db
-from app.core.dependencies import require_roles
+from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, require_roles
 from app.core.demo_data import demo_seed_enabled
 from app.modules.auth.models import User
 from app.modules.audits.models import (
@@ -110,8 +110,9 @@ def list_internal_audits(
     audit_type: Optional[str] = None,
     dept: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    q = db.query(InternalAudit)
+    q = apply_tenant_filter(db.query(InternalAudit), InternalAudit, ctx)
     if status and status != "ALL":
         q = q.filter(InternalAudit.status == status)
     if audit_type and audit_type != "ALL":
@@ -157,12 +158,14 @@ def create_internal_audit(
     payload: InternalAuditCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "auditor")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     existing = db.query(InternalAudit).filter(InternalAudit.audit_code == payload.audit_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Mã đợt đánh giá {payload.audit_code} đã tồn tại!")
 
     audit = InternalAudit(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         audit_code=payload.audit_code,
         title=payload.title,
         audit_type=payload.audit_type,

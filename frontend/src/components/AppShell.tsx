@@ -62,6 +62,7 @@ import {
 import { AIChatWidget } from "@/components/AIChatWidget";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 interface RoleQuickLink {
   to: string;
@@ -71,36 +72,36 @@ interface RoleQuickLink {
   tone: string;
 }
 
-function getRoleQuickLinks(role: string): RoleQuickLink[] {
+function getRoleQuickLinks(role: string, t: TFunction): RoleQuickLink[] {
   const r = (role || "").toLowerCase();
   // 1. Ban Giám Đốc / Người ký
   if (["management"].includes(r)) {
     return [
       {
         to: "/dashboard",
-        label: "Trung tâm điều hành & Báo cáo thí điểm",
-        sublabel: "Báo cáo KPI, cảnh báo 3 cấp & trước–sau",
+        label: t("quick_links.mgmt_dash"),
+        sublabel: t("quick_links.mgmt_dash_sub"),
         icon: LayoutDashboard,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
         to: "/documents",
-        label: "Phê duyệt ban hành SOP & Tài liệu",
-        sublabel: "Ký duyệt phiên bản hiệu lực",
+        label: t("quick_links.mgmt_docs"),
+        sublabel: t("quick_links.mgmt_docs_sub"),
         icon: FileText,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
       {
         to: "/capa",
-        label: "Phê duyệt CAPA & Theo dõi khắc phục",
-        sublabel: "Quyết định hành động khắc phục",
+        label: t("quick_links.mgmt_capa"),
+        sublabel: t("quick_links.mgmt_capa_sub"),
         icon: AlertTriangle,
         tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
       {
         to: "/audits",
-        label: "Báo cáo Đánh giá nội bộ & Đào tạo",
-        sublabel: "Giám sát hiệu lực hệ thống",
+        label: t("quick_links.mgmt_audits"),
+        sublabel: t("quick_links.mgmt_audits_sub"),
         icon: GraduationCap,
         tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
@@ -111,8 +112,8 @@ function getRoleQuickLinks(role: string): RoleQuickLink[] {
     return [
       {
         to: "/organization",
-        label: "Quản trị DN, Cơ sở, Dây chuyền & Phân quyền",
-        sublabel: "Thành viên, ca trực và kết nối nguồn",
+        label: t("quick_links.admin_org"),
+        sublabel: t("quick_links.admin_org_sub"),
         icon: Building2,
         tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
@@ -123,29 +124,29 @@ function getRoleQuickLinks(role: string): RoleQuickLink[] {
     return [
       {
         to: "/haccp",
-        label: "Kế hoạch HACCP & Giám sát CCP",
-        sublabel: "Lưu đồ, phân tích mối nguy, xác minh OCR",
+        label: t("quick_links.qa_haccp"),
+        sublabel: t("quick_links.qa_haccp_sub"),
         icon: ShieldAlert,
         tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
       },
       {
         to: "/prp",
-        label: "Chương trình tiên quyết PRP/GMP",
-        sublabel: "Lịch kiểm tra & rà soát sai lỗi",
+        label: t("quick_links.qa_prp"),
+        sublabel: t("quick_links.qa_prp_sub"),
         icon: ClipboardCheck,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
         to: "/capa",
-        label: "Xử lý NC & Soát xét CAPA",
-        sublabel: "Điều tra nguyên nhân & thẩm tra hiệu lực",
+        label: t("quick_links.qa_capa"),
+        sublabel: t("quick_links.qa_capa_sub"),
         icon: AlertTriangle,
         tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
       {
         to: "/documents",
-        label: "Soạn thảo & Kiểm soát SOP",
-        sublabel: "Phiên bản tài liệu & phân phối",
+        label: t("quick_links.qa_docs"),
+        sublabel: t("quick_links.qa_docs_sub"),
         icon: FileText,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
@@ -156,29 +157,29 @@ function getRoleQuickLinks(role: string): RoleQuickLink[] {
     return [
       {
         to: "/prp",
-        label: "Checklist vệ sinh ca trực (PRP/GMP)",
-        sublabel: "Ghi nhận & chụp ảnh minh chứng (hỗ trợ offline)",
+        label: t("quick_links.op_prp"),
+        sublabel: t("quick_links.op_prp_sub"),
         icon: ClipboardCheck,
         tone: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200/60",
       },
       {
         to: "/haccp",
-        label: "Nhập số đo CCP & Chụp sổ nhật ký",
-        sublabel: "Ghi số đo theo mẻ, lưu offline khi mất mạng",
+        label: t("quick_links.op_haccp"),
+        sublabel: t("quick_links.op_haccp_sub"),
         icon: Flame,
         tone: "text-rose-600 bg-rose-50 hover:bg-rose-100/80 border-rose-200/60",
       },
       {
         to: "/documents",
-        label: "SOP hiệu lực tại công đoạn",
-        sublabel: "Tra cứu hướng dẫn vận hành đã ban hành",
+        label: t("quick_links.qa_docs"),
+        sublabel: t("quick_links.qa_docs_sub"),
         icon: FileText,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
       {
         to: "/capa",
-        label: "Báo sự cố & Ghi hành động được giao",
-        sublabel: "Khai báo NC & nộp minh chứng khắc phục",
+        label: t("quick_links.qa_capa"),
+        sublabel: t("quick_links.qa_capa_sub"),
         icon: AlertTriangle,
         tone: "text-amber-600 bg-amber-50 hover:bg-amber-100/80 border-amber-200/60",
       },
@@ -189,15 +190,15 @@ function getRoleQuickLinks(role: string): RoleQuickLink[] {
     return [
       {
         to: "/audits",
-        label: r === "trainer" ? "Quản lý lớp & Đánh giá năng lực" : "Lịch ĐGNB & Ghi phát hiện",
-        sublabel: r === "trainer" ? "Điểm danh, học liệu & kết quả" : "Checklist đánh giá & chuyển NC",
+        label: t("quick_links.mgmt_audits"),
+        sublabel: t("quick_links.mgmt_audits_sub"),
         icon: GraduationCap,
         tone: "text-blue-600 bg-blue-50 hover:bg-blue-100/80 border-blue-200/60",
       },
       {
         to: "/documents",
-        label: "Tra cứu SOP & Hồ sơ liên quan",
-        sublabel: "Tài liệu hiệu lực trong phạm vi được giao",
+        label: t("quick_links.qa_docs"),
+        sublabel: t("quick_links.qa_docs_sub"),
         icon: FileText,
         tone: "text-purple-600 bg-purple-50 hover:bg-purple-100/80 border-purple-200/60",
       },
@@ -249,6 +250,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const [userPopoverOpen, setUserPopoverOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [platformTenants, setPlatformTenants] = useState<Array<{ tenant_id: string; tenant_code: string; tenant_name: string }>>([]);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -266,6 +268,13 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
       return;
     }
     setS(s);
+
+    if (s.isPlatformAdmin) {
+      api
+        .get("/organization/tenants")
+        .then((res) => setPlatformTenants(res.data || []))
+        .catch(() => setPlatformTenants([]));
+    }
 
     // Tự động đồng bộ chính xác dữ liệu từ CSDL (SĐT, phòng ban, vai trò thực tế)
     if (s.userId) {
@@ -680,7 +689,26 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
               <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-semibold">
                 <CheckCircle2 className="h-3 w-3" /> ISO 22000:2018
               </span>
-              {session?.memberships && session.memberships.length > 1 ? (
+              {session?.isPlatformAdmin ? (
+                <select
+                  aria-label={t("shell.select_tenant")}
+                  value={session.activeTenantId || ""}
+                  onChange={(e) => {
+                    const nextTenantId = e.target.value || null;
+                    clearApiCache();
+                    setSession({ ...session, activeTenantId: nextTenantId });
+                    window.location.reload();
+                  }}
+                  className="rounded-lg border border-purple-200 bg-purple-50/80 px-2.5 py-1 text-[11px] font-semibold text-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+                >
+                  <option value="">🌐 {t("shell.platform_admin_scope")}</option>
+                  {platformTenants.map((pt) => (
+                    <option key={pt.tenant_id} value={pt.tenant_id}>
+                      🏢 {pt.tenant_code} — {pt.tenant_name}
+                    </option>
+                  ))}
+                </select>
+              ) : session?.memberships && session.memberships.length > 1 ? (
                 <select
                   aria-label={t("shell.select_tenant")}
                   value={session.activeTenantId || ""}
@@ -715,7 +743,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                       toast.error(t("shell.switch_tenant_error"));
                     }
                   }}
-                  className="max-w-[220px] truncate rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1 text-[11px] font-semibold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                 >
                   {session.memberships.map((m) => (
                     <option key={m.tenant_id} value={m.tenant_id}>
@@ -724,16 +752,11 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                   ))}
                 </select>
               ) : session?.memberships && session.memberships.length === 1 ? (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 truncate max-w-[220px]">
-                  <Building2 className="h-3 w-3 text-emerald-600 shrink-0" />
-                  <span className="truncate">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 whitespace-nowrap">
+                  <Building2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  <span>
                     {session.memberships[0].tenant_code} — {session.memberships[0].tenant_name}
                   </span>
-                </span>
-              ) : session?.isPlatformAdmin ? (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
-                  <Building2 className="h-3 w-3 shrink-0" />
-                  {t("shell.platform_admin_scope")}
                 </span>
               ) : null}
             </div>
@@ -966,7 +989,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 </div>
 
                 <div className="p-2 space-y-1 text-xs max-h-56 overflow-y-auto">
-                  {getRoleQuickLinks(session.role).map((link, idx) => {
+                  {getRoleQuickLinks(session.role, t).map((link, idx) => {
                     const Icon = link.icon;
                     return (
                       <Link

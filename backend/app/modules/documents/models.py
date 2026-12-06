@@ -12,6 +12,7 @@ class Document(Base):
     __tablename__ = "documents"
 
     document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     doc_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     doc_title: Mapped[str] = mapped_column(String(255), nullable=False)
     doc_type: Mapped[str] = mapped_column(String(50), nullable=False)  # POLICY, MANUAL, SOP, WI, FORM, RECORD
@@ -208,6 +209,7 @@ class RecordRetention(Base):
     __tablename__ = "records_retention"
 
     retention_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     record_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)  # Mã biểu mẫu / hồ sơ ghi chép (BM01-KSHS)
     record_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Tên loại hồ sơ
     department: Mapped[str] = mapped_column(String(100), nullable=False)  # Đơn vị lưu giữ

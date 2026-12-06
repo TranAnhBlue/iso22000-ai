@@ -7,7 +7,7 @@ from app.core.authorization import AuthContext, map_legacy_role
 from app.core.dependencies import get_current_user, get_auth_context, require_permissions, require_roles
 from app.modules.auth.models import User, Role, Department
 from app.modules.auth.service import create_audit_log
-from app.modules.organization.models import InterestedParty, ContextRisk, CommunicationLog, FoodSafetyTeamMember, Membership, MembershipRole
+from app.modules.organization.models import InterestedParty, ContextRisk, CommunicationLog, FoodSafetyTeamMember, Membership, MembershipRole, Tenant
 from app.modules.organization.tenant_router import tenant_router
 from app.modules.organization.schemas import (
     UserOut, UserCreate, UserUpdate,
@@ -58,7 +58,26 @@ def _resolve_canonical_role(raw_role: str) -> str:
     return map_legacy_role(cleaned)
 
 
-def format_user_out(user: User, temporary_password: Optional[str] = None) -> UserOut:
+def _build_user_tenant_map(db: Session) -> dict[uuid.UUID, tuple[str, str, str]]:
+    """Map user_id -> (tenant_id, tenant_code, tenant_name) from default/active Membership."""
+    rows = (
+        db.query(Membership.user_id, Tenant.tenant_id, Tenant.tenant_code, Tenant.tenant_name)
+        .join(Tenant, Tenant.tenant_id == Membership.tenant_id)
+        .order_by(Membership.is_default.desc())
+        .all()
+    )
+    mapping: dict[uuid.UUID, tuple[str, str, str]] = {}
+    for u_id, t_id, t_code, t_name in rows:
+        if u_id not in mapping:
+            mapping[u_id] = (str(t_id), t_code, t_name)
+    return mapping
+
+
+def format_user_out(
+    user: User,
+    temporary_password: Optional[str] = None,
+    tenant_info: Optional[tuple[str, str, str]] = None,
+) -> UserOut:
     """Chuyển đổi User ORM sang UserOut schema an toàn về kiểu dữ liệu"""
     role_obj = user.roles[0] if user.roles else None
     role_label = role_obj.role_name if role_obj else "Chưa phân quyền"
@@ -78,6 +97,9 @@ def format_user_out(user: User, temporary_password: Optional[str] = None) -> Use
         ),
         must_change_password=bool(getattr(user, "must_change_password", False)),
         temporary_password=temporary_password,
+        tenant_id=tenant_info[0] if tenant_info else None,
+        tenant_code=tenant_info[1] if tenant_info else None,
+        tenant_name=tenant_info[2] if tenant_info else None,
     )
 
 def format_dept_out(dept: Department, count: int = 0) -> DepartmentOut:
@@ -94,12 +116,23 @@ def format_dept_out(dept: Department, count: int = 0) -> DepartmentOut:
 
 @router.get("/users", response_model=List[UserOut])
 def get_users(
+    tenant_id: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    """Lấy danh sách người dùng theo phạm vi quyền (Admin tổng: toàn hệ thống; Admin doanh nghiệp: theo tenant)."""
+    """Lấy danh sách người dùng theo phạm vi quyền (Admin tổng: toàn hệ thống hoặc lọc theo tenant; Admin doanh nghiệp: theo tenant)."""
+    effective_tenant = tenant_id or ctx.tenant_id
     if ctx.is_platform_admin:
-        users = db.query(User).order_by(User.created_at.desc()).all()
+        if effective_tenant:
+            users = (
+                db.query(User)
+                .join(Membership, Membership.user_id == User.user_id)
+                .filter(Membership.tenant_id == uuid.UUID(str(effective_tenant)))
+                .order_by(User.created_at.desc())
+                .all()
+            )
+        else:
+            users = db.query(User).order_by(User.created_at.desc()).all()
     elif ctx.tenant_id:
         users = (
             db.query(User)
@@ -110,7 +143,8 @@ def get_users(
         )
     else:
         users = db.query(User).filter(User.user_id == uuid.UUID(ctx.user_id)).all()
-    return [format_user_out(u) for u in users]
+    tenant_map = _build_user_tenant_map(db)
+    return [format_user_out(u, tenant_info=tenant_map.get(u.user_id)) for u in users]
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
@@ -164,8 +198,10 @@ def create_user(
     db.add(new_user)
     db.flush()
 
-    if ctx.tenant_id:
-        t_uuid = uuid.UUID(ctx.tenant_id)
+    target_tenant_id = payload.tenant_id or ctx.tenant_id
+    tenant_info: Optional[tuple[str, str, str]] = None
+    if target_tenant_id:
+        t_uuid = uuid.UUID(str(target_tenant_id))
         mem = Membership(
             user_id=new_user.user_id,
             tenant_id=t_uuid,
@@ -175,11 +211,14 @@ def create_user(
         db.add(mem)
         db.flush()
         db.add(MembershipRole(membership_id=mem.membership_id, role_code=canonical_role))
+        t_obj = db.query(Tenant).filter(Tenant.tenant_id == t_uuid).first()
+        if t_obj:
+            tenant_info = (str(t_obj.tenant_id), t_obj.tenant_code, t_obj.tenant_name)
 
     db.commit()
     db.refresh(new_user)
 
-    return format_user_out(new_user, temporary_password=temp_pwd)
+    return format_user_out(new_user, temporary_password=temp_pwd, tenant_info=tenant_info)
 
 @router.put("/users/{user_id}", response_model=UserOut)
 def update_user(

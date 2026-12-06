@@ -9,7 +9,7 @@ import uuid
 logger = logging.getLogger("uvicorn.error")
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_roles
+from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, get_current_user, require_roles
 from app.core.demo_data import demo_seed_enabled
 from app.modules.auth.models import User
 from app.modules.dashboard.models import QualityObjective, ManagementReview, UserReadAlert
@@ -469,8 +469,12 @@ def get_executive_alerts(
 
 # ==================== 3. QUALITY OBJECTIVES CRUD (Clause 6.2) ====================
 @router.get("/quality-objectives", response_model=List[QualityObjectiveResponse])
-def list_quality_objectives(target_year: Optional[int] = None, db: Session = Depends(get_db)):
-    query = db.query(QualityObjective)
+def list_quality_objectives(
+    target_year: Optional[int] = None,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    query = apply_tenant_filter(db.query(QualityObjective), QualityObjective, ctx)
     if query.count() == 0:
         default_objs = [
             QualityObjective(
@@ -535,11 +539,18 @@ def list_quality_objectives(target_year: Optional[int] = None, db: Session = Dep
 
 
 @router.post("/quality-objectives", response_model=QualityObjectiveResponse, status_code=status.HTTP_201_CREATED)
-def create_quality_objective(payload: QualityObjectiveCreate, db: Session = Depends(get_db)):
+def create_quality_objective(
+    payload: QualityObjectiveCreate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     existing = db.query(QualityObjective).filter(QualityObjective.objective_code == payload.objective_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Mã mục tiêu {payload.objective_code} đã tồn tại.")
-    obj = QualityObjective(**payload.model_dump())
+    obj = QualityObjective(
+        **payload.model_dump(),
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
+    )
     db.add(obj)
     db.commit()
     db.refresh(obj)
@@ -570,8 +581,11 @@ def delete_quality_objective(objective_id: uuid.UUID, db: Session = Depends(get_
 
 # ==================== 4. MANAGEMENT REVIEW CRUD (Clause 9.3) ====================
 @router.get("/management-reviews", response_model=List[ManagementReviewResponse])
-def list_management_reviews(db: Session = Depends(get_db)):
-    return db.query(ManagementReview).order_by(ManagementReview.meeting_date.desc()).all()
+def list_management_reviews(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    return apply_tenant_filter(db.query(ManagementReview), ManagementReview, ctx).order_by(ManagementReview.meeting_date.desc()).all()
 
 
 @router.get("/management-reviews/{review_id}", response_model=ManagementReviewResponse)

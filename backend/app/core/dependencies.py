@@ -236,3 +236,10 @@ def require_roles(*allowed_roles: str):
         )
 
     return role_checker
+
+
+def apply_tenant_filter(query, model, ctx: AuthContext):
+    """Filter SQLAlchemy query by active tenant_id when set; platform_admin without X-Tenant-Id sees all."""
+    if ctx.tenant_id and hasattr(model, "tenant_id"):
+        return query.filter(model.tenant_id == uuid.UUID(str(ctx.tenant_id)))
+    return query

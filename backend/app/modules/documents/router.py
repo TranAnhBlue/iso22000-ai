@@ -5,10 +5,11 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, or_
 from typing import List, Optional, Dict, Any
+import uuid
 from uuid import UUID
 from datetime import date, datetime, timezone, timedelta
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_roles
+from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, get_current_user, require_roles
 from app.core.supabase_storage import download_private_file, upload_private_file
 from app.core.authorization import has_any_role, role_codes
 from app.modules.documents.models import (
@@ -175,11 +176,12 @@ def get_documents(
     doc_type: Optional[str] = None,
     status_filter: Optional[str] = None,
     department: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách tài liệu và quy trình SOP"""
     ensure_seed_data(db)
-    query = db.query(Document)
+    query = apply_tenant_filter(db.query(Document), Document, ctx)
 
     if q:
         search = f"%{q.strip()}%"
@@ -203,6 +205,7 @@ def create_document(
     doc_in: DocumentCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "doc_controller", "management")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Tạo mới tài liệu / SOP"""
     existing = db.query(Document).filter(Document.doc_code == doc_in.doc_code).first()
@@ -229,6 +232,7 @@ def create_document(
             effective_date_val = doc_in.effective_date or date.today()
 
     new_doc = Document(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         doc_code=doc_in.doc_code,
         doc_title=doc_in.doc_title,
         doc_type=doc_in.doc_type,

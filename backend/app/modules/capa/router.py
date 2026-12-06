@@ -1,3 +1,4 @@
+import uuid
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 from datetime import date, datetime, timezone
@@ -6,7 +7,7 @@ from sqlalchemy import select, and_, or_, desc, func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.dependencies import require_roles
+from app.core.dependencies import AuthContext, get_auth_context, require_roles
 from app.core.demo_data import demo_seed_enabled
 from app.modules.auth.models import User
 from app.modules.capa.models import NonConformance, CAPARecord
@@ -145,8 +146,11 @@ def get_non_conformances(
     status: Optional[str] = Query(None),
     q: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     query = select(NonConformance).order_by(desc(NonConformance.created_at))
+    if ctx.tenant_id:
+        query = query.where(NonConformance.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if source and source != "ALL":
         query = query.where(NonConformance.source == source)
     if severity and severity != "ALL":
@@ -168,7 +172,11 @@ def get_non_conformances(
 
 
 @router.post("/ncs", response_model=NonConformanceResponse, status_code=status.HTTP_201_CREATED)
-def create_non_conformance(payload: NonConformanceCreate, db: Session = Depends(get_db)):
+def create_non_conformance(
+    payload: NonConformanceCreate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     # Check duplicate NC number
     existing = db.scalar(select(NonConformance).where(NonConformance.nc_number == payload.nc_number.strip()))
     if existing:
@@ -182,6 +190,7 @@ def create_non_conformance(payload: NonConformanceCreate, db: Session = Depends(
         )
 
     new_nc = NonConformance(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         nc_number=payload.nc_number.strip(),
         title=payload.title.strip(),
         source=payload.source,
@@ -280,8 +289,11 @@ def get_capa_records(
     nc_id: Optional[UUID] = Query(None),
     q: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     query = select(CAPARecord).order_by(desc(CAPARecord.created_at))
+    if ctx.tenant_id:
+        query = query.where(CAPARecord.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if status and status != "ALL":
         query = query.where(CAPARecord.status == status)
     if verification_status and verification_status != "ALL":
@@ -307,6 +319,7 @@ def create_capa_record(
     payload: CAPARecordCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     # Verify NC exists
     nc = db.get(NonConformance, payload.nc_id)
@@ -318,6 +331,7 @@ def create_capa_record(
         raise HTTPException(status_code=400, detail=f"Mã phiếu CAPA '{payload.capa_number}' đã tồn tại")
 
     new_capa = CAPARecord(
+        tenant_id=uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None,
         capa_number=payload.capa_number.strip(),
         nc_id=payload.nc_id,
         title=payload.title.strip(),
