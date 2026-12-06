@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
 import {
   ShieldCheck,
@@ -46,7 +47,9 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Trung Tâm Điều Hành FSMS – WCERT ISO 22000" }] }),
   component: () => (
     <AppShell module="dashboard">
-      <ExecutiveDashboard />
+      <PlatformTenantGate moduleKey="dashboard">
+        <ExecutiveDashboard />
+      </PlatformTenantGate>
     </AppShell>
   ),
 });

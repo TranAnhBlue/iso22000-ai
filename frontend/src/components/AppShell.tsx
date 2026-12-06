@@ -250,7 +250,6 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const [userPopoverOpen, setUserPopoverOpen] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [platformTenants, setPlatformTenants] = useState<Array<{ tenant_id: string; tenant_code: string; tenant_name: string }>>([]);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -268,13 +267,6 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
       return;
     }
     setS(s);
-
-    if (s.isPlatformAdmin) {
-      api
-        .get("/organization/tenants")
-        .then((res) => setPlatformTenants(res.data || []))
-        .catch(() => setPlatformTenants([]));
-    }
 
     // Tự động đồng bộ chính xác dữ liệu từ CSDL (SĐT, phòng ban, vai trò thực tế)
     if (s.userId) {
@@ -690,24 +682,10 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 <CheckCircle2 className="h-3 w-3" /> ISO 22000:2018
               </span>
               {session?.isPlatformAdmin ? (
-                <select
-                  aria-label={t("shell.select_tenant")}
-                  value={session.activeTenantId || ""}
-                  onChange={(e) => {
-                    const nextTenantId = e.target.value || null;
-                    clearApiCache();
-                    setSession({ ...session, activeTenantId: nextTenantId });
-                    window.location.reload();
-                  }}
-                  className="rounded-lg border border-purple-200 bg-purple-50/80 px-2.5 py-1 text-[11px] font-semibold text-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
-                >
-                  <option value="">🌐 {t("shell.platform_admin_scope")}</option>
-                  {platformTenants.map((pt) => (
-                    <option key={pt.tenant_id} value={pt.tenant_id}>
-                      🏢 {pt.tenant_code} — {pt.tenant_name}
-                    </option>
-                  ))}
-                </select>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-700 whitespace-nowrap">
+                  <Building2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t("shell.platform_admin_scope")}</span>
+                </span>
               ) : session?.memberships && session.memberships.length > 1 ? (
                 <select
                   aria-label={t("shell.select_tenant")}

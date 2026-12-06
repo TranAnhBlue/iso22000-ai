@@ -204,7 +204,7 @@ def require_permissions(*required_actions: str):
     """Enforce action-based permission on endpoint (BR-SEC-101)."""
 
     def permission_checker(ctx: AuthContext = Depends(get_auth_context)) -> AuthContext:
-        if ctx.has_any_permission(required_actions):
+        if ctx.is_platform_admin or ctx.has_any_permission(required_actions):
             return ctx
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -215,9 +215,11 @@ def require_permissions(*required_actions: str):
 
 
 def require_roles(*allowed_roles: str):
-    """Exact role check over AuthContext (including MembershipRole) without admin blanket bypass."""
+    """Exact role check over AuthContext (including MembershipRole); platform_admin has full module access."""
 
     def role_checker(ctx: AuthContext = Depends(get_auth_context)) -> User:
+        if ctx.is_platform_admin:
+            return ctx.user
         normalized_allowed = set()
         for r in allowed_roles:
             low = str(r or "").lower().strip()

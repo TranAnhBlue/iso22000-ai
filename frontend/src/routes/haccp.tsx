@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,9 @@ export const Route = createFileRoute("/haccp")({
   }),
   component: () => (
     <AppShell module="haccp">
-      <HACCPModule />
+      <PlatformTenantGate moduleKey="haccp">
+        <HACCPModule />
+      </PlatformTenantGate>
     </AppShell>
   ),
 });

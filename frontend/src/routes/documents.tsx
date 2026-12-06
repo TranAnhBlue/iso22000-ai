@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
 import { printHtml } from "@/lib/print";
 import { exportHtmlStringToPdf } from "@/lib/pdfExporter";
@@ -92,7 +93,9 @@ export const Route = createFileRoute("/documents")({
   }),
   component: () => (
     <AppShell module="documents">
-      <DocumentsPage />
+      <PlatformTenantGate moduleKey="documents">
+        <DocumentsPage />
+      </PlatformTenantGate>
     </AppShell>
   ),
 });

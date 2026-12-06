@@ -474,8 +474,7 @@ def list_quality_objectives(
     db: Session = Depends(get_db),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = apply_tenant_filter(db.query(QualityObjective), QualityObjective, ctx)
-    if query.count() == 0:
+    if db.query(QualityObjective).count() == 0:
         default_objs = [
             QualityObjective(
                 objective_code="OBJ-2026-01",
@@ -532,7 +531,7 @@ def list_quality_objectives(
         ]
         db.add_all(default_objs)
         db.commit()
-        query = db.query(QualityObjective)
+    query = apply_tenant_filter(db.query(QualityObjective), QualityObjective, ctx)
     if target_year:
         query = query.filter(QualityObjective.target_year == target_year)
     return query.order_by(QualityObjective.objective_code.asc()).all()

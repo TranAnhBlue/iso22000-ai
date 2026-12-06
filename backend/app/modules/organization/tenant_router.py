@@ -75,6 +75,53 @@ def list_tenants(
     return db.query(Tenant).order_by(Tenant.created_at.desc()).all()
 
 
+@tenant_router.get("/tenants/module-stats")
+def get_tenants_module_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("tenant:create", "tenant:manage")),
+):
+    """Thống kê số liệu từng module theo từng doanh nghiệp cho Admin Tổng."""
+    from sqlalchemy import func
+    from app.modules.documents.models import Document
+    from app.modules.haccp.models import HACCPPlan, PRPProgram
+    from app.modules.capa.models import NonConformance, CAPARecord
+    from app.modules.audits.models import InternalAudit
+    from app.modules.dashboard.models import QualityObjective
+
+    def _counts(model, col_name="tenant_id"):
+        col = getattr(model, col_name)
+        rows = db.query(col, func.count()).filter(col.isnot(None)).group_by(col).all()
+        return {str(k): int(v) for k, v in rows}
+
+    users_map = _counts(Membership)
+    docs_map = _counts(Document)
+    prp_map = _counts(PRPProgram)
+    haccp_map = _counts(HACCPPlan)
+    nc_map = _counts(NonConformance)
+    capa_map = _counts(CAPARecord)
+    audit_map = _counts(InternalAudit)
+    obj_map = _counts(QualityObjective)
+
+    tenants = db.query(Tenant).order_by(Tenant.tenant_code.asc()).all()
+    return [
+        {
+            "tenant_id": str(t.tenant_id),
+            "tenant_code": t.tenant_code,
+            "tenant_name": t.tenant_name,
+            "status": t.status,
+            "users_count": users_map.get(str(t.tenant_id), 0),
+            "documents_count": docs_map.get(str(t.tenant_id), 0),
+            "prp_count": prp_map.get(str(t.tenant_id), 0),
+            "haccp_plans_count": haccp_map.get(str(t.tenant_id), 0),
+            "ncs_count": nc_map.get(str(t.tenant_id), 0),
+            "capas_count": capa_map.get(str(t.tenant_id), 0),
+            "audits_count": audit_map.get(str(t.tenant_id), 0),
+            "objectives_count": obj_map.get(str(t.tenant_id), 0),
+        }
+        for t in tenants
+    ]
+
+
 @tenant_router.post("/tenants", response_model=TenantOut, status_code=status.HTTP_201_CREATED)
 def create_tenant(
     payload: TenantCreate,

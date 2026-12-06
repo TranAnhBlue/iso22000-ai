@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
+import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,9 @@ export const Route = createFileRoute("/audits")({
   }),
   component: () => (
     <AppShell module="audits">
-      <AuditManagementPage />
+      <PlatformTenantGate moduleKey="audits">
+        <AuditManagementPage />
+      </PlatformTenantGate>
     </AppShell>
   ),
 });
