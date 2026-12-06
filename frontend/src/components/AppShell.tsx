@@ -545,15 +545,14 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           >
             <div className="flex items-center justify-between font-bold text-emerald-800">
               <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600 animate-pulse" /> Trợ lý
-                AI
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600 animate-pulse" /> {t("shell.ai_assistant")}
               </span>
               <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold shadow-xs group-hover:scale-105 transition">
-                Mở chat
+                {t("shell.open_chat")}
               </span>
             </div>
             <p className="mt-1 text-slate-700 font-medium line-clamp-2 text-[11px]">
-              Trợ lý AI sẵn sàng hỗ trợ nghiệp vụ ISO 22000.
+              {t("shell.ai_ready")}
             </p>
           </button>
         </div>
@@ -909,7 +908,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded truncate">
-                        {roleLabel(session.role)}
+                        {t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}
                       </span>
                     </div>
                   </div>
@@ -937,20 +936,20 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
 
                   <div className="pt-2.5 border-t border-slate-700/80 space-y-1.5 text-xs text-slate-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-200 font-medium">Vai trò:</span>
-                      <span className="font-bold text-emerald-300">{roleLabel(session.role)}</span>
+                      <span className="text-slate-200 font-medium">{t("shell.role_label")}:</span>
+                      <span className="font-bold text-emerald-300">{t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-200 font-medium">Phòng ban:</span>
+                      <span className="text-slate-200 font-medium">{t("shell.dept_label")}:</span>
                       <span className="font-bold text-white truncate max-w-[190px]">
-                        {session.department || "Chưa cập nhật"}
+                        {session.department || t("shell.not_updated")}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-0.5">
-                      <span className="text-slate-200 font-medium">Số điện thoại:</span>
+                      <span className="text-slate-200 font-medium">{t("shell.phone_label")}:</span>
                       <span className="font-bold text-emerald-300 font-mono flex items-center gap-1">
                         <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
-                        {session.phone && session.phone.trim() ? session.phone : "Chưa cập nhật"}
+                        {session.phone && session.phone.trim() ? session.phone : t("shell.not_updated")}
                       </span>
                     </div>
                   </div>
@@ -959,9 +958,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 {/* Role-Specific Quick Action Tabs / Links */}
                 <div className="px-3 pt-3 pb-1 border-b border-slate-200 bg-slate-50">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
-                    <span>Lối tắt chuyên môn</span>
+                    <span>{t("shell.quick_links_title")}</span>
                     <span className="text-emerald-800 font-bold truncate max-w-[150px]">
-                      {roleLabel(session.role)}
+                      {t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}
                     </span>
                   </div>
                 </div>

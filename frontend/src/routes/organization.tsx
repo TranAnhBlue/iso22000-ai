@@ -192,7 +192,7 @@ function getContextRiskBadge(score: number) {
 
 function Org() {
   const { t } = useTranslation();
-  const { canEdit, isPlatformAdmin } = useModuleAccess();
+  const { canEdit, isPlatformAdmin, isTenantAdmin } = useModuleAccess();
   const [activeTab, setActiveTab] = useState<
     | "policy_objectives"
     | "users"
@@ -202,7 +202,7 @@ function Org() {
     | "risks"
     | "communications"
     | "food_safety_team"
-  >("policy_objectives");
+  >(isPlatformAdmin ? "tenants" : isTenantAdmin ? "users" : "policy_objectives");
   const [tenants, setTenants] = useState<any[]>([]);
   const [tenantModalOpen, setTenantModalOpen] = useState(false);
   const [tenantForm, setTenantForm] = useState({

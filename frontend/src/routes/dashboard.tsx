@@ -625,7 +625,7 @@ function ExecutiveDashboard() {
             onClick={() => setShowGuide(true)}
             className="gap-1.5 text-xs w-full sm:w-auto border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold shadow-sm transition-all duration-150"
           >
-            <BookOpen className="h-3.5 w-3.5 transition-colors" /> Hướng Dẫn Nghiệp Vụ
+            <BookOpen className="h-3.5 w-3.5 transition-colors" /> {t("dashboard.guide_btn")}
           </Button>
           <Button
             variant="outline"
@@ -633,14 +633,14 @@ function ExecutiveDashboard() {
             onClick={() => setShowWorkflowModal(true)}
             className="gap-1.5 text-xs w-full sm:w-auto border border-purple-400/80 bg-purple-50 text-purple-800 hover:bg-purple-600 hover:text-white hover:border-purple-600 font-bold shadow-sm transition-all duration-150"
           >
-            <Workflow className="h-3.5 w-3.5 transition-colors" /> Lưu Đồ Quy Trình Xem Xét
+            <Workflow className="h-3.5 w-3.5 transition-colors" /> {t("dashboard.workflow_btn")}
           </Button>
           <Button
             size="sm"
             onClick={() => setShowAddObjectiveModal(true)}
             className="gap-1.5 text-xs w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm"
           >
-            <Target className="h-3.5 w-3.5" /> Lập Mục Tiêu Mới
+            <Target className="h-3.5 w-3.5" /> {t("dashboard.new_objective_btn")}
           </Button>
           {selectedReview && (
             <Button
@@ -649,7 +649,7 @@ function ExecutiveDashboard() {
               onClick={() => triggerPrintManagementReview(selectedReview)}
               className="gap-1.5 text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150 w-full sm:w-auto"
             >
-              <FileDown className="h-3.5 w-3.5 transition-colors" /> Xuất PDF (BM-MR-01)
+              <FileDown className="h-3.5 w-3.5 transition-colors" /> {t("dashboard.export_pdf_btn")}
             </Button>
           )}
         </div>
@@ -661,7 +661,7 @@ function ExecutiveDashboard() {
         <div className="rounded-2xl border border-slate-200 bg-card/90 p-4 shadow-sm backdrop-blur transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Chỉ Số Tuân Thủ FSMS
+              {t("dashboard.kpi_fsms")}
             </span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold ${
@@ -676,13 +676,13 @@ function ExecutiveDashboard() {
               }`}
             >
               {stats?.health_level === "EXCELLENT"
-                ? "XUẤT SẮC"
+                ? t("dashboard.kpi_excellent")
                 : stats?.health_level === "GOOD"
-                  ? "TỐT"
+                  ? t("dashboard.kpi_good")
                   : stats?.health_level === "PENDING_DATA" ||
                       (stats?.overall_health_score ?? 0) === 0
-                    ? "CHƯA ĐÁNH GIÁ"
-                    : "CẦN LƯU Ý"}
+                    ? t("dashboard.kpi_pending")
+                    : t("dashboard.kpi_attention")}
             </span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
@@ -691,14 +691,14 @@ function ExecutiveDashboard() {
             </span>
             {(stats?.overall_health_score ?? 0) > 0 ? (
               <span className="text-xs text-emerald-700 font-bold flex items-center">
-                <TrendingUp className="h-3 w-3 mr-0.5" /> Đang vận hành
+                <TrendingUp className="h-3 w-3 mr-0.5" /> {t("dashboard.kpi_operating")}
               </span>
             ) : (
-              <span className="text-xs text-slate-600 font-semibold">Chưa có dữ liệu</span>
+              <span className="text-xs text-slate-600 font-semibold">{t("dashboard.kpi_no_data")}</span>
             )}
           </div>
           <div className="mt-1.5 text-[11px] sm:text-xs text-slate-700 font-medium">
-            Tích hợp dữ liệu 8 phân hệ
+            {t("dashboard.kpi_integrated")}
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
@@ -712,7 +712,7 @@ function ExecutiveDashboard() {
         <div className="rounded-2xl border border-slate-200 bg-card/90 p-4 shadow-sm backdrop-blur transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Kiểm Soát Điểm CCP
+              {t("dashboard.kpi_ccp")}
             </span>
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500/10 text-emerald-700">
               <ShieldCheck className="h-4 w-4" />
@@ -722,11 +722,13 @@ function ExecutiveDashboard() {
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {stats?.haccp_ccp.in_control_rate ?? 0}%
             </span>
-            <span className="text-xs text-slate-700 font-bold">An toàn</span>
+            <span className="text-xs text-slate-700 font-bold">{t("dashboard.kpi_safe")}</span>
           </div>
           <div className="mt-1.5 text-[11px] sm:text-xs text-slate-700 font-medium">
-            {stats?.haccp_ccp.total_ccps ?? 0} điểm CCP ·{" "}
-            {stats?.haccp_ccp.critical_deviations ?? 0} sai lệch
+            {t("dashboard.kpi_ccp_sub", {
+              ccps: stats?.haccp_ccp.total_ccps ?? 0,
+              devs: stats?.haccp_ccp.critical_deviations ?? 0,
+            })}
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
@@ -740,7 +742,7 @@ function ExecutiveDashboard() {
         <div className="rounded-2xl border border-slate-200 bg-card/90 p-4 shadow-sm backdrop-blur transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Hiệu Lực Khắc Phục CAPA
+              {t("dashboard.kpi_capa")}
             </span>
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-amber-500/10 text-amber-700">
               <Award className="h-4 w-4" />
@@ -750,10 +752,10 @@ function ExecutiveDashboard() {
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {stats?.capa_nc.effectiveness_rate ?? 0}%
             </span>
-            <span className="text-xs text-slate-700 font-bold">Thẩm tra</span>
+            <span className="text-xs text-slate-700 font-bold">{t("dashboard.kpi_verified")}</span>
           </div>
           <div className="mt-1.5 text-[11px] sm:text-xs text-slate-700 font-medium">
-            {stats?.capa_nc.total_capas ?? 0} phiếu khắc phục
+            {t("dashboard.kpi_capa_sub", { count: stats?.capa_nc.total_capas ?? 0 })}
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
@@ -767,7 +769,7 @@ function ExecutiveDashboard() {
         <div className="rounded-2xl border border-slate-200 bg-card/90 p-4 shadow-sm backdrop-blur transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Vệ Sinh Nhà Xưởng PRP
+              {t("dashboard.kpi_prp")}
             </span>
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500/10 text-emerald-700">
               <ClipboardCheck className="h-4 w-4" />
@@ -780,7 +782,7 @@ function ExecutiveDashboard() {
             <span className="text-xs text-slate-700 font-bold">GMP/SSOP</span>
           </div>
           <div className="mt-1.5 text-[11px] sm:text-xs text-slate-700 font-medium">
-            {stats?.prp_hygiene.total_prps ?? 0} chương trình giám sát
+            {t("dashboard.kpi_prp_sub", { count: stats?.prp_hygiene.total_prps ?? 0 })}
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
@@ -794,7 +796,7 @@ function ExecutiveDashboard() {
         <div className="rounded-2xl border border-slate-200 bg-card/90 p-4 shadow-sm backdrop-blur transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Năng Lực Nhân Sự
+              {t("dashboard.kpi_training")}
             </span>
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-500/10 text-sky-700">
               <Users className="h-4 w-4" />
@@ -804,10 +806,12 @@ function ExecutiveDashboard() {
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {stats?.audit_training_health.training_pass_rate ?? 0}%
             </span>
-            <span className="text-xs text-slate-700 font-bold">Sát hạch</span>
+            <span className="text-xs text-slate-700 font-bold">{t("dashboard.kpi_exam")}</span>
           </div>
           <div className="mt-1.5 text-[11px] sm:text-xs text-slate-700 font-medium">
-            {stats?.audit_training_health.total_learners ?? 0} nhân sự đã đánh giá
+            {t("dashboard.kpi_training_sub", {
+              count: stats?.audit_training_health.total_learners ?? 0,
+            })}
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
@@ -828,7 +832,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <Activity className="h-4 w-4" /> Tổng Quan Điều Hành & Ma Trận ATTP
+          <Activity className="h-4 w-4" /> {t("dashboard.tab_overview")}
         </button>
         <button
           onClick={() => setActiveTab("objectives")}

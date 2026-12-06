@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useTranslation } from "react-i18next";
 
 export interface CrudField {
   key: string;
@@ -65,6 +66,7 @@ export function CrudTable({
   addLabel = "Thêm bản ghi",
   canEdit = true,
 }: CrudTableProps) {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<any | null>(null);
@@ -72,6 +74,8 @@ export function CrudTable({
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+
+  const tableFields = useMemo(() => fields.filter((f) => !f.hideInTable), [fields]);
 
   // Lọc tìm kiếm
   const filteredRows = useMemo(() => {
@@ -168,19 +172,19 @@ export function CrudTable({
           <thead className="border-b bg-muted/40 font-semibold text-muted-foreground">
             <tr>
               <th className="px-4 py-3 text-center w-12">STT</th>
-              {fields.map((f) => (
+              {tableFields.map((f) => (
                 <th key={f.key} className="px-4 py-3">
                   {f.label}
                 </th>
               ))}
-              {canEdit && <th className="px-4 py-3 text-right">Thao tác</th>}
+              {canEdit && <th className="px-4 py-3 text-right">{t("common.actions", { defaultValue: "Thao tác" })}</th>}
             </tr>
           </thead>
           <tbody className="divide-y">
             {filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={fields.length + 2} className="py-8 text-center text-muted-foreground">
-                  Không có dữ liệu
+                <td colSpan={tableFields.length + 2} className="py-8 text-center text-muted-foreground">
+                  {t("common.no_data", { defaultValue: "Không có dữ liệu" })}
                 </td>
               </tr>
             ) : (
@@ -189,7 +193,7 @@ export function CrudTable({
                   <td className="px-4 py-3 text-center font-medium text-muted-foreground">
                     {index + 1}
                   </td>
-                  {fields.map((f) => (
+                  {tableFields.map((f) => (
                     <td key={f.key} className="px-4 py-3">
                       {f.render ? f.render(r[f.key], r) : (r[f.key] ?? "—")}
                     </td>

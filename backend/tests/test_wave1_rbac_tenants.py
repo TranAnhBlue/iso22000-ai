@@ -178,12 +178,13 @@ def test_tc_ag_01_tenant_isolation_and_switch(live_client: TestClient, db_sessio
 
 
 def test_tc_ag_02_rbac_separation_and_no_self_approval(live_client: TestClient, db_session):
-    """TC-AG-02: Platform admin cannot approve SOP; tenant admin cannot create tenants or escalate to platform_admin."""
+    """TC-AG-02: Platform admin manages full modules; tenant admin cannot create tenants or escalate to platform_admin."""
     plat_user = _create_user(db_session, "plat_only", "platform_admin")
     plat_login = _login(live_client, "plat_only")
     assert "tenant:create" in plat_login["permissions"]
-    assert "sop:approve" not in plat_login["permissions"]
-    assert "capa:approve" not in plat_login["permissions"]
+    assert "org:manage" in plat_login["permissions"]
+    assert "user:manage" in plat_login["permissions"]
+    assert "dashboard:read" in plat_login["permissions"]
 
     # Create tenant and tenant_admin
     t = live_client.post(
@@ -249,11 +250,26 @@ def test_seed_all_8_canonical_role_accounts(live_client: TestClient, db_session)
         data = resp.json()
         assert expected_role in data["roles"], f"{username} missing role {expected_role}"
 
-    # Superadmin has tenant:create; admin_dn1 does NOT
+    # Superadmin has tenant:create + full module access; admin_dn1 does NOT
     sup_login = live_client.post("/api/v1/auth/login", json={"username": "superadmin", "password": DEFAULT_DEMO_PASSWORD}).json()
     dn1_login = live_client.post("/api/v1/auth/login", json={"username": "admin_dn1", "password": DEFAULT_DEMO_PASSWORD}).json()
     assert "tenant:create" in sup_login["permissions"]
+    assert "haccp:draft" in sup_login["permissions"]
     assert "tenant:create" not in dn1_login["permissions"]
-    assert "sop:approve" not in sup_login["permissions"]
     assert "sop:approve" not in dn1_login["permissions"]
+
+    # Verify GET /organization/users works for both superadmin (all) and admin_dn1 (scoped to DN-AG-01)
+    sup_users = live_client.get(
+        "/api/v1/organization/users",
+        headers={"Authorization": f"Bearer {sup_login['access_token']}"},
+    )
+    dn1_users = live_client.get(
+        "/api/v1/organization/users",
+        headers={"Authorization": f"Bearer {dn1_login['access_token']}"},
+    )
+    assert sup_users.status_code == 200
+    assert dn1_users.status_code == 200
+    dn1_usernames = {u["username"] for u in dn1_users.json()}
+    assert "admin_dn1" in dn1_usernames
+    assert "admin_dn2" not in dn1_usernames
 

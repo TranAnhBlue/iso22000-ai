@@ -103,13 +103,13 @@ def get_users(
     elif ctx.tenant_id:
         users = (
             db.query(User)
-            .join(Membership, Membership.user_id == User.id)
+            .join(Membership, Membership.user_id == User.user_id)
             .filter(Membership.tenant_id == uuid.UUID(ctx.tenant_id))
             .order_by(User.created_at.desc())
             .all()
         )
     else:
-        users = db.query(User).filter(User.id == uuid.UUID(ctx.user_id)).all()
+        users = db.query(User).filter(User.user_id == uuid.UUID(ctx.user_id)).all()
     return [format_user_out(u) for u in users]
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
