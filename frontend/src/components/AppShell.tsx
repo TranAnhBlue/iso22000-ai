@@ -274,8 +274,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
         .get(`/auth/me?user_id=${s.userId}`)
         .then((res) => {
           const data = res.data;
+          const latest = getSession() || s;
           const updatedSession: Session = {
-            ...s,
+            ...latest,
             role: data.role,
             name: data.full_name,
             department: data.department,

@@ -26,9 +26,9 @@ import {
 import { WorkflowGuideModal } from "@/components/WorkflowGuideModal";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import api from "@/lib/api";
 import { useDepartments } from "@/lib/departments";
 import type { WorkflowNodeData, WorkflowEdgeData, WorkflowTemplateData } from "./types";
-import { AN_GIANG_FLOW_PRESETS, buildWorkflowFromPreset } from "./anGiangFlowTemplates";
 
 export type { WorkflowNodeData, WorkflowEdgeData, WorkflowTemplateData };
 
@@ -397,34 +397,37 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({
       <div className="flex-1 grid grid-cols-12 overflow-hidden bg-white">
         {/* Left Column: Metadata & Toolbox (Width: 3 cols) */}
         <div className="col-span-12 md:col-span-3 border-r border-slate-200 p-4 overflow-y-auto space-y-4 bg-slate-50/50">
-          {/* An Giang 4 Enterprises Excel Preset Loader */}
+          {/* Enterprise Flowchart Library Loader */}
           <div className="space-y-2 bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200 shadow-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-emerald-600" />
-              Lưu Đồ Mẫu 4 DN An Giang
+              Lưu Đồ Của Doanh Nghiệp
             </h3>
-            <select
-              defaultValue=""
-              onChange={(e) => {
-                const preset = AN_GIANG_FLOW_PRESETS.find((p) => p.id === e.target.value);
-                if (!preset) return;
-                const built = buildWorkflowFromPreset(preset);
+            <EnterpriseFlowSelector
+              onApply={(built) => {
                 setTemplate(built);
                 setSelectedNodeId(built.nodes[0]?.id ?? null);
-                toast.success(`Đã nạp mẫu: ${preset.title}`);
+                toast.success(`Đã nạp lưu đồ: ${built.title}`);
               }}
-              className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
-            >
-              <option value="">-- Chọn lưu đồ từ file Excel (12 mẫu) --</option>
-              {AN_GIANG_FLOW_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  [{p.enterprise.split(".")[0]}] {p.title}
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-emerald-800/80 leading-snug">
-              Chọn 1 trong 12 lưu đồ chuẩn (Yến Sào Bảy Núi, Ngọc Tâm, Thái Thủy, Thanh Xuân) để nạp nhanh vào Studio.
-            </p>
+              onSaveAsTemplate={async () => {
+                if (!template.code.trim() || !template.title.trim()) {
+                  toast.error("Vui lòng nhập Mã và Tên lưu đồ trước khi lưu mẫu.");
+                  return;
+                }
+                try {
+                  await api.post("/haccp/flow-templates", {
+                    template_code: template.code.trim(),
+                    template_name: template.title.trim(),
+                    description: template.description || "",
+                    nodes: template.nodes,
+                    edges: template.edges,
+                  });
+                  toast.success("Đã lưu vào Thư viện Lưu đồ của Doanh nghiệp!");
+                } catch (err: any) {
+                  toast.error(err?.response?.data?.detail || "Không thể lưu mẫu lưu đồ.");
+                }
+              }}
+            />
           </div>
 
           {/* Metadata Card */}
@@ -905,3 +908,74 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({
     </div>
   );
 };
+
+function EnterpriseFlowSelector({
+  onApply,
+  onSaveAsTemplate,
+}: {
+  onApply: (data: WorkflowTemplateData) => void;
+  onSaveAsTemplate: () => Promise<void>;
+}) {
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/haccp/flow-templates");
+      setItems(res.data || []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  return (
+    <div className="space-y-2">
+      <select
+        defaultValue=""
+        onChange={(e) => {
+          const tpl = items.find((i) => i.template_id === e.target.value);
+          if (!tpl) return;
+          onApply({
+            module: "HACCP_FLOW",
+            code: tpl.template_code,
+            title: tpl.template_name,
+            description: tpl.description || "",
+            version: "1.0",
+            nodes: tpl.nodes || [],
+            edges: tpl.edges || [],
+            status: "ACTIVE",
+          });
+        }}
+        className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+      >
+        <option value="">
+          {loading
+            ? "Đang tải lưu đồ doanh nghiệp..."
+            : `-- Chọn lưu đồ của doanh nghiệp (${items.length}) --`}
+        </option>
+        {items.map((tpl) => (
+          <option key={tpl.template_id} value={tpl.template_id}>
+            {tpl.template_code} — {tpl.template_name}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={async () => {
+          await onSaveAsTemplate();
+          load();
+        }}
+        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition"
+      >
+        + Lưu sơ đồ hiện tại thành mẫu của DN
+      </button>
+    </div>
+  );
+}

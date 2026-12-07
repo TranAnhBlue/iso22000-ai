@@ -69,6 +69,7 @@ import { toast } from "sonner";
 import logoImg from "@/assets/logo.png";
 import { LOGO_BASE64 } from "@/assets/logoBase64";
 import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder/WorkflowBuilder";
+import { useModuleAccess } from "@/lib/rbac";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { FormTemplateData } from "@/components/builder/types";
@@ -365,11 +366,15 @@ const getAiDeviationPresets = (t: (k: string) => string) => [
 // ==================== MAIN COMPONENT ====================
 function HACCPModule() {
   const { t } = useTranslation();
+  const { canEdit } = useModuleAccess();
   const AI_STEP_PRESETS = useMemo(() => getAiStepPresets(t), [t]);
   const AI_DEVIATION_PRESETS = useMemo(() => getAiDeviationPresets(t), [t]);
   const [activeTab, setActiveTab] = useState<
-    "flowchart" | "ccp_plan" | "hazards" | "logs" | "reviews" | "ipqc" | "ai"
+    "flowchart" | "ccp_plan" | "hazards" | "logs" | "reviews" | "ipqc" | "ai" | "workflow_builder"
   >("flowchart");
+  const [flowTemplates, setFlowTemplates] = useState<any[]>([]);
+  const [editingFlowTemplate, setEditingFlowTemplate] = useState<any | null>(null);
+  const [templateBuilderOpen, setTemplateBuilderOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [showWfGuide, setShowWfGuide] = useState(false);
   const { departments, users, userNames, productLines } = useOrgData();
@@ -2829,6 +2834,28 @@ function HACCPModule() {
               AI Pro
             </span>
           </button>
+
+          {/* Nhóm 5: Thư viện Lưu đồ (Workflow Builder) */}
+          <button
+            onClick={() => {
+              setActiveTab("workflow_builder");
+              api
+                .get("/haccp/flow-templates")
+                .then((res) => setFlowTemplates(res.data || []))
+                .catch(() => setFlowTemplates([]));
+            }}
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              activeTab === "workflow_builder"
+                ? "bg-white dark:bg-slate-800 text-blue-800 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700 font-black"
+                : "text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-white/60 dark:hover:bg-slate-800/60"
+            }`}
+          >
+            <Workflow className="h-4 w-4 shrink-0 text-blue-600" />
+            <span>Thư viện Lưu đồ (Workflow Builder)</span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
+              {flowTemplates.length}
+            </span>
+          </button>
         </div>
 
         {/* SUB-TABS: Khi đang ở Nhóm Kế Hoạch & Mối Nguy */}
@@ -2900,6 +2927,157 @@ function HACCPModule() {
           </div>
         )}
       </div>
+
+      {/* ==================== TAB WORKFLOW BUILDER: THƯ VIỆN LƯU ĐỒ CỦA DOANH NGHIỆP ==================== */}
+      {activeTab === "workflow_builder" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Workflow className="h-5 w-5 text-blue-600" />
+                Thư viện Lưu đồ Sản xuất của Doanh nghiệp (Workflow Builder)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tạo sẵn và lưu trữ các mẫu lưu đồ công đoạn riêng cho doanh nghiệp để tái sử dụng nhanh khi lập Kế hoạch HACCP.
+              </p>
+            </div>
+            {canEdit && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditingFlowTemplate(null);
+                  setTemplateBuilderOpen(true);
+                }}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                Tạo mẫu lưu đồ mới
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {flowTemplates.length === 0 ? (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                Doanh nghiệp chưa có mẫu lưu đồ nào. Bấm &quot;Tạo mẫu lưu đồ mới&quot; để thiết kế lưu đồ đầu tiên.
+              </div>
+            ) : (
+              flowTemplates.map((tpl) => {
+                const ccpCount = (tpl.nodes || []).filter((n: any) => n.is_ccp).length;
+                return (
+                  <div
+                    key={tpl.template_id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between space-y-3"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[11px] font-bold border border-blue-200">
+                          {tpl.template_code}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          {(tpl.nodes || []).length} bước · {ccpCount} CCP
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-sm text-slate-900 line-clamp-2">
+                        {tpl.template_name}
+                      </h4>
+                      {tpl.description && (
+                        <p className="text-xs text-slate-500 line-clamp-2">{tpl.description}</p>
+                      )}
+                      {tpl.created_by && (
+                        <div className="text-[11px] text-slate-400">
+                          Người tạo: {tpl.created_by}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                      {canEdit && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingFlowTemplate(tpl);
+                              setTemplateBuilderOpen(true);
+                            }}
+                            className="h-7 text-xs"
+                          >
+                            Chỉnh sửa
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              try {
+                                await api.delete(`/haccp/flow-templates/${tpl.template_id}`);
+                                toast.success("Đã xóa mẫu lưu đồ.");
+                                const res = await api.get("/haccp/flow-templates");
+                                setFlowTemplates(res.data || []);
+                              } catch (err: any) {
+                                toast.error(err?.response?.data?.detail || "Không thể xóa mẫu lưu đồ.");
+                              }
+                            }}
+                            className="h-7 text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
+                          >
+                            Xóa
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {templateBuilderOpen && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+                <WorkflowBuilder
+                  initialData={
+                    editingFlowTemplate
+                      ? {
+                          module: "HACCP_FLOW",
+                          code: editingFlowTemplate.template_code,
+                          title: editingFlowTemplate.template_name,
+                          description: editingFlowTemplate.description || "",
+                          version: "1.0",
+                          nodes: editingFlowTemplate.nodes || [],
+                          edges: editingFlowTemplate.edges || [],
+                          status: "ACTIVE",
+                        }
+                      : undefined
+                  }
+                  onSave={async (wf) => {
+                    const payload = {
+                      template_code: wf.code.trim(),
+                      template_name: wf.title.trim(),
+                      description: wf.description || "",
+                      nodes: wf.nodes,
+                      edges: wf.edges,
+                    };
+                    if (editingFlowTemplate) {
+                      await api.put(`/haccp/flow-templates/${editingFlowTemplate.template_id}`, payload);
+                      toast.success("Đã cập nhật mẫu lưu đồ của doanh nghiệp!");
+                    } else {
+                      await api.post("/haccp/flow-templates", payload);
+                      toast.success("Đã lưu mẫu lưu đồ mới cho doanh nghiệp!");
+                    }
+                    setTemplateBuilderOpen(false);
+                    setEditingFlowTemplate(null);
+                    const res = await api.get("/haccp/flow-templates");
+                    setFlowTemplates(res.data || []);
+                  }}
+                  onCancel={() => {
+                    setTemplateBuilderOpen(false);
+                    setEditingFlowTemplate(null);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ==================== TAB 1: KẾ HOẠCH HACCP & LƯU ĐỒ CÔNG ĐOẠN ==================== */}
       {activeTab === "flowchart" && (

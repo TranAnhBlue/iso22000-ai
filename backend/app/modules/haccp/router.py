@@ -3632,3 +3632,136 @@ def create_environmental_schedule(
     db.commit()
     db.refresh(sch)
     return sch
+
+
+# ==================== 19. ENTERPRISE FLOWCHART TEMPLATES (THƯ VIỆN LƯU ĐỒ CỦA DOANH NGHIỆP) ====================
+from pydantic import BaseModel
+
+
+class HACCPFlowTemplatePayload(BaseModel):
+    template_code: str
+    template_name: str
+    product_line: Optional[str] = None
+    description: Optional[str] = None
+    nodes: List[Dict[str, Any]] = []
+    edges: List[Dict[str, Any]] = []
+
+
+@router.get("/flow-templates")
+def list_haccp_flow_templates(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    from app.modules.haccp.models import HACCPFlowTemplate
+
+    stmt = select(HACCPFlowTemplate).order_by(HACCPFlowTemplate.template_code.asc())
+    if ctx.tenant_id:
+        stmt = stmt.where(HACCPFlowTemplate.tenant_id == uuid.UUID(str(ctx.tenant_id)))
+    rows = db.scalars(stmt).all()
+    return [
+        {
+            "template_id": str(r.template_id),
+            "tenant_id": str(r.tenant_id) if r.tenant_id else None,
+            "template_code": r.template_code,
+            "template_name": r.template_name,
+            "product_line": r.product_line,
+            "description": r.description,
+            "nodes": r.nodes or [],
+            "edges": r.edges or [],
+            "created_by": r.created_by,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/flow-templates", status_code=status.HTTP_201_CREATED)
+def create_haccp_flow_template(
+    payload: HACCPFlowTemplatePayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "qa", "qc", "fst_leader", "fs_team_leader", "haccp_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    from app.modules.haccp.models import HACCPFlowTemplate
+
+    tpl = HACCPFlowTemplate(
+        tenant_id=uuid.UUID(str(ctx.tenant_id)) if ctx.tenant_id else None,
+        template_code=payload.template_code.strip(),
+        template_name=payload.template_name.strip(),
+        product_line=payload.product_line,
+        description=payload.description,
+        nodes=payload.nodes,
+        edges=payload.edges,
+        created_by=current_user.full_name or current_user.username,
+    )
+    db.add(tpl)
+    db.commit()
+    db.refresh(tpl)
+    return {
+        "template_id": str(tpl.template_id),
+        "tenant_id": str(tpl.tenant_id) if tpl.tenant_id else None,
+        "template_code": tpl.template_code,
+        "template_name": tpl.template_name,
+        "product_line": tpl.product_line,
+        "description": tpl.description,
+        "nodes": tpl.nodes or [],
+        "edges": tpl.edges or [],
+        "created_by": tpl.created_by,
+        "created_at": tpl.created_at.isoformat() if tpl.created_at else None,
+    }
+
+
+@router.put("/flow-templates/{template_id}")
+def update_haccp_flow_template(
+    template_id: UUID,
+    payload: HACCPFlowTemplatePayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "qa", "qc", "fst_leader", "fs_team_leader", "haccp_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    from app.modules.haccp.models import HACCPFlowTemplate
+
+    tpl = db.get(HACCPFlowTemplate, template_id)
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lưu đồ mẫu.")
+    if ctx.tenant_id and tpl.tenant_id and str(tpl.tenant_id) != str(ctx.tenant_id) and not ctx.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Không có quyền sửa lưu đồ của doanh nghiệp khác.")
+    tpl.template_code = payload.template_code.strip()
+    tpl.template_name = payload.template_name.strip()
+    tpl.product_line = payload.product_line
+    tpl.description = payload.description
+    tpl.nodes = payload.nodes
+    tpl.edges = payload.edges
+    db.commit()
+    db.refresh(tpl)
+    return {
+        "template_id": str(tpl.template_id),
+        "tenant_id": str(tpl.tenant_id) if tpl.tenant_id else None,
+        "template_code": tpl.template_code,
+        "template_name": tpl.template_name,
+        "product_line": tpl.product_line,
+        "description": tpl.description,
+        "nodes": tpl.nodes or [],
+        "edges": tpl.edges or [],
+        "created_by": tpl.created_by,
+        "created_at": tpl.created_at.isoformat() if tpl.created_at else None,
+    }
+
+
+@router.delete("/flow-templates/{template_id}")
+def delete_haccp_flow_template(
+    template_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "haccp_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    from app.modules.haccp.models import HACCPFlowTemplate
+
+    tpl = db.get(HACCPFlowTemplate, template_id)
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lưu đồ mẫu.")
+    if ctx.tenant_id and tpl.tenant_id and str(tpl.tenant_id) != str(ctx.tenant_id) and not ctx.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Không có quyền xóa lưu đồ của doanh nghiệp khác.")
+    db.delete(tpl)
+    db.commit()
+    return {"message": "Đã xóa lưu đồ thành công."}

@@ -568,3 +568,21 @@ class ScheduleOccurrence(Base):
     linked_log_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+
+# ==================== 21. HACCP FLOW TEMPLATES (THƯ VIỆN LƯU ĐỒ THEO DOANH NGHIỆP) ====================
+class HACCPFlowTemplate(Base):
+    """Lưu đồ sản xuất chuẩn do từng doanh nghiệp tạo và lưu để dùng lại nhanh trong Workflow Studio."""
+    __tablename__ = "haccp_flow_templates"
+
+    template_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
+    template_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    template_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    product_line: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    nodes: Mapped[List[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
+    edges: Mapped[List[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
+    created_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+

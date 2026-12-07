@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash
 from app.modules.auth.models import Role, User
-from app.modules.haccp.models import CCPDefinition, HACCPPlan, ProcessStep
+from app.modules.haccp.models import CCPDefinition, HACCPFlowTemplate, HACCPPlan, ProcessStep
 from app.modules.organization.models import (
     Membership,
     MembershipRole,
@@ -393,6 +393,50 @@ def seed_4_enterprises_and_flowcharts(db: Session) -> Dict[str, int]:
                     db.add(ccp)
                     ccp_idx += 1
                     ccps_created += 1
+
+        # Seed per-enterprise reusable flowchart template in haccp_flow_templates
+        tpl = (
+            db.query(HACCPFlowTemplate)
+            .filter(
+                HACCPFlowTemplate.tenant_id == tenant.tenant_id,
+                HACCPFlowTemplate.template_code == f"WF-{plan_code}",
+            )
+            .first()
+        )
+        if not tpl:
+            nodes = [
+                {
+                    "id": f"node_{plan_code}_{idx}",
+                    "type": "ccp_check" if is_ccp else "process",
+                    "label": f"{idx}. {step_name}",
+                    "role": "QA / QC Giám sát" if is_ccp else "Tổ Sản Xuất",
+                    "description": desc,
+                    "is_ccp": is_ccp,
+                    "step_number": idx,
+                }
+                for idx, (step_name, is_ccp, desc) in enumerate(steps, start=1)
+            ]
+            edges = [
+                {
+                    "id": f"e_{nodes[i]['id']}_{nodes[i + 1]['id']}",
+                    "source": nodes[i]["id"],
+                    "target": nodes[i + 1]["id"],
+                    "label": "Đạt CCP -> Tiếp" if nodes[i]["is_ccp"] else "Chuyển công đoạn",
+                }
+                for i in range(len(nodes) - 1)
+            ]
+            db.add(
+                HACCPFlowTemplate(
+                    tenant_id=tenant.tenant_id,
+                    template_code=f"WF-{plan_code}",
+                    template_name=plan_name,
+                    product_line=product_line,
+                    description=f"{tenant.tenant_name} — Lưu đồ chuẩn theo tài liệu thuyết minh",
+                    nodes=nodes,
+                    edges=edges,
+                    created_by="Hệ thống ISO 22000",
+                )
+            )
 
     db.commit()
     return {

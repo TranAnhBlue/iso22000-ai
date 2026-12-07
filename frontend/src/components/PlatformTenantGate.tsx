@@ -41,19 +41,12 @@ export function PlatformTenantGate({
   const { isPlatformAdmin } = useModuleAccess();
   const [stats, setStats] = useState<TenantModuleStat[]>([]);
   const [loading, setLoading] = useState(false);
+  const [switchNonce, setSwitchNonce] = useState(0);
   const [activeTenant, setActiveTenant] = useState<{
     tenant_id: string;
     tenant_code: string;
     tenant_name: string;
-  } | null>(() => {
-    const s = getSession();
-    if (!s?.isPlatformAdmin || !s.activeTenantId) return null;
-    return {
-      tenant_id: s.activeTenantId,
-      tenant_code: s.activeTenantId,
-      tenant_name: "",
-    };
-  });
+  } | null>(null);
 
   const loadStats = async () => {
     if (!isPlatformAdmin) return;
@@ -80,19 +73,16 @@ export function PlatformTenantGate({
   };
 
   useEffect(() => {
-    loadStats();
-  }, [isPlatformAdmin]);
-
-  // Clear activeTenantId when leaving/switching modules so each module opens at its Enterprise Summary Table
-  useEffect(() => {
-    return () => {
-      const s = getSession();
-      if (s?.isPlatformAdmin && s.activeTenantId) {
-        clearApiCache();
+    const s = getSession();
+    if (s?.isPlatformAdmin) {
+      clearApiCache();
+      if (s.activeTenantId) {
         setSession({ ...s, activeTenantId: null });
       }
-    };
-  }, []);
+      setActiveTenant(null);
+    }
+    loadStats();
+  }, [isPlatformAdmin, moduleKey]);
 
   if (!isPlatformAdmin) {
     return <>{children}</>;
@@ -103,6 +93,7 @@ export function PlatformTenantGate({
     if (!s) return;
     clearApiCache();
     setSession({ ...s, activeTenantId: row.tenant_id });
+    setSwitchNonce((n) => n + 1);
     setActiveTenant({
       tenant_id: row.tenant_id,
       tenant_code: row.tenant_code,
@@ -144,7 +135,7 @@ export function PlatformTenantGate({
             {t("shell_ext.back_to_tenant_summary")}
           </Button>
         </div>
-        <div key={activeTenant.tenant_id}>{children}</div>
+        <div key={`${activeTenant.tenant_id}-${switchNonce}`}>{children}</div>
       </div>
     );
   }
