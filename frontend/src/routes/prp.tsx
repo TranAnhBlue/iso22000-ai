@@ -1625,19 +1625,6 @@ function PRPModule() {
             <Sliders className="h-4 w-4 transition-colors" />
             <span>{t("prp_ext.btn_dynamic_form")}</span>
           </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchData}
-            disabled={loading}
-            className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
-          >
-            <RefreshCw
-              className={`h-4 w-4 mr-1.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
-            />
-            {t("prp_ext.btn_refresh")}
-          </Button>
           <Button
             variant="outline"
             size="sm"

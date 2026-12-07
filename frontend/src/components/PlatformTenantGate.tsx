@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, Building2, ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowLeft, Building2, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { clearApiCache } from "@/lib/apiCache";
@@ -30,6 +30,11 @@ type ModuleStatKey =
   | "capa"
   | "audits";
 
+function getUrlTenantId(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("tenant");
+}
+
 export function PlatformTenantGate({
   moduleKey,
   children,
@@ -46,7 +51,23 @@ export function PlatformTenantGate({
     tenant_id: string;
     tenant_code: string;
     tenant_name: string;
-  } | null>(null);
+  } | null>(() => {
+    const s = getSession();
+    if (!s?.isPlatformAdmin) return null;
+    const urlTenant = getUrlTenantId();
+    if (urlTenant) {
+      if (s.activeTenantId !== urlTenant) {
+        clearApiCache();
+        setSession({ ...s, activeTenantId: urlTenant });
+      }
+      return { tenant_id: urlTenant, tenant_code: "", tenant_name: "" };
+    }
+    if (s.activeTenantId) {
+      clearApiCache();
+      setSession({ ...s, activeTenantId: null });
+    }
+    return null;
+  });
 
   const loadStats = async () => {
     if (!isPlatformAdmin) return;
@@ -55,8 +76,9 @@ export function PlatformTenantGate({
       const res = await api.get("/organization/tenants/module-stats");
       const rows: TenantModuleStat[] = res.data || [];
       setStats(rows);
-      if (activeTenant) {
-        const matched = rows.find((r) => r.tenant_id === activeTenant.tenant_id);
+      const urlTenant = getUrlTenantId();
+      if (urlTenant) {
+        const matched = rows.find((r) => r.tenant_id === urlTenant);
         if (matched) {
           setActiveTenant({
             tenant_id: matched.tenant_id,
@@ -75,11 +97,24 @@ export function PlatformTenantGate({
   useEffect(() => {
     const s = getSession();
     if (s?.isPlatformAdmin) {
-      clearApiCache();
-      if (s.activeTenantId) {
-        setSession({ ...s, activeTenantId: null });
+      const urlTenant = getUrlTenantId();
+      if (urlTenant) {
+        if (s.activeTenantId !== urlTenant) {
+          clearApiCache();
+          setSession({ ...s, activeTenantId: urlTenant });
+        }
+        setActiveTenant((prev) =>
+          prev?.tenant_id === urlTenant
+            ? prev
+            : { tenant_id: urlTenant, tenant_code: "", tenant_name: "" },
+        );
+      } else {
+        if (s.activeTenantId) {
+          clearApiCache();
+          setSession({ ...s, activeTenantId: null });
+        }
+        setActiveTenant(null);
       }
-      setActiveTenant(null);
     }
     loadStats();
   }, [isPlatformAdmin, moduleKey]);
@@ -93,6 +128,9 @@ export function PlatformTenantGate({
     if (!s) return;
     clearApiCache();
     setSession({ ...s, activeTenantId: row.tenant_id });
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", `${window.location.pathname}?tenant=${row.tenant_id}`);
+    }
     setSwitchNonce((n) => n + 1);
     setActiveTenant({
       tenant_id: row.tenant_id,
@@ -107,6 +145,9 @@ export function PlatformTenantGate({
       clearApiCache();
       setSession({ ...s, activeTenantId: null });
     }
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     setActiveTenant(null);
     loadStats();
   };
@@ -118,9 +159,9 @@ export function PlatformTenantGate({
           <div className="flex items-center gap-2 font-semibold text-purple-900">
             <Building2 className="h-4 w-4 text-purple-700 shrink-0" />
             <span>
-              {t("shell_ext.managing_tenant_data")}{" "}
+              {t("shell_ext.gate_managing_prefix")}{" "}
               <strong className="text-emerald-800">
-                {activeTenant.tenant_code}
+                {activeTenant.tenant_code || activeTenant.tenant_id}
                 {activeTenant.tenant_name ? ` — ${activeTenant.tenant_name}` : ""}
               </strong>
             </span>
@@ -132,7 +173,7 @@ export function PlatformTenantGate({
             className="h-7 gap-1.5 border-purple-300 bg-white text-xs font-semibold text-purple-800 hover:bg-purple-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            {t("shell_ext.back_to_tenant_summary")}
+            {t("shell_ext.gate_back_btn")}
           </Button>
         </div>
         <div key={`${activeTenant.tenant_id}-${switchNonce}`}>{children}</div>
@@ -143,24 +184,21 @@ export function PlatformTenantGate({
   const renderMetricCell = (row: TenantModuleStat) => {
     switch (moduleKey) {
       case "dashboard":
-        return t("shell_ext.metric_dashboard", {
+        return t("shell_ext.gate_metric_dashboard", {
           objectives: row.objectives_count,
-          haccp: row.haccp_plans_count,
+          plans: row.haccp_plans_count,
           ncs: row.ncs_count,
         });
       case "documents":
-        return t("shell_ext.metric_documents", { count: row.documents_count });
+        return t("shell_ext.gate_metric_documents", { count: row.documents_count });
       case "prp":
-        return t("shell_ext.metric_prp", { count: row.prp_count });
+        return t("shell_ext.gate_metric_prp", { count: row.prp_count });
       case "haccp":
-        return t("shell_ext.metric_haccp", { count: row.haccp_plans_count });
+        return t("shell_ext.gate_metric_haccp", { count: row.haccp_plans_count });
       case "capa":
-        return t("shell_ext.metric_capa", {
-          ncs: row.ncs_count,
-          capas: row.capas_count,
-        });
+        return t("shell_ext.gate_metric_capa", { ncs: row.ncs_count, capas: row.capas_count });
       case "audits":
-        return t("shell_ext.metric_audits", { count: row.audits_count });
+        return t("shell_ext.gate_metric_audits", { count: row.audits_count });
     }
   };
 
@@ -170,28 +208,24 @@ export function PlatformTenantGate({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="h-5 w-5 text-emerald-600" />
-            {t(`nav.${moduleKey}`)} — {t("shell_ext.tenant_stats_suffix")}
+            {t(`nav.${moduleKey}`)} — {t("shell_ext.gate_stats_title")}
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            {t("shell_ext.tenant_stats_desc")}
+            {t("shell_ext.gate_stats_desc")}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={loadStats} disabled={loading} className="gap-1.5 text-xs">
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          {t("common.refresh")}
-        </Button>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3">{t("shell_ext.col_tenant_code")}</th>
-              <th className="px-4 py-3">{t("shell_ext.col_tenant_name")}</th>
-              <th className="px-4 py-3">{t("shell_ext.col_module_metrics")}</th>
-              <th className="px-4 py-3">{t("shell_ext.col_staff")}</th>
-              <th className="px-4 py-3">{t("shell_ext.col_status")}</th>
-              <th className="px-4 py-3 text-right">{t("common.actions")}</th>
+              <th className="px-4 py-3">{t("shell_ext.gate_col_code")}</th>
+              <th className="px-4 py-3">{t("shell_ext.gate_col_name")}</th>
+              <th className="px-4 py-3">{t("shell_ext.gate_col_metrics")}</th>
+              <th className="px-4 py-3">{t("shell_ext.gate_col_users")}</th>
+              <th className="px-4 py-3">{t("shell_ext.gate_col_status")}</th>
+              <th className="px-4 py-3 text-right">{t("shell_ext.gate_col_action")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -207,7 +241,9 @@ export function PlatformTenantGate({
                   <td className="px-4 py-3 font-mono font-bold text-emerald-700">{row.tenant_code}</td>
                   <td className="px-4 py-3 font-semibold text-slate-900">{row.tenant_name}</td>
                   <td className="px-4 py-3 text-slate-700 font-medium">{renderMetricCell(row)}</td>
-                  <td className="px-4 py-3 text-slate-600">{t("shell_ext.accounts_count", { count: row.users_count })}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {t("shell_ext.gate_accounts_count", { count: row.users_count })}
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -216,7 +252,9 @@ export function PlatformTenantGate({
                           : "bg-rose-50 text-rose-700"
                       }`}
                     >
-                      {row.status === "ACTIVE" ? t("shell_ext.status_active") : t("shell_ext.status_locked")}
+                      {row.status === "ACTIVE"
+                        ? t("shell_ext.gate_status_active")
+                        : t("shell_ext.gate_status_locked")}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -225,7 +263,7 @@ export function PlatformTenantGate({
                       onClick={() => handleSelectTenant(row)}
                       className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                     >
-                      {t("shell_ext.enter_edit")}
+                      {t("shell_ext.gate_edit_btn")}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                   </td>

@@ -529,10 +529,18 @@ def seed_specialized_prp_if_empty(db: Session):
         db.commit()
 
 
+_HACCP_SEED_DONE = False
+
+
 def seed_haccp_data_if_empty(db: Session):
+    global _HACCP_SEED_DONE
+    if _HACCP_SEED_DONE:
+        return
     if not demo_seed_enabled():
+        _HACCP_SEED_DONE = True
         return
     seed_specialized_prp_if_empty(db)
+    _HACCP_SEED_DONE = True
     return
 
     # 0. Seed HACCP Plan
@@ -995,25 +1003,56 @@ def seed_haccp_data_if_empty(db: Session):
 
 # ==================== 1. KPI STATS ENDPOINT ====================
 @router.get("/stats", response_model=HACCPStatsResponse)
-def get_haccp_stats(db: Session = Depends(get_db)):
+def get_haccp_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     seed_haccp_data_if_empty(db)
+    t_uuid = uuid.UUID(str(ctx.tenant_id)) if ctx.tenant_id else None
 
-    total_steps = db.scalar(select(func.count(ProcessStep.step_id))) or 0
-    total_hazards = db.scalar(select(func.count(HazardAnalysis.hazard_id))) or 0
-    total_ccps = db.scalar(select(func.count(CCPDefinition.ccp_id))) or 0
-    active_ccps = db.scalar(select(func.count(CCPDefinition.ccp_id)).where(CCPDefinition.status == "ACTIVE")) or 0
-
-    total_logs = db.scalar(select(func.count(CCPMonitoringLog.log_id))) or 0
-    normal_logs = db.scalar(select(func.count(CCPMonitoringLog.log_id)).where(CCPMonitoringLog.status == "NORMAL")) or 0
-    warning_logs = db.scalar(select(func.count(CCPMonitoringLog.log_id)).where(CCPMonitoringLog.status == "WARNING")) or 0
-    critical_breaches = db.scalar(select(func.count(CCPMonitoringLog.log_id)).where(
+    step_q = select(func.count(ProcessStep.step_id))
+    hazard_q = select(func.count(HazardAnalysis.hazard_id))
+    ccp_q = select(func.count(CCPDefinition.ccp_id))
+    active_ccp_q = select(func.count(CCPDefinition.ccp_id)).where(CCPDefinition.status == "ACTIVE")
+    log_q = select(func.count(CCPMonitoringLog.log_id))
+    normal_log_q = select(func.count(CCPMonitoringLog.log_id)).where(CCPMonitoringLog.status == "NORMAL")
+    warning_log_q = select(func.count(CCPMonitoringLog.log_id)).where(CCPMonitoringLog.status == "WARNING")
+    crit_log_q = select(func.count(CCPMonitoringLog.log_id)).where(
         or_(CCPMonitoringLog.status == "CRITICAL", CCPMonitoringLog.is_critical_limit_exceeded == True)
-    )) or 0
+    )
+    prp_q = select(func.count(PRPProgram.program_id))
+    prp_avg_q = select(func.avg(PRPChecklistLog.compliance_rate))
+
+    if t_uuid:
+        step_q = step_q.join(HACCPPlan, HACCPPlan.plan_id == ProcessStep.plan_id).where(HACCPPlan.tenant_id == t_uuid)
+        hazard_q = (
+            hazard_q.join(ProcessStep, ProcessStep.step_id == HazardAnalysis.step_id)
+            .join(HACCPPlan, HACCPPlan.plan_id == ProcessStep.plan_id)
+            .where(HACCPPlan.tenant_id == t_uuid)
+        )
+        ccp_q = ccp_q.where(CCPDefinition.tenant_id == t_uuid)
+        active_ccp_q = active_ccp_q.where(CCPDefinition.tenant_id == t_uuid)
+        log_q = log_q.where(CCPMonitoringLog.tenant_id == t_uuid)
+        normal_log_q = normal_log_q.where(CCPMonitoringLog.tenant_id == t_uuid)
+        warning_log_q = warning_log_q.where(CCPMonitoringLog.tenant_id == t_uuid)
+        crit_log_q = crit_log_q.where(CCPMonitoringLog.tenant_id == t_uuid)
+        prp_q = prp_q.where(PRPProgram.tenant_id == t_uuid)
+        prp_avg_q = prp_avg_q.where(PRPChecklistLog.tenant_id == t_uuid)
+
+    total_steps = db.scalar(step_q) or 0
+    total_hazards = db.scalar(hazard_q) or 0
+    total_ccps = db.scalar(ccp_q) or 0
+    active_ccps = db.scalar(active_ccp_q) or 0
+
+    total_logs = db.scalar(log_q) or 0
+    normal_logs = db.scalar(normal_log_q) or 0
+    warning_logs = db.scalar(warning_log_q) or 0
+    critical_breaches = db.scalar(crit_log_q) or 0
 
     in_limit_rate = round((normal_logs + warning_logs) / total_logs * 100, 1) if total_logs > 0 else 100.0
 
-    total_prp = db.scalar(select(func.count(PRPProgram.program_id))) or 0
-    avg_compliance = db.scalar(select(func.avg(PRPChecklistLog.compliance_rate))) or 100.0
+    total_prp = db.scalar(prp_q) or 0
+    avg_compliance = db.scalar(prp_avg_q) or 100.0
 
     return HACCPStatsResponse(
         total_steps=total_steps,
@@ -1239,10 +1278,15 @@ def get_process_steps(
     q: Optional[str] = None,
     plan_id: Optional[UUID] = None,
     product_line: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(ProcessStep).order_by(ProcessStep.plan_id.asc(), ProcessStep.step_number.asc())
+    if ctx.tenant_id:
+        stmt = stmt.join(HACCPPlan, HACCPPlan.plan_id == ProcessStep.plan_id).where(
+            HACCPPlan.tenant_id == uuid.UUID(str(ctx.tenant_id))
+        )
     if q:
         stmt = stmt.where(ProcessStep.step_name.ilike(f"%{q.strip()}%"))
     if plan_id:
@@ -1547,10 +1591,17 @@ def get_hazards(
     hazard_type: Optional[str] = None,
     classification: Optional[str] = None,
     q: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(HazardAnalysis).order_by(HazardAnalysis.created_at.desc())
+    if ctx.tenant_id:
+        stmt = (
+            stmt.join(ProcessStep, ProcessStep.step_id == HazardAnalysis.step_id)
+            .join(HACCPPlan, HACCPPlan.plan_id == ProcessStep.plan_id)
+            .where(HACCPPlan.tenant_id == uuid.UUID(str(ctx.tenant_id)))
+        )
     if step_id is not None:
         stmt = stmt.where(HazardAnalysis.step_id == step_id)
     if hazard_type:
@@ -1659,10 +1710,13 @@ def delete_hazard(
 def get_ccp_definitions(
     status_filter: Optional[str] = None,
     q: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(CCPDefinition).order_by(CCPDefinition.ccp_code.asc())
+    if ctx.tenant_id:
+        stmt = stmt.where(CCPDefinition.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if status_filter:
         stmt = stmt.where(CCPDefinition.status == status_filter)
     if q:
@@ -1672,16 +1726,19 @@ def get_ccp_definitions(
         ))
     
     ccps = db.scalars(stmt).unique().all()
-    results = []
-    for c in ccps:
-        last_log = db.scalars(
-            select(CCPMonitoringLog)
-            .where(CCPMonitoringLog.ccp_id == c.ccp_id)
-            .order_by(CCPMonitoringLog.test_time.desc())
-            .limit(1)
-        ).first()
-        results.append(format_ccp_out(c, last_log))
-    return results
+    if not ccps:
+        return []
+    ccp_ids = [c.ccp_id for c in ccps]
+    all_logs = db.scalars(
+        select(CCPMonitoringLog)
+        .where(CCPMonitoringLog.ccp_id.in_(ccp_ids))
+        .order_by(CCPMonitoringLog.test_time.desc())
+    ).all()
+    last_log_map: dict[UUID, CCPMonitoringLog] = {}
+    for lg in all_logs:
+        if lg.ccp_id not in last_log_map:
+            last_log_map[lg.ccp_id] = lg
+    return [format_ccp_out(c, last_log_map.get(c.ccp_id)) for c in ccps]
 
 
 @router.post("/ccp-definitions", response_model=CCPDefinitionResponse, status_code=status.HTTP_201_CREATED)
@@ -1770,10 +1827,13 @@ def get_ccp_logs(
     batch_number: Optional[str] = None,
     status_filter: Optional[str] = None,
     hazard_group: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
     stmt = select(CCPMonitoringLog).order_by(CCPMonitoringLog.test_time.desc())
+    if ctx.tenant_id:
+        stmt = stmt.where(CCPMonitoringLog.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if ccp_id is not None:
         stmt = stmt.where(CCPMonitoringLog.ccp_id == ccp_id)
     if batch_number:

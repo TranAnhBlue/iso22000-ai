@@ -1083,19 +1083,6 @@ function DocumentsPage() {
               {t("docs_ext.btn_export_master_pdf")}
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={fetchDocuments}
-              disabled={loading}
-              className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 transition-colors ${loading ? "animate-spin text-primary" : ""}`}
-              />
-              {t("docs_ext.btn_refresh")}
-            </Button>
-
             {canEdit && (
               <Button
                 variant="outline"

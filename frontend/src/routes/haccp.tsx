@@ -3128,15 +3128,6 @@ function HACCPModule() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={handlePrintHaccpPlan}
-                      className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
-                    >
-                      <FileDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
-                      {t("haccp_ext.btn_export_plan_short")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
                       onClick={() => setDeletingPlan(currentPlan)}
                       className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
                     >
@@ -3508,19 +3499,6 @@ function HACCPModule() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setSelectedPrintPlan(currentPlan);
-                        setPrintPlanType("SINGLE_PLAN");
-                        setShowPrintPlanModal(true);
-                      }}
-                      className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5 h-7 px-2.5 shadow-xs"
-                      title={t("haccp_ext.tooltip_export_this_plan")}
-                    >
-                      <FileDown className="w-3.5 h-3.5" />
-                      {t("haccp_ext.btn_export_this_plan")}
-                    </Button>
                     <Button
                       size="sm"
                       variant="ghost"
