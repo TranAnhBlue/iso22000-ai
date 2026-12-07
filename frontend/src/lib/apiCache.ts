@@ -11,6 +11,7 @@ interface CacheItem<T> {
 }
 
 const memoryCache = new Map<string, CacheItem<any>>();
+const inflightRequests = new Map<string, Promise<any>>();
 
 export function getCacheKey(url: string, params?: Record<string, any>): string {
   const scope = getScopeKey();
@@ -33,12 +34,31 @@ export function getCachedApi<T>(url: string, params?: Record<string, any>): T | 
   const key = getCacheKey(url, params);
   const item = memoryCache.get(key);
   if (!item) return undefined;
+  if (Date.now() - item.timestamp > item.ttl) {
+    memoryCache.delete(key);
+    return undefined;
+  }
   return item.data as T;
 }
 
 export function hasCachedApi(url: string, params?: Record<string, any>): boolean {
-  const key = getCacheKey(url, params);
-  return memoryCache.has(key);
+  return getCachedApi(url, params) !== undefined;
+}
+
+/**
+ * Deduplicate concurrent identical GET requests (In-Flight Request Coalescing).
+ */
+export function coalesceRequest<T>(
+  key: string,
+  factory: () => Promise<T>,
+): Promise<T> {
+  const existing = inflightRequests.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = factory().finally(() => {
+    inflightRequests.delete(key);
+  });
+  inflightRequests.set(key, promise);
+  return promise;
 }
 
 export function setCachedApi<T>(

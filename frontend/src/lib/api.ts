@@ -1,6 +1,13 @@
 import axios from "axios";
 import { clearSession, getSession, getToken } from "./auth";
-import { setCachedApi, invalidateApiCache, clearApiCache } from "./apiCache";
+import {
+  setCachedApi,
+  invalidateApiCache,
+  clearApiCache,
+  getCachedApi,
+  getCacheKey,
+  coalesceRequest,
+} from "./apiCache";
 
 // Tự động chuẩn hóa Base URL nếu người dùng chỉ nhập domain trên Vercel
 function resolveBaseUrl(): string {
@@ -90,6 +97,26 @@ export function extractApiError(err: any, fallback = "Đã xảy ra lỗi"): str
     return detail.msg;
   }
   return err?.message || fallback;
+}
+
+/**
+ * Cached & coalesced GET helper: returns fresh cache when available and deduplicates
+ * simultaneous identical requests for the active tenant/user scope.
+ */
+export async function cachedGet<T>(
+  url: string,
+  params?: Record<string, any>,
+  options?: { forceRefresh?: boolean },
+): Promise<T> {
+  if (!options?.forceRefresh) {
+    const cached = getCachedApi<T>(url, params);
+    if (cached !== undefined) return cached;
+  }
+  const key = getCacheKey(url, params);
+  return coalesceRequest<T>(key, async () => {
+    const res = await api.get<T>(url, params ? { params } : undefined);
+    return res.data;
+  });
 }
 
 export default api;

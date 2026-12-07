@@ -63,6 +63,7 @@ import {
   Database,
 } from "lucide-react";
 import api from "@/lib/api";
+import { haccpService } from "@/services/haccpService";
 import { initCached, isCached } from "@/lib/apiCache";
 import { normalizeWorkflowForSave, workflowErrorMessage } from "@/lib/workflow";
 import { toast } from "sonner";
@@ -638,35 +639,21 @@ function HACCPModule() {
   const [aiDevLoading, setAiDevLoading] = useState(false);
   const [aiDevResults, setAiDevResults] = useState<any | null>(null);
 
-  // Fetch all data
+  // Fetch all data via HACCP Service Facade
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [sRes, plRes, stRes, hzRes, ccpRes, lgRes, revRes, mdRes, ipqcRes] =
-        await Promise.all([
-          api.get("/haccp/stats"),
-          api.get("/haccp/plans"),
-          api.get("/haccp/process-steps"),
-          api.get("/haccp/hazards"),
-          api.get("/haccp/ccp-definitions"),
-          api.get("/haccp/ccp-logs"),
-          api.get("/haccp/reviews"),
-          api.get("/haccp/metal-detector-logs"),
-          api.get("/haccp/in-process-qc-logs"),
-        ]);
-      setStats(sRes.data);
-      setPlans(plRes.data);
-      if (plRes.data.length > 0 && selectedPlanId === "ALL") {
-        // keep as ALL or select first
-      }
-      setSteps(stRes.data);
-      setHazards(hzRes.data);
-      setCcps(ccpRes.data);
-      setLogs(lgRes.data);
-      setReviews(revRes.data);
+      const bundle = await haccpService.fetchAllBundle();
+      setStats(bundle.stats);
+      setPlans(bundle.plans);
+      setSteps(bundle.steps);
+      setHazards(bundle.hazards);
+      setCcps(bundle.ccps);
+      setLogs(bundle.logs);
+      setReviews(bundle.reviews);
       setChangeRequests([]);
-      setMetalDetectorLogs(mdRes.data);
-      setInProcessLogs(ipqcRes.data);
+      setMetalDetectorLogs(bundle.metalDetectorLogs);
+      setInProcessLogs(bundle.inProcessLogs);
     } catch (err: any) {
       console.error(err);
       toast.error(t("haccp_ext.toast_load_error") + (err.response?.data?.detail || err.message));

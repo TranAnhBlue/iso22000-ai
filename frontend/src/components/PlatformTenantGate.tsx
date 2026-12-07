@@ -1,26 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, Building2, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import api from "@/lib/api";
+import type { TFunction } from "i18next";
 import { clearApiCache } from "@/lib/apiCache";
 import { getSession, setSession } from "@/lib/auth";
 import { useModuleAccess } from "@/lib/rbac";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { tenantService, type TenantModuleStat } from "@/services/tenantService";
 import { Button } from "@/components/ui/button";
 
-export interface TenantModuleStat {
-  tenant_id: string;
-  tenant_code: string;
-  tenant_name: string;
-  status: string;
-  users_count: number;
-  documents_count: number;
-  prp_count: number;
-  haccp_plans_count: number;
-  ncs_count: number;
-  capas_count: number;
-  audits_count: number;
-  objectives_count: number;
-}
+export type { TenantModuleStat };
 
 type ModuleStatKey =
   | "dashboard"
@@ -29,6 +18,23 @@ type ModuleStatKey =
   | "haccp"
   | "capa"
   | "audits";
+
+const MODULE_METRIC_STRATEGIES: Record<
+  ModuleStatKey,
+  (row: TenantModuleStat, t: TFunction) => string
+> = {
+  dashboard: (row, t) =>
+    t("shell_ext.metric_dashboard", {
+      objectives: row.objectives_count,
+      haccp: row.haccp_plans_count,
+      ncs: row.ncs_count,
+    }),
+  documents: (row, t) => t("shell_ext.metric_documents", { count: row.documents_count }),
+  prp: (row, t) => t("shell_ext.metric_prp", { count: row.prp_count }),
+  haccp: (row, t) => t("shell_ext.metric_haccp", { count: row.haccp_plans_count }),
+  capa: (row, t) => t("shell_ext.metric_capa", { ncs: row.ncs_count, capas: row.capas_count }),
+  audits: (row, t) => t("shell_ext.metric_audits", { count: row.audits_count }),
+};
 
 function getUrlTenantId(): string | null {
   if (typeof window === "undefined") return null;
@@ -44,8 +50,6 @@ export function PlatformTenantGate({
 }) {
   const { t } = useTranslation();
   const { isPlatformAdmin } = useModuleAccess();
-  const [stats, setStats] = useState<TenantModuleStat[]>([]);
-  const [loading, setLoading] = useState(false);
   const [switchNonce, setSwitchNonce] = useState(0);
   const [activeTenant, setActiveTenant] = useState<{
     tenant_id: string;
@@ -69,30 +73,25 @@ export function PlatformTenantGate({
     return null;
   });
 
-  const loadStats = async () => {
-    if (!isPlatformAdmin) return;
-    setLoading(true);
-    try {
-      const res = await api.get("/organization/tenants/module-stats");
-      const rows: TenantModuleStat[] = res.data || [];
-      setStats(rows);
-      const urlTenant = getUrlTenantId();
-      if (urlTenant) {
-        const matched = rows.find((r) => r.tenant_id === urlTenant);
-        if (matched) {
-          setActiveTenant({
-            tenant_id: matched.tenant_id,
-            tenant_code: matched.tenant_code,
-            tenant_name: matched.tenant_name,
-          });
-        }
-      }
-    } catch {
-      setStats([]);
-    } finally {
-      setLoading(false);
+  const { data: stats, loading, reload: reloadStats } = useAsyncResource<TenantModuleStat[]>(
+    () => tenantService.getModuleStats(),
+    [isPlatformAdmin],
+    [],
+    isPlatformAdmin,
+  );
+
+  useEffect(() => {
+    const urlTenant = getUrlTenantId();
+    if (!urlTenant || stats.length === 0) return;
+    const matched = stats.find((r) => r.tenant_id === urlTenant);
+    if (matched) {
+      setActiveTenant({
+        tenant_id: matched.tenant_id,
+        tenant_code: matched.tenant_code,
+        tenant_name: matched.tenant_name,
+      });
     }
-  };
+  }, [stats]);
 
   useEffect(() => {
     const s = getSession();
@@ -116,7 +115,6 @@ export function PlatformTenantGate({
         setActiveTenant(null);
       }
     }
-    loadStats();
   }, [isPlatformAdmin, moduleKey]);
 
   if (!isPlatformAdmin) {
@@ -149,7 +147,7 @@ export function PlatformTenantGate({
       window.history.replaceState({}, "", window.location.pathname);
     }
     setActiveTenant(null);
-    loadStats();
+    void reloadStats();
   };
 
   if (activeTenant) {
@@ -181,26 +179,8 @@ export function PlatformTenantGate({
     );
   }
 
-  const renderMetricCell = (row: TenantModuleStat) => {
-    switch (moduleKey) {
-      case "dashboard":
-        return t("shell_ext.metric_dashboard", {
-          objectives: row.objectives_count,
-          haccp: row.haccp_plans_count,
-          ncs: row.ncs_count,
-        });
-      case "documents":
-        return t("shell_ext.metric_documents", { count: row.documents_count });
-      case "prp":
-        return t("shell_ext.metric_prp", { count: row.prp_count });
-      case "haccp":
-        return t("shell_ext.metric_haccp", { count: row.haccp_plans_count });
-      case "capa":
-        return t("shell_ext.metric_capa", { ncs: row.ncs_count, capas: row.capas_count });
-      case "audits":
-        return t("shell_ext.metric_audits", { count: row.audits_count });
-    }
-  };
+  const renderMetricCell = (row: TenantModuleStat) =>
+    MODULE_METRIC_STRATEGIES[moduleKey](row, t);
 
   return (
     <div className="space-y-4">
