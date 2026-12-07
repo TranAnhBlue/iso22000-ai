@@ -3,7 +3,7 @@ from typing import List, Optional, Any, Dict
 from datetime import datetime, date, timezone, timedelta
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select, desc, func, and_, or_
 
 from app.core.database import get_db
@@ -1079,7 +1079,7 @@ def get_haccp_plans(
     ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(HACCPPlan).order_by(HACCPPlan.created_at.desc())
+    stmt = select(HACCPPlan).options(selectinload(HACCPPlan.steps)).order_by(HACCPPlan.created_at.desc())
     if ctx.tenant_id:
         stmt = stmt.where(HACCPPlan.tenant_id == uuid.UUID(str(ctx.tenant_id)))
     if q:

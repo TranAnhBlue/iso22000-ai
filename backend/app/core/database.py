@@ -14,7 +14,17 @@ else:
 
 DATABASE_URL = os.getenv("LOCAL_DATABASE_URL") or os.getenv("DATABASE_URL")
 
-engine = create_engine(DATABASE_URL)
+_engine_kwargs = {"pool_pre_ping": True}
+if DATABASE_URL and not DATABASE_URL.startswith("sqlite"):
+    _engine_kwargs.update(
+        {
+            "pool_size": 15,
+            "max_overflow": 20,
+            "pool_recycle": 300,
+        }
+    )
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
