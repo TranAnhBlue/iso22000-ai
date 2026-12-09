@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { AlertsControlCenterTab, PilotReportTab } from "@/components/dashboard/AlertsAndPilotTabs";
 import { useTranslation } from "react-i18next";
 import {
   ShieldCheck,
@@ -28,6 +29,8 @@ import {
   Bot,
   Target,
   Users,
+  BellRing,
+  BarChart3,
   Activity,
   AlertCircle,
   BookOpen,
@@ -209,9 +212,9 @@ interface ManagementReview {
 function ExecutiveDashboard() {
   const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
-  const [activeTab, setActiveTab] = useState<"overview" | "objectives" | "reviews" | "ai_studio">(
-    "overview",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "objectives" | "reviews" | "alerts" | "pilot" | "ai_studio"
+  >("overview");
   const [stats, setStats] = useState<ExecutiveOverviewStats | null>(() =>
     initCached("/dashboard/overview-stats", null),
   );
@@ -863,6 +866,26 @@ function ExecutiveDashboard() {
           <span className="rounded-full bg-slate-200 text-slate-800 font-bold px-1.5 py-0.5 text-[10px] sm:text-xs">
             {reviews.length}
           </span>
+        </button>
+        <button
+          onClick={() => setActiveTab("alerts")}
+          className={`flex items-center gap-1.5 sm:gap-2 border-b-2 px-3 sm:px-4 py-2.5 sm:py-3 transition shrink-0 ${
+            activeTab === "alerts"
+              ? "border-emerald-600 text-emerald-800 font-black"
+              : "border-transparent text-slate-700 font-bold hover:text-slate-900"
+          }`}
+        >
+          <BellRing className="h-4 w-4 text-rose-500" /> Cảnh báo 3 Cấp
+        </button>
+        <button
+          onClick={() => setActiveTab("pilot")}
+          className={`flex items-center gap-1.5 sm:gap-2 border-b-2 px-3 sm:px-4 py-2.5 sm:py-3 transition shrink-0 ${
+            activeTab === "pilot"
+              ? "border-emerald-600 text-emerald-800 font-black"
+              : "border-transparent text-slate-700 font-bold hover:text-slate-900"
+          }`}
+        >
+          <BarChart3 className="h-4 w-4 text-blue-600" /> Báo cáo Thí điểm
         </button>
         <button
           onClick={() => setActiveTab("ai_studio")}
@@ -1523,6 +1546,12 @@ function ExecutiveDashboard() {
             )}
           </div>
         ))}
+
+      {/* ==================== TAB: CẢNH BÁO 3 CẤP (AG-10) ==================== */}
+      {activeTab === "alerts" && <AlertsControlCenterTab />}
+
+      {/* ==================== TAB: BÁO CÁO THÍ ĐIỂM TRƯỚC – SAU (AG-15) ==================== */}
+      {activeTab === "pilot" && <PilotReportTab />}
 
       {/* ==================== TAB 4: TRỢ LÝ TRÍ TUỆ NHÂN TẠO ATTP ==================== */}
       {activeTab === "ai_studio" && (

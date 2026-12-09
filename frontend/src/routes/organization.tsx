@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
+import { ApiConnectorsPanel } from "@/components/organization/ApiConnectorsPanel";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CrudTable, Pill, type CrudField } from "@/components/CrudTable";
@@ -33,6 +34,7 @@ import {
   Phone,
   BookOpen,
   Sparkles,
+  Cpu,
   FileText,
   Check,
   TrendingUp,
@@ -203,6 +205,7 @@ function Org() {
     | "risks"
     | "communications"
     | "food_safety_team"
+    | "connectors"
   >(isPlatformAdmin ? "tenants" : isTenantAdmin ? "users" : "policy_objectives");
   const [tenants, setTenants] = useState<any[]>([]);
   const [tenantModalOpen, setTenantModalOpen] = useState(false);
@@ -1685,6 +1688,19 @@ function Org() {
             </span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab("connectors")}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
+              activeTab === "connectors"
+                ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
+            }`}
+          >
+            <Cpu className="h-4 w-4 text-blue-600 shrink-0" />
+            <span>Kết nối API / Cảm biến</span>
+          </button>
+
           {isPlatformAdmin && (
             <button
               type="button"
@@ -2167,6 +2183,9 @@ function Org() {
           </div>
         </div>
       )}
+
+      {/* TAB KẾT NỐI API / CẢM BIẾN (AG-04) */}
+      {activeTab === "connectors" && <ApiConnectorsPanel canEdit={canEdit} />}
 
       {/* TAB TENANTS (CHỈ ADMIN TỔNG) */}
       {activeTab === "tenants" && isPlatformAdmin && (

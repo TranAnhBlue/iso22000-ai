@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
+import { OcrPaperLogModal } from "@/components/haccp/OcrPaperLogModal";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  FileScan,
   Printer,
   FileDown,
   FileSpreadsheet,
@@ -583,6 +585,7 @@ function HACCPModule() {
 
   // Log Modal
   const [showLogModal, setShowLogModal] = useState(false);
+  const [showOcrModal, setShowOcrModal] = useState(false);
   const [selectedCCPForLog, setSelectedCCPForLog] = useState<CCPDefinition | null>(null);
   const [logForm, setLogForm] = useState({
     ccp_id: "",
@@ -2714,6 +2717,14 @@ function HACCPModule() {
               className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
             >
               <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_export_logs_pdf")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowOcrModal(true)}
+              className="text-xs border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-semibold shadow-sm"
+            >
+              <FileScan className="h-3.5 w-3.5 mr-1.5" /> Số hóa Nhật ký Giấy
             </Button>
             <Button
               size="sm"
@@ -6942,6 +6953,14 @@ function HACCPModule() {
         </DialogContent>
       </Dialog>
 
+      {/* ==================== MODAL: OCR PAPER LOG QC ==================== */}
+      <OcrPaperLogModal
+        open={showOcrModal}
+        onOpenChange={setShowOcrModal}
+        ccps={ccps}
+        onConfirmed={() => void fetchData()}
+      />
+
       {/* ==================== MODAL: FAST LOG ==================== */}
       <Dialog open={showLogModal} onOpenChange={setShowLogModal}>
         <DialogContent className="max-w-md bg-white border-slate-200 text-slate-900 shadow-2xl">
@@ -7105,11 +7124,23 @@ function HACCPModule() {
               }}
               initialValues={{ process_step: fillingStepForm.stepName }}
               onSubmit={async (values) => {
-                try {
-                  const sub = await formService.submitRecord({
-                    template_id: fillingStepForm.template.template_id,
-                    values_json: { ...values, process_step: fillingStepForm.stepName },
+                const payload = {
+                  template_id: fillingStepForm.template.template_id,
+                  values_json: { ...values, process_step: fillingStepForm.stepName },
+                };
+                if (typeof navigator !== "undefined" && !navigator.onLine) {
+                  enqueueOfflineItem({
+                    endpoint: "/forms/submissions",
+                    method: "POST",
+                    payload,
+                    label: `${fillingStepForm.template.form_code} (${fillingStepForm.stepName})`,
                   });
+                  toast.info(`Đang ngoại tuyến: đã lưu tạm ${fillingStepForm.template.form_code} vào hàng đợi đồng bộ.`);
+                  setFillingStepForm(null);
+                  return;
+                }
+                try {
+                  const sub = await formService.submitRecord(payload);
                   toast.success(
                     sub.bridged_record_id
                       ? `Đã cập nhật ${fillingStepForm.template.form_code} cho "${fillingStepForm.stepName}" & đồng bộ KPI!`
@@ -7120,6 +7151,17 @@ function HACCPModule() {
                     void fetchData();
                   }
                 } catch (err: any) {
+                  if (!err?.response || err?.code === "ERR_NETWORK") {
+                    enqueueOfflineItem({
+                      endpoint: "/forms/submissions",
+                      method: "POST",
+                      payload,
+                      label: `${fillingStepForm.template.form_code} (${fillingStepForm.stepName})`,
+                    });
+                    toast.info(`Mất kết nối máy chủ: đã lưu tạm ${fillingStepForm.template.form_code} để đồng bộ sau.`);
+                    setFillingStepForm(null);
+                    return;
+                  }
                   toast.error(err?.response?.data?.detail || "Không thể lưu phiếu công đoạn.");
                 }
               }}

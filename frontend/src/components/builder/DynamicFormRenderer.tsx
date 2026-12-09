@@ -592,16 +592,76 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
               )}
 
               {field.type === "PHOTO" && (
-                <div className="p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center space-y-2">
-                  <Camera className="w-6 h-6 text-slate-600 mx-auto" />
-                  <div className="text-xs text-slate-900 font-bold">
-                    Tải lên hình ảnh bằng chứng hiện trường
-                  </div>
+                <div className="p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center space-y-2.5">
+                  {typeof value === "string" && (value.startsWith("data:image/") || value.startsWith("http")) ? (
+                    <div className="relative inline-block">
+                      <img
+                        src={value}
+                        alt={field.label}
+                        className="max-h-40 rounded-lg border border-slate-200 shadow-sm mx-auto object-contain bg-white"
+                      />
+                      {!disabled && (
+                        <button
+                          type="button"
+                          onClick={() => handleChange(field.name, "")}
+                          className="mt-2 px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md"
+                        >
+                          Xóa ảnh
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <Camera className="w-6 h-6 text-slate-600 mx-auto" />
+                      <div className="text-xs text-slate-900 font-bold">
+                        Chụp ảnh hoặc tải lên hình ảnh bằng chứng hiện trường
+                      </div>
+                    </>
+                  )}
+                  {!disabled && (
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors">
+                        <Camera className="w-3.5 h-3.5" />
+                        Chụp / Chọn ảnh
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const img = new Image();
+                              img.onload = () => {
+                                const maxDim = 1024;
+                                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                                const canvas = document.createElement("canvas");
+                                canvas.width = Math.round(img.width * scale);
+                                canvas.height = Math.round(img.height * scale);
+                                const ctx = canvas.getContext("2d");
+                                if (ctx) {
+                                  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                                  handleChange(field.name, canvas.toDataURL("image/jpeg", 0.78));
+                                } else {
+                                  handleChange(field.name, String(reader.result || ""));
+                                }
+                              };
+                              img.src = String(reader.result || "");
+                            };
+                            reader.readAsDataURL(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  )}
                   <input
                     type="text"
                     disabled={disabled}
-                    value={value || ""}
-                    placeholder="Nhập đường dẫn URL ảnh hoặc ghi chú ảnh hiện trường..."
+                    value={typeof value === "string" && value.startsWith("data:image/") ? "[Đã đính kèm ảnh chụp]" : value || ""}
+                    placeholder="Hoặc nhập đường dẫn URL ảnh / ghi chú ảnh hiện trường..."
                     onChange={(e) => handleChange(field.name, e.target.value)}
                     className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 font-medium focus:border-emerald-600 focus:outline-none"
                   />

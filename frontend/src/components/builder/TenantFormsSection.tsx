@@ -17,6 +17,7 @@ import { formService } from "@/services/formService";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
 import { FormBuilderEditor } from "@/components/builder/FormBuilderEditor";
 import { printDynamicFormPdf } from "@/lib/formPrintHelper";
+import { enqueueOfflineItem } from "@/lib/offlineQueue";
 import type {
   TenantFormSubmission,
   TenantFormTemplate,
@@ -146,11 +147,23 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
 
   const handleSubmitForm = async (values: Record<string, any>) => {
     if (!fillingTemplate) return;
-    try {
-      const sub = await formService.submitRecord({
-        template_id: fillingTemplate.template_id,
-        values_json: values,
+    const payload = {
+      template_id: fillingTemplate.template_id,
+      values_json: values,
+    };
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineItem({
+        endpoint: "/forms/submissions",
+        method: "POST",
+        payload,
+        label: `Nộp phiếu ${fillingTemplate.form_code}`,
       });
+      toast.info(`Đang ngoại tuyến: đã lưu tạm phiếu ${fillingTemplate.form_code} vào hàng đợi đồng bộ.`);
+      setFillingTemplate(null);
+      return;
+    }
+    try {
+      const sub = await formService.submitRecord(payload);
       toast.success(
         sub.bridged_record_id
           ? `Đã nộp ${fillingTemplate.form_code} (${sub.overall_status}) & đồng bộ vào KPI/Cảnh báo!`
@@ -160,6 +173,17 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
       await Promise.all([reloadTemplates(), reloadSubmissions()]);
       onSubmissionSynced?.();
     } catch (err: any) {
+      if (!err?.response || err?.code === "ERR_NETWORK") {
+        enqueueOfflineItem({
+          endpoint: "/forms/submissions",
+          method: "POST",
+          payload,
+          label: `Nộp phiếu ${fillingTemplate.form_code}`,
+        });
+        toast.info(`Mất kết nối máy chủ: đã lưu tạm ${fillingTemplate.form_code} để tự động đồng bộ sau.`);
+        setFillingTemplate(null);
+        return;
+      }
       toast.error(err?.response?.data?.detail || "Không thể nộp phiếu.");
     }
   };

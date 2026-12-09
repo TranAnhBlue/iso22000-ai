@@ -13,8 +13,8 @@ import {
 import { ModuleAccessProvider } from "@/lib/rbac";
 import logoImg from "@/assets/logo.png";
 import api from "@/lib/api";
-import { clearApiCache } from "@/lib/apiCache";
-import { warmFSMSCache } from "@/lib/apiCache";
+import { clearApiCache, warmFSMSCache } from "@/lib/apiCache";
+import { flushOfflineQueue, getOfflineQueue } from "@/lib/offlineQueue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -251,6 +251,13 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const [userPopoverOpen, setUserPopoverOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() =>
+    getOfflineQueue().filter((i) => i.status !== "synced").length,
+  );
+  const [syncingQueue, setSyncingQueue] = useState(false);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -356,6 +363,40 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  // Theo dõi trạng thái mạng & hàng đợi đồng bộ ngoại tuyến
+  useEffect(() => {
+    const refreshSyncState = () => {
+      setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+      setPendingSyncCount(
+        getOfflineQueue().filter((i) => i.status !== "synced").length,
+      );
+    };
+    const handleOnline = async () => {
+      refreshSyncState();
+      const pending = getOfflineQueue().filter((i) => i.status !== "synced").length;
+      if (pending > 0) {
+        setSyncingQueue(true);
+        try {
+          await flushOfflineQueue();
+          toast.success(`Đã tự động đồng bộ ${pending} phiếu ngoại tuyến lên máy chủ.`);
+        } catch {
+          // ignore
+        } finally {
+          setSyncingQueue(false);
+          refreshSyncState();
+        }
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", refreshSyncState);
+    window.addEventListener("wcert-offline-queue-changed", refreshSyncState);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", refreshSyncState);
+      window.removeEventListener("wcert-offline-queue-changed", refreshSyncState);
+    };
+  }, []);
 
   if (!session) {
     return (
@@ -742,6 +783,64 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!isOnline) {
+                  toast.info(`Đang ngoại tuyến (${pendingSyncCount} phiếu chờ đồng bộ).`);
+                  return;
+                }
+                if (pendingSyncCount === 0 || syncingQueue) return;
+                setSyncingQueue(true);
+                try {
+                  await flushOfflineQueue();
+                  const left = getOfflineQueue().filter((i) => i.status !== "synced").length;
+                  setPendingSyncCount(left);
+                  toast.success(
+                    left === 0
+                      ? "Đã đồng bộ tất cả phiếu ngoại tuyến."
+                      : `Còn ${left} phiếu chưa đồng bộ thành công.`,
+                  );
+                } finally {
+                  setSyncingQueue(false);
+                }
+              }}
+              title={
+                isOnline
+                  ? pendingSyncCount > 0
+                    ? `Nhấn để đồng bộ ${pendingSyncCount} phiếu chờ`
+                    : "Kết nối trực tuyến ổn định"
+                  : "Đang ngoại tuyến — phiếu sẽ lưu tạm cục bộ"
+              }
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                !isOnline
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : pendingSyncCount > 0
+                  ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 cursor-pointer"
+                  : "bg-emerald-50/70 text-emerald-700 border-emerald-200/70"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  !isOnline
+                    ? "bg-amber-500 animate-pulse"
+                    : syncingQueue
+                    ? "bg-blue-500 animate-ping"
+                    : pendingSyncCount > 0
+                    ? "bg-blue-500"
+                    : "bg-emerald-500"
+                }`}
+              />
+              <span>
+                {!isOnline
+                  ? `Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ""}`
+                  : syncingQueue
+                  ? "Đang đồng bộ..."
+                  : pendingSyncCount > 0
+                  ? `Chờ đồng bộ (${pendingSyncCount})`
+                  : "Online"}
+              </span>
+            </button>
             <LanguageSwitcher compact />
             {/* NOTIFICATION POPOVER */}
             <Popover open={notifPopoverOpen} onOpenChange={setNotifPopoverOpen}>

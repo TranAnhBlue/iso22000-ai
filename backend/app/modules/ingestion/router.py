@@ -5,11 +5,13 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.authorization import AuthContext
 from app.core.database import get_db
 from app.core.dependencies import get_auth_context, require_permissions
+from app.core.repository import TenantRepository, parse_tenant_uuid
 from app.modules.haccp.measurement_service import record_ccp_measurement_atomic
 from app.modules.haccp.models import CCPDefinition
 from app.modules.ingestion.ml_predictor import replay_trend_predictions
@@ -226,6 +228,95 @@ def ingest_external_measurement(
         "nc_id": str(nc_id) if nc_id else None,
         "checkpoint": payload.source_record_id,
     }
+
+
+class SourceConnectorIn(BaseModel):
+    source_code: str
+    source_name: str
+    endpoint_url: Optional[str] = None
+    unit_mapping: Optional[Dict[str, str]] = None
+    status: str = "ACTIVE"
+
+
+@ingestion_router.get("/connectors")
+def list_source_connectors(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    repo = TenantRepository(db, SourceConnector, ctx)
+    rows = repo.query().order_by(SourceConnector.created_at.desc()).all()
+    return [
+        {
+            "connector_id": str(r.connector_id),
+            "tenant_id": str(r.tenant_id) if r.tenant_id else None,
+            "source_code": r.source_code,
+            "source_name": r.source_name,
+            "endpoint_url": r.endpoint_url,
+            "unit_mapping": r.unit_mapping or {},
+            "last_checkpoint": r.last_checkpoint,
+            "last_error": r.last_error,
+            "status": r.status,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]
+
+
+@ingestion_router.post("/connectors", status_code=status.HTTP_201_CREATED)
+def upsert_source_connector(
+    payload: SourceConnectorIn,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("organization.write", "haccp.write")),
+):
+    tenant_uuid = parse_tenant_uuid(ctx)
+    repo = TenantRepository(db, SourceConnector, ctx)
+    existing = repo.query().filter(SourceConnector.source_code == payload.source_code).first()
+    if existing:
+        existing.source_name = payload.source_name
+        existing.endpoint_url = payload.endpoint_url
+        existing.unit_mapping = payload.unit_mapping or {}
+        existing.status = payload.status
+        db.commit()
+        db.refresh(existing)
+        r = existing
+    else:
+        r = SourceConnector(
+            tenant_id=tenant_uuid,
+            source_code=payload.source_code.strip(),
+            source_name=payload.source_name.strip(),
+            endpoint_url=payload.endpoint_url,
+            unit_mapping=payload.unit_mapping or {},
+            status=payload.status,
+        )
+        db.add(r)
+        db.commit()
+        db.refresh(r)
+
+    return {
+        "connector_id": str(r.connector_id),
+        "tenant_id": str(r.tenant_id) if r.tenant_id else None,
+        "source_code": r.source_code,
+        "source_name": r.source_name,
+        "endpoint_url": r.endpoint_url,
+        "unit_mapping": r.unit_mapping or {},
+        "last_checkpoint": r.last_checkpoint,
+        "last_error": r.last_error,
+        "status": r.status,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    }
+
+
+@ingestion_router.delete("/connectors/{connector_id}")
+def delete_source_connector(
+    connector_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("organization.write", "haccp.write")),
+):
+    repo = TenantRepository(db, SourceConnector, ctx)
+    obj = repo.get_or_404("connector_id", connector_id, "Không tìm thấy cấu hình kết nối.")
+    db.delete(obj)
+    db.commit()
+    return {"status": "deleted", "connector_id": str(connector_id)}
 
 
 @ingestion_router.post("/predict-replay/{ccp_id}", response_model=PredictionReplayResponse)
