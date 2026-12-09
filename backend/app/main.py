@@ -16,6 +16,7 @@ from app.modules import (
     capa,
     audits,
     dashboard,
+    forms,
 )
 from app.modules.ingestion import ingestion_router, ai_router
 from app.modules.dashboard.alert_router import alerts_router
@@ -98,6 +99,7 @@ protected_router_specs = (
     (capa.router, "/api/v1/capa", ["CAPA & Non-Conformance"]),
     (audits.router, "/api/v1/audits", ["Internal Audit & Training"]),
     (dashboard.router, "/api/v1/dashboard", ["Executive Dashboard & Alerts"]),
+    (forms.router, "/api/v1", None),
     (ingestion_router, "/api/v1", None),
     (ai_router, "/api/v1", None),
     (alerts_router, "/api/v1", None),

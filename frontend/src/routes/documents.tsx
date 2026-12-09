@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { printHtml } from "@/lib/print";
@@ -94,7 +95,14 @@ export const Route = createFileRoute("/documents")({
   component: () => (
     <AppShell module="documents">
       <PlatformTenantGate moduleKey="documents">
-        <DocumentsPage />
+        <div className="space-y-6">
+          <DocumentsPage />
+          <TenantFormsSection
+            moduleKey="ALL"
+            title="Kho Biểu Mẫu Động Toàn Doanh Nghiệp (Form Builder)"
+            description="Quản lý, chỉnh sửa cấu trúc, điền phiếu và xuất PDF toàn bộ bộ biểu mẫu BM-02..BM-25 / GMP theo từng doanh nghiệp."
+          />
+        </div>
       </PlatformTenantGate>
     </AppShell>
   ),

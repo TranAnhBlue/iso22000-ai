@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,14 @@ export const Route = createFileRoute("/capa")({
   component: () => (
     <AppShell module="capa">
       <PlatformTenantGate moduleKey="capa">
-        <CAPAManagementPage />
+        <div className="space-y-6">
+          <CAPAManagementPage />
+          <TenantFormsSection
+            moduleKey="capa"
+            title="Biểu Mẫu Xử Lý Sai Lệch, SP Không Phù Hợp & Thu Hồi"
+            description="Phiếu xử lý sai lệch OPRP/CCP, khiếu nại ATTP, thu hồi và hành động khắc phục (tự động tạo NC khi cần)."
+          />
+        </div>
       </PlatformTenantGate>
     </AppShell>
   ),

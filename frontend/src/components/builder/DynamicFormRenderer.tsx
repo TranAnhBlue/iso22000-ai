@@ -12,10 +12,12 @@ import {
   ShieldCheck,
   FileCheck,
   X,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import type { FormField, FormTemplateData } from "./types";
+import type { FormField, FormSection, FormTemplateData } from "./types";
 
 interface DynamicFormRendererProps {
   template: FormTemplateData;
@@ -32,9 +34,15 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   disabled = false,
   initialValues = {},
 }) => {
+  const normalizedSections: FormSection[] =
+    template.sections && template.sections.length > 0
+      ? template.sections
+      : [{ id: "default", title: "", fields: template.fields || [] }];
+  const allFields: FormField[] = normalizedSections.flatMap((s) => s.fields || []);
+
   const [formValues, setFormValues] = useState<Record<string, any>>(() => {
     const initial: Record<string, any> = { ...initialValues };
-    template.fields.forEach((f) => {
+    allFields.forEach((f) => {
       if (initial[f.name] === undefined) {
         if (f.default_value !== undefined) {
           initial[f.name] = f.default_value;
@@ -44,6 +52,14 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
           initial[f.name] = 5;
         } else if (f.type === "SELECT" && f.options && f.options.length > 0) {
           initial[f.name] = f.options[0];
+        } else if (f.type === "TABLE") {
+          const emptyRow: Record<string, any> = {};
+          (f.columns || []).forEach((c) => {
+            emptyRow[c.name] = c.type === "SELECT" && c.options?.length ? c.options[0] : "";
+          });
+          initial[f.name] = [emptyRow];
+        } else if (f.type === "DAILY_MATRIX") {
+          initial[f.name] = {};
         } else {
           initial[f.name] = "";
         }
@@ -69,10 +85,15 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    template.fields.forEach((f) => {
+    allFields.forEach((f) => {
       const val = formValues[f.name];
       if (f.required) {
-        if (val === undefined || val === null || val === "") {
+        if (f.type === "TABLE") {
+          if (!Array.isArray(val) || val.length === 0) {
+            newErrors[f.name] = `Vui lòng nhập ít nhất 1 dòng cho "${f.label}"`;
+            return;
+          }
+        } else if (val === undefined || val === null || val === "") {
           newErrors[f.name] = `Vui lòng nhập "${f.label}"`;
           return;
         }
@@ -117,7 +138,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
     let totalChecks = 0;
     let passedChecks = 0;
 
-    template.fields.forEach((f) => {
+    allFields.forEach((f) => {
       if (f.type === "YESNO") {
         totalChecks++;
         if (formValues[f.name] === true) passedChecks++;
@@ -205,28 +226,220 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       </div>
 
       {/* Fields List - Scrollable Body */}
-      <div className="p-6 space-y-5 divide-y divide-slate-100 overflow-y-auto flex-1">
-        {template.fields.map((field, idx) => {
-          const value = formValues[field.name];
-          const hasError = !!errors[field.name];
-
-          return (
-            <div key={field.id} className={`pt-4 first:pt-0 space-y-2`}>
-              <div className="flex items-start justify-between gap-2">
-                <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <span className="text-slate-700 font-black">{idx + 1}.</span>
-                  <span>{field.label}</span>
-                  {field.required && <span className="text-rose-600 font-bold">*</span>}
-                </label>
-                {field.unit && (
-                  <span className="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
-                    Đơn vị: {field.unit}
-                  </span>
-                )}
+      <div className="p-6 space-y-6 overflow-y-auto flex-1">
+        {normalizedSections.map((section, sIdx) => (
+          <div key={section.id || sIdx} className="space-y-4">
+            {section.title && (
+              <div className="flex items-center gap-2 pb-1.5 border-b-2 border-emerald-500/20">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                  {section.title}
+                </h4>
               </div>
+            )}
+            <div className="space-y-4 divide-y divide-slate-100">
+              {(section.fields || []).map((field, idx) => {
+                const value = formValues[field.name];
+                const hasError = !!errors[field.name];
 
-              {/* RENDER FIELD INPUT ACCORDING TO TYPE */}
-              {field.type === "TEXT" && (
+                return (
+                  <div key={field.id} className="pt-4 first:pt-0 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <span className="text-slate-700 font-black">{idx + 1}.</span>
+                        <span>{field.label}</span>
+                        {field.required && <span className="text-rose-600 font-bold">*</span>}
+                      </label>
+                      {field.unit && (
+                        <span className="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
+                          Đơn vị: {field.unit}
+                        </span>
+                      )}
+                    </div>
+
+                    {field.type === "TABLE" && (
+                      <div className="space-y-2">
+                        <div className="overflow-x-auto rounded-xl border border-slate-200">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-700">
+                              <tr>
+                                <th className="px-2.5 py-2 w-10 text-center">TT</th>
+                                {(field.columns || []).map((col) => (
+                                  <th key={col.id || col.name} className="px-2.5 py-2 min-w-[110px]">
+                                    <div>{col.label}</div>
+                                    {(col.unit || col.min_val !== undefined || col.max_val !== undefined) && (
+                                      <div className="text-[10px] font-normal text-slate-500">
+                                        {col.unit ? `(${col.unit}) ` : ""}
+                                        {col.min_val !== undefined || col.max_val !== undefined
+                                          ? `[${col.min_val ?? "-∞"}..${col.max_val ?? "+∞"}]`
+                                          : ""}
+                                      </div>
+                                    )}
+                                  </th>
+                                ))}
+                                {!disabled && <th className="px-2 py-2 w-10" />}
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {(Array.isArray(value) ? value : []).map((row: Record<string, any>, rIdx: number) => (
+                                <tr key={rIdx} className="hover:bg-slate-50/50">
+                                  <td className="px-2.5 py-1.5 text-center font-mono text-slate-500">
+                                    {rIdx + 1}
+                                  </td>
+                                  {(field.columns || []).map((col) => {
+                                    const cellVal = row?.[col.name] ?? "";
+                                    const numVal = col.type === "NUMBER" && cellVal !== "" ? Number(cellVal) : NaN;
+                                    const isOutOfRange =
+                                      col.type === "NUMBER" &&
+                                      !isNaN(numVal) &&
+                                      ((col.min_val !== undefined && numVal < col.min_val) ||
+                                        (col.max_val !== undefined && numVal > col.max_val));
+                                    const updateCell = (nextVal: any) => {
+                                      const rows = Array.isArray(value) ? [...value] : [];
+                                      rows[rIdx] = { ...(rows[rIdx] || {}), [col.name]: nextVal };
+                                      handleChange(field.name, rows);
+                                    };
+                                    return (
+                                      <td key={col.id || col.name} className="px-1.5 py-1.5">
+                                        {col.type === "SELECT" ? (
+                                          <select
+                                            disabled={disabled}
+                                            value={cellVal}
+                                            onChange={(e) => updateCell(e.target.value)}
+                                            className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                                          >
+                                            {(col.options || ["Đạt", "Không đạt"]).map((opt) => (
+                                              <option key={opt} value={opt}>
+                                                {opt}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        ) : (
+                                          <input
+                                            type={
+                                              col.type === "NUMBER"
+                                                ? "number"
+                                                : col.type === "DATE"
+                                                  ? "date"
+                                                  : col.type === "TIME"
+                                                    ? "time"
+                                                    : "text"
+                                            }
+                                            step="any"
+                                            disabled={disabled}
+                                            value={cellVal}
+                                            onChange={(e) => updateCell(e.target.value)}
+                                            className={`w-full rounded-md border px-2 py-1 text-xs ${
+                                              isOutOfRange
+                                                ? "border-rose-500 bg-rose-50 text-rose-800 font-bold"
+                                                : "border-slate-300 bg-white"
+                                            }`}
+                                          />
+                                        )}
+                                      </td>
+                                    );
+                                  })}
+                                  {!disabled && (
+                                    <td className="px-1.5 py-1.5 text-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const rows = (Array.isArray(value) ? value : []).filter(
+                                            (_: any, i: number) => i !== rIdx,
+                                          );
+                                          handleChange(field.name, rows);
+                                        }}
+                                        className="p-1 text-slate-400 hover:text-rose-600"
+                                        title="Xóa dòng"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </td>
+                                  )}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        {!disabled && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const newRow: Record<string, any> = {};
+                              (field.columns || []).forEach((c) => {
+                                newRow[c.name] = c.type === "SELECT" && c.options?.length ? c.options[0] : "";
+                              });
+                              handleChange(field.name, [...(Array.isArray(value) ? value : []), newRow]);
+                            }}
+                            className="h-7 text-xs gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Thêm dòng / mẻ
+                          </Button>
+                        )}
+                      </div>
+                    )}
+
+                    {field.type === "DAILY_MATRIX" && (
+                      <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full text-[11px] border-collapse">
+                          <thead className="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                              <th className="px-2.5 py-2 text-left min-w-[180px] sticky left-0 bg-slate-50 z-10 border-r">
+                                Hạng mục kiểm tra
+                              </th>
+                              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                                <th key={d} className="px-1 py-1.5 text-center min-w-[26px] border-l font-mono">
+                                  {d}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {(field.options || ["Vệ sinh khu vực sản xuất"]).map((itemLabel, itemIdx) => {
+                              const matrixObj = (value && typeof value === "object" ? value : {}) as Record<string, string>;
+                              return (
+                                <tr key={itemIdx} className="hover:bg-slate-50/50">
+                                  <td className="px-2.5 py-1.5 font-medium text-slate-800 sticky left-0 bg-white z-10 border-r">
+                                    {itemLabel}
+                                  </td>
+                                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => {
+                                    const cellKey = `${itemIdx}_d${d}`;
+                                    const mark = matrixObj[cellKey] || "";
+                                    return (
+                                      <td key={d} className="p-0.5 text-center border-l">
+                                        <button
+                                          type="button"
+                                          disabled={disabled}
+                                          onClick={() => {
+                                            const next = mark === "" ? "Đ" : mark === "Đ" ? "K" : "";
+                                            handleChange(field.name, { ...matrixObj, [cellKey]: next });
+                                          }}
+                                          className={`w-6 h-6 rounded text-[10px] font-bold transition-colors ${
+                                            mark === "Đ"
+                                              ? "bg-emerald-100 text-emerald-800"
+                                              : mark === "K"
+                                                ? "bg-rose-100 text-rose-800"
+                                                : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+                                          }`}
+                                        >
+                                          {mark || "·"}
+                                        </button>
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {/* RENDER FIELD INPUT ACCORDING TO TYPE */}
+                    {field.type === "TEXT" && (
                 <input
                   type="text"
                   disabled={disabled}
@@ -407,9 +620,12 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                   {field.help_text}
                 </div>
               ) : null}
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       {/* Footer Submit Bar */}

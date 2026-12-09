@@ -1,16 +1,88 @@
+export type FormFieldType =
+  | "TEXT"
+  | "NUMBER"
+  | "TEXTAREA"
+  | "DATE"
+  | "TIME"
+  | "YESNO"
+  | "SELECT"
+  | "RATING"
+  | "SIGNATURE"
+  | "PHOTO"
+  | "TABLE"
+  | "DAILY_MATRIX";
+
+export interface FormTableColumn {
+  id: string;
+  name: string;
+  label: string;
+  type: "TEXT" | "NUMBER" | "DATE" | "TIME" | "YESNO" | "SELECT" | string;
+  unit?: string | null;
+  min_val?: number;
+  max_val?: number;
+  options?: string[];
+}
+
 export interface FormField {
   id: string;
   name: string;
   label: string;
-  type: string;
+  type: FormFieldType | string;
   placeholder?: string;
-  required: boolean;
+  required?: boolean;
   options?: string[];
   min_val?: number;
   max_val?: number;
-  unit?: string;
+  unit?: string | null;
   default_value?: any;
   help_text?: string;
+  columns?: FormTableColumn[];
+}
+
+export interface FormSection {
+  id: string;
+  title: string;
+  fields: FormField[];
+}
+
+export interface TenantFormSchema {
+  sections?: FormSection[];
+  fields?: FormField[];
+}
+
+export interface TenantFormTemplate {
+  template_id: string;
+  tenant_id?: string | null;
+  module_key: string;
+  process_step_code?: string | null;
+  form_code: string;
+  title: string;
+  description?: string | null;
+  version: string;
+  issue_date?: string | null;
+  schema_json: TenantFormSchema;
+  bridge_target: string;
+  status: string;
+  created_by_name?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  submission_count?: number;
+}
+
+export interface TenantFormSubmission {
+  submission_id: string;
+  tenant_id?: string | null;
+  template_id: string;
+  form_code: string;
+  template_title: string;
+  template_version: string;
+  schema_snapshot_json: TenantFormSchema;
+  values_json: Record<string, any>;
+  overall_status: string;
+  notes?: string | null;
+  bridged_record_id?: string | null;
+  submitted_by_name?: string | null;
+  submitted_at?: string | null;
 }
 
 export interface FormTemplateData {
@@ -20,7 +92,8 @@ export interface FormTemplateData {
   title: string;
   description?: string;
   version: string;
-  fields: FormField[];
+  fields?: FormField[];
+  sections?: FormSection[];
   status: string;
   is_approved?: boolean;
   approved_by_name?: string | null;
@@ -30,7 +103,7 @@ export interface FormTemplateData {
 
 export interface WorkflowNodeData {
   id: string;
-  type: string; // 'process', 'ccp_check', 'approval', 'decision', 'notification', 'end'
+  type: string;
   label: string;
   role?: string;
   description?: string;

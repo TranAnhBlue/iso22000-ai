@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,14 @@ export const Route = createFileRoute("/prp")({
   component: () => (
     <AppShell module="prp">
       <PlatformTenantGate moduleKey="prp">
-        <PRPModule />
+        <div className="space-y-6">
+          <PRPModule />
+          <TenantFormsSection
+            moduleKey="prp"
+            title="Biểu Mẫu Động PRP / Vệ Sinh / Kho Lạnh / Côn Trùng"
+            description="Các biểu mẫu BM vệ sinh 31 ngày, kiểm soát nước, côn trùng, bảo trì và kho lạnh của doanh nghiệp."
+          />
+        </div>
       </PlatformTenantGate>
     </AppShell>
   ),

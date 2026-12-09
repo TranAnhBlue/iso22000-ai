@@ -6,6 +6,7 @@ from app.modules import (
     capa,
     audits,
     dashboard,
+    forms,
 )
 
 __all__ = [
@@ -16,4 +17,5 @@ __all__ = [
     "capa",
     "audits",
     "dashboard",
+    "forms",
 ]

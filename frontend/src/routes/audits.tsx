@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, AIBadge } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,14 @@ export const Route = createFileRoute("/audits")({
   component: () => (
     <AppShell module="audits">
       <PlatformTenantGate moduleKey="audits">
-        <AuditManagementPage />
+        <div className="space-y-6">
+          <AuditManagementPage />
+          <TenantFormsSection
+            moduleKey="audits"
+            title="Biểu Mẫu Đào Tạo & Đánh Giá Nội Bộ"
+            description="Hồ sơ đào tạo năng lực và checklist đánh giá nội bộ theo mẫu riêng của doanh nghiệp."
+          />
+        </div>
       </PlatformTenantGate>
     </AppShell>
   ),

@@ -3,6 +3,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
+import { TenantFormsSection } from "@/components/builder/TenantFormsSection";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,14 @@ export const Route = createFileRoute("/haccp")({
   component: () => (
     <AppShell module="haccp">
       <PlatformTenantGate moduleKey="haccp">
-        <HACCPModule />
+        <div className="space-y-6">
+          <HACCPModule />
+          <TenantFormsSection
+            moduleKey="haccp"
+            title="Biểu Mẫu Giám Sát Công Đoạn, GMP & CCP (Form Builder)"
+            description="Điền phiếu kiểm soát công đoạn, GMP, OPRP/CCP theo đúng quy trình doanh nghiệp; tự động đồng bộ KPI & cảnh báo khi có sai lệch."
+          />
+        </div>
       </PlatformTenantGate>
     </AppShell>
   ),
