@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { printHtml } from "@/lib/print";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ interface SafetyEventItem {
 }
 
 export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }) {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const [events, setEvents] = useState<SafetyEventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [severityFilter, setSeverityFilter] = useState<string>("ALL");
@@ -140,20 +143,20 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
     if (lvl >= 3) {
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-0.5 text-[11px] font-bold">
-          <Siren className="w-3 h-3" /> Mức 3 — Khẩn cấp / Leo thang
+          <Siren className="w-3 h-3" /> {isEn ? "Level 3 — Critical / Escalated" : "Mức 3 — Khẩn cấp / Leo thang"}
         </span>
       );
     }
     if (lvl === 2) {
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold">
-          <AlertTriangle className="w-3 h-3" /> Mức 2 — Vượt ngưỡng CCP
+          <AlertTriangle className="w-3 h-3" /> {isEn ? "Level 2 — CCP Limit Breach" : "Mức 2 — Vượt ngưỡng CCP"}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-0.5 text-[11px] font-bold">
-        <BellRing className="w-3 h-3" /> Mức 1 — Cảnh báo sớm
+        <BellRing className="w-3 h-3" /> {isEn ? "Level 1 — Early Warning" : "Mức 1 — Cảnh báo sớm"}
       </span>
     );
   };
@@ -165,20 +168,25 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
           <div>
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-rose-600" />
-              Trung tâm Cảnh báo 3 Cấp & Leo thang SLA (AG-10)
+              {isEn
+                ? "3-Level Alert Control Center & SLA Escalation (AG-10)"
+                : "Trung tâm Cảnh báo 3 Cấp & Leo thang SLA (AG-10)"}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Theo dõi cảnh báo sớm (Mức 1), vượt ngưỡng giới hạn tới hạn (Mức 2) và leo thang quá hạn SLA / tái diễn (Mức 3).
+              {isEn
+                ? "Monitor early warnings (Level 1), CCP limit breaches (Level 2), and SLA overdue / recurring escalations (Level 3)."
+                : "Theo dõi cảnh báo sớm (Mức 1), vượt ngưỡng giới hạn tới hạn (Mức 2) và leo thang quá hạn SLA / tái diễn (Mức 3)."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit && (
               <>
                 <Button size="sm" variant="outline" onClick={handleEscalateCheck} className="gap-1.5 text-xs">
-                  <Clock className="h-3.5 w-3.5 text-rose-600" /> Rà soát leo thang SLA
+                  <Clock className="h-3.5 w-3.5 text-rose-600" />{" "}
+                  {isEn ? "Check SLA Escalation" : "Rà soát leo thang SLA"}
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleRetryOutbox} className="gap-1.5 text-xs">
-                  <Send className="h-3.5 w-3.5 text-blue-600" /> Gửi lại Outbox
+                  <Send className="h-3.5 w-3.5 text-blue-600" /> {isEn ? "Retry Outbox" : "Gửi lại Outbox"}
                 </Button>
               </>
             )}
@@ -188,7 +196,7 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
               onClick={() => setShowSubPanel((v) => !v)}
               className="gap-1.5 text-xs"
             >
-              <BellRing className="h-3.5 w-3.5" /> Kênh nhận thông báo
+              <BellRing className="h-3.5 w-3.5" /> {isEn ? "Notification Channels" : "Kênh nhận thông báo"}
             </Button>
             <Button size="sm" variant="ghost" onClick={loadAlerts} disabled={loading} className="gap-1 text-xs">
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -339,6 +347,8 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
 }
 
 export function PilotReportTab() {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const today = new Date();
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const minusDays = (days: number) => {
@@ -446,21 +456,25 @@ export function PilotReportTab() {
           <div>
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-emerald-600" />
-              Báo cáo Thí điểm Trước – Sau (AG-15)
+              {isEn ? "Before–After Pilot Evaluation Report (AG-15)" : "Báo cáo Thí điểm Trước – Sau (AG-15)"}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              So sánh tỷ lệ số hóa hồ sơ, thời gian xử lý sai lệch và cảnh báo sớm giữa giai đoạn Baseline và Pilot.
+              {isEn
+                ? "Compare digitization rate, deviation handling time, and early warning rate between Baseline and Pilot periods."
+                : "So sánh tỷ lệ số hóa hồ sơ, thời gian xử lý sai lệch và cảnh báo sớm giữa giai đoạn Baseline và Pilot."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={loadPilotReport} disabled={loading} className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Tính toán KPI
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />{" "}
+              {isEn ? "Compute KPIs" : "Tính toán KPI"}
             </Button>
             <Button size="sm" variant="outline" onClick={handleExportSnapshot} disabled={exporting} className="gap-1.5 text-xs">
-              <FileDown className="h-3.5 w-3.5" /> {exporting ? "Đang lưu..." : "Lưu Snapshot"}
+              <FileDown className="h-3.5 w-3.5" />{" "}
+              {exporting ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save Snapshot" : "Lưu Snapshot"}
             </Button>
             <Button size="sm" variant="outline" onClick={handlePrintPdf} disabled={!report} className="gap-1.5 text-xs">
-              <Printer className="h-3.5 w-3.5" /> In PDF
+              <Printer className="h-3.5 w-3.5" /> {isEn ? "Print PDF" : "In PDF"}
             </Button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,8 @@ interface ConnectorItem {
 }
 
 export function ApiConnectorsPanel({ canEdit = true }: { canEdit?: boolean }) {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const [connectors, setConnectors] = useState<ConnectorItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,14 +88,18 @@ export function ApiConnectorsPanel({ canEdit = true }: { canEdit?: boolean }) {
           <div>
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <Cpu className="h-5 w-5 text-blue-600" />
-              Kết nối API / Cảm biến & Phần mềm Doanh nghiệp (AG-04)
+              {isEn
+                ? "Enterprise API / Sensor & ERP Connectors (AG-04)"
+                : "Kết nối API / Cảm biến & Phần mềm Doanh nghiệp (AG-04)"}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Quản lý nguồn đẩy số liệu đo đạc CCP tự động từ ERP, SCADA hoặc cảm biến nhiệt độ theo chuẩn idempotent.
+              {isEn
+                ? "Manage automated idempotent CCP measurement feeds from ERP, SCADA, or temperature sensors."
+                : "Quản lý nguồn đẩy số liệu đo đạc CCP tự động từ ERP, SCADA hoặc cảm biến nhiệt độ theo chuẩn idempotent."}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={loadConnectors} disabled={loading} className="gap-1.5 text-xs">
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Tải lại
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> {isEn ? "Reload" : "Tải lại"}
           </Button>
         </div>
 

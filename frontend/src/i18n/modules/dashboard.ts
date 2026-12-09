@@ -223,6 +223,8 @@ export const dashboardVi = {
     print_sign_chair: "TỔNG GIÁM ĐỐC / CHỦ TRÌ PHÊ DUYỆT",
     print_footer_note:
       "Biên bản này là hồ sơ bắt buộc của Hệ thống Quản lý An toàn thực phẩm ISO 22000:2018 và được lưu trữ tối thiểu 03 năm theo quy định kiểm soát hồ sơ Điều khoản 7.5.3.",
+    tab_alerts: "Cảnh báo 3 Cấp",
+    tab_pilot: "Báo cáo Thí điểm",
   },
 };
 
@@ -452,5 +454,7 @@ export const dashboardEn = {
     print_sign_chair: "CEO / APPROVING CHAIRPERSON",
     print_footer_note:
       "This record is mandatory under the ISO 22000:2018 Food Safety Management System and must be retained for at least 03 years per Clause 7.5.3 document control.",
+    tab_alerts: "3-Level Alerts",
+    tab_pilot: "Pilot Report",
   },
 };

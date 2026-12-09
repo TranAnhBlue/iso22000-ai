@@ -80,6 +80,22 @@ export const shellVi = {
       "Bạn có chắc chắn muốn xoá bản ghi này khỏi hệ thống không? Dữ liệu đã xóa không thể khôi phục.",
     edit_record_title: "Chỉnh sửa thông tin",
     pw_blank_hint: "Để trống để hệ thống tự sinh mật khẩu tạm (đổi khi đăng nhập lần đầu).",
+
+    // Offline Queue & Sync Status
+    sync_online: "Online",
+    sync_offline: "Offline",
+    sync_syncing: "Đang đồng bộ...",
+    sync_pending: "Chờ đồng bộ ({{count}})",
+    sync_online_title: "Kết nối trực tuyến ổn định",
+    sync_offline_title: "Đang ngoại tuyến — phiếu sẽ lưu tạm cục bộ",
+    sync_pending_title: "Nhấn để xem & đồng bộ {{count}} phiếu chờ",
+    offline_queue_title: "Hàng đợi đồng bộ ngoại tuyến",
+    offline_queue_empty: "Không có phiếu nào đang chờ đồng bộ.",
+    sync_all_btn: "Đồng bộ tất cả",
+    sync_all_done: "Đã đồng bộ tất cả phiếu ngoại tuyến.",
+    sync_partial_left: "Còn {{count}} phiếu chưa đồng bộ thành công.",
+    sync_retry_btn: "Thử lại",
+    sync_remove_btn: "Xóa",
   },
 };
 
@@ -166,5 +182,21 @@ export const shellEn = {
     edit_record_title: "Edit Information",
     pw_blank_hint:
       "Leave blank to auto-generate a temporary password (must be changed on first sign-in).",
+
+    // Offline Queue & Sync Status
+    sync_online: "Online",
+    sync_offline: "Offline",
+    sync_syncing: "Syncing...",
+    sync_pending: "Pending Sync ({{count}})",
+    sync_online_title: "Online connection is active",
+    sync_offline_title: "Offline — submissions are queued locally",
+    sync_pending_title: "Click to inspect & sync {{count}} pending items",
+    offline_queue_title: "Offline Sync Queue",
+    offline_queue_empty: "No pending items waiting to sync.",
+    sync_all_btn: "Sync All",
+    sync_all_done: "All offline submissions synced.",
+    sync_partial_left: "{{count}} item(s) still pending.",
+    sync_retry_btn: "Retry",
+    sync_remove_btn: "Remove",
   },
 };

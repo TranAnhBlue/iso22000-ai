@@ -457,6 +457,7 @@ export const organizationVi = {
     fst_label_phone: "Số điện thoại",
     fst_label_email: "Email",
     fst_btn_save: "Lưu thành viên",
+    tab_connectors: "Kết nối API / Cảm biến",
   },
 };
 
@@ -919,5 +920,6 @@ export const organizationEn = {
     fst_label_phone: "Phone Number",
     fst_label_email: "Email",
     fst_btn_save: "Save Member",
+    tab_connectors: "API & Sensor Connectors",
   },
 };

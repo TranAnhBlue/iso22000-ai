@@ -139,6 +139,17 @@ export function getScopeKey(session?: Session | null): string {
   return `${uid}:${tid}`;
 }
 
+export function getActiveTenantBranding(): { name: string; code: string } {
+  const s = getSession();
+  const active =
+    s?.memberships?.find((m) => m.tenant_id === s.activeTenantId) ??
+    s?.memberships?.[0];
+  return {
+    name: active?.tenant_name || "HỆ THỐNG QUẢN LÝ ATTP (WCERT FSMS)",
+    code: active?.tenant_code || "WCERT",
+  };
+}
+
 export function roleLabel(r: string | undefined): string {
   if (!r) return "Chờ phân công";
   const normalized = r.toLowerCase().trim();

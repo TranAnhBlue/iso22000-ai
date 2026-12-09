@@ -1698,7 +1698,7 @@ function Org() {
             }`}
           >
             <Cpu className="h-4 w-4 text-blue-600 shrink-0" />
-            <span>Kết nối API / Cảm biến</span>
+            <span>{t("org_ext.tab_connectors")}</span>
           </button>
 
           {isPlatformAdmin && (

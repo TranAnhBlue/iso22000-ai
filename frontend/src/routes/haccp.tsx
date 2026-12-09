@@ -2724,7 +2724,7 @@ function HACCPModule() {
               onClick={() => setShowOcrModal(true)}
               className="text-xs border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-semibold shadow-sm"
             >
-              <FileScan className="h-3.5 w-3.5 mr-1.5" /> Số hóa Nhật ký Giấy
+              <FileScan className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_ocr_paper_log")}
             </Button>
             <Button
               size="sm"

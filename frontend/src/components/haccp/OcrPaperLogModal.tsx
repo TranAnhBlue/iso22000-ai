@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,8 @@ export function OcrPaperLogModal({
   ccps,
   onConfirmed,
 }: OcrPaperLogModalProps) {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const [ccpId, setCcpId] = useState<string>(ccps[0]?.ccp_id || "");
   const [imageDataUrl, setImageDataUrl] = useState<string>("");
   const [rawText, setRawText] = useState<string>("");
@@ -160,7 +163,7 @@ export function OcrPaperLogModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <FileScan className="h-5 w-5 text-emerald-600" />
-            Số hóa Nhật ký Giấy & Kiểm duyệt QC (AG-03)
+            {isEn ? "Paper Log Digitization & QC Verification (AG-03)" : "Số hóa Nhật ký Giấy & Kiểm duyệt QC (AG-03)"}
           </DialogTitle>
         </DialogHeader>
 

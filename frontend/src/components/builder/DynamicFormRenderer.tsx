@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -34,6 +35,8 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   disabled = false,
   initialValues = {},
 }) => {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const normalizedSections: FormSection[] =
     template.sections && template.sections.length > 0
       ? template.sections
@@ -606,7 +609,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                           onClick={() => handleChange(field.name, "")}
                           className="mt-2 px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md"
                         >
-                          Xóa ảnh
+                          {isEn ? "Remove photo" : "Xóa ảnh"}
                         </button>
                       )}
                     </div>
@@ -614,7 +617,9 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                     <>
                       <Camera className="w-6 h-6 text-slate-600 mx-auto" />
                       <div className="text-xs text-slate-900 font-bold">
-                        Chụp ảnh hoặc tải lên hình ảnh bằng chứng hiện trường
+                        {isEn
+                          ? "Take a photo or upload field evidence image"
+                          : "Chụp ảnh hoặc tải lên hình ảnh bằng chứng hiện trường"}
                       </div>
                     </>
                   )}
@@ -622,7 +627,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors">
                         <Camera className="w-3.5 h-3.5" />
-                        Chụp / Chọn ảnh
+                        {isEn ? "Capture / Choose Photo" : "Chụp / Chọn ảnh"}
                         <input
                           type="file"
                           accept="image/*"
@@ -660,8 +665,18 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                   <input
                     type="text"
                     disabled={disabled}
-                    value={typeof value === "string" && value.startsWith("data:image/") ? "[Đã đính kèm ảnh chụp]" : value || ""}
-                    placeholder="Hoặc nhập đường dẫn URL ảnh / ghi chú ảnh hiện trường..."
+                    value={
+                      typeof value === "string" && value.startsWith("data:image/")
+                        ? isEn
+                          ? "[Photo attached]"
+                          : "[Đã đính kèm ảnh chụp]"
+                        : value || ""
+                    }
+                    placeholder={
+                      isEn
+                        ? "Or enter photo URL / field evidence note..."
+                        : "Hoặc nhập đường dẫn URL ảnh / ghi chú ảnh hiện trường..."
+                    }
                     onChange={(e) => handleChange(field.name, e.target.value)}
                     className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 font-medium focus:border-emerald-600 focus:outline-none"
                   />

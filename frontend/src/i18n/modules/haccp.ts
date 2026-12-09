@@ -916,7 +916,8 @@ export const haccpVi = {
   "del_ccp_btn": "Xóa điểm CCP",
   "del_hz_title": "Xác nhận xóa phân tích mối nguy",
   "del_hz_desc": "Bạn có chắc chắn muốn xóa mối nguy \"{{name}}\" khỏi ma trận đánh giá không?",
-  "del_hz_btn": "Xóa mối nguy"
+  "del_hz_btn": "Xóa mối nguy",
+  "btn_ocr_paper_log": "Số hóa Nhật ký Giấy"
 } as const;
 
 export const haccpEn = {
@@ -1837,5 +1838,6 @@ export const haccpEn = {
   "del_ccp_btn": "Delete CCP",
   "del_hz_title": "Confirm Delete Hazard Analysis",
   "del_hz_desc": "Are you sure you want to delete hazard \"{{name}}\" from the assessment matrix?",
-  "del_hz_btn": "Delete Hazard"
+  "del_hz_btn": "Delete Hazard",
+  "btn_ocr_paper_log": "Digitize Paper Log"
 } as const;

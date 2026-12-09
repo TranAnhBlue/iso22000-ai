@@ -9,6 +9,7 @@
  * - BM01-KSHS: Danh mục hồ sơ lưu trữ và tiêu hủy
  */
 
+import { getActiveTenantBranding } from "@/lib/auth";
 import type {
   DocumentItem,
   DocumentChangeRequest,
@@ -75,7 +76,7 @@ export function generateChangeRequestHtml(cr: DocumentChangeRequest): string {
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 44px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -178,7 +179,7 @@ export function generateChangeRequestHtml(cr: DocumentChangeRequest): string {
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM01-KSTL)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM01-KSTL)
       </div>
     </body>
     </html>
@@ -209,7 +210,7 @@ export function generateDistributionNoticeHtml(dist: DocumentDistribution): stri
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 44px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -304,7 +305,7 @@ export function generateDistributionNoticeHtml(dist: DocumentDistribution): stri
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM02-KSTL)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM02-KSTL)
       </div>
     </body>
     </html>
@@ -389,7 +390,7 @@ export function generateExternalDocsHtml(docs: ExternalDocument[]): string {
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -446,7 +447,7 @@ export function generateExternalDocsHtml(docs: ExternalDocument[]): string {
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM04-KSTL)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM04-KSTL)
       </div>
     </body>
     </html>
@@ -522,7 +523,7 @@ export function generatePeriodicReviewsHtml(reviews: PeriodicReviewItem[]): stri
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -590,7 +591,7 @@ export function generatePeriodicReviewsHtml(reviews: PeriodicReviewItem[]): stri
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM05-KSTL)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM05-KSTL)
       </div>
     </body>
     </html>
@@ -661,7 +662,7 @@ export function generateMasterDocumentListHtml(docs: DocumentItem[]): string {
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -719,7 +720,7 @@ export function generateMasterDocumentListHtml(docs: DocumentItem[]): string {
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM03-KSTL)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM03-KSTL)
       </div>
     </body>
     </html>
@@ -802,7 +803,7 @@ export function generateRecordRetentionMasterListHtml(records: RecordRetention[]
             <div style="display: flex; align-items: center; gap: 8px;">
               <img src="${LOGO_BASE64}" style="height: 46px; width: auto; object-fit: contain;" alt="Logo" />
               <div>
-                <div class="company-title">CÔNG TY CP CHẾ BIẾN THỰC PHẨM WCERT</div>
+                <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
                 <div class="company-sub">Ban Quản lý CL & ATTP (FSMS)</div>
               </div>
             </div>
@@ -865,7 +866,7 @@ export function generateRecordRetentionMasterListHtml(records: RecordRetention[]
       </table>
 
       <div class="footer-note">
-        WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM01-KSHS)
+        ${getActiveTenantBranding().code} FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM ISO 22000:2018 (BM01-KSHS)
       </div>
     </body>
     </html>

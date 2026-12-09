@@ -14,7 +14,13 @@ import { ModuleAccessProvider } from "@/lib/rbac";
 import logoImg from "@/assets/logo.png";
 import api from "@/lib/api";
 import { clearApiCache, warmFSMSCache } from "@/lib/apiCache";
-import { flushOfflineQueue, getOfflineQueue } from "@/lib/offlineQueue";
+import {
+  flushOfflineQueue,
+  getOfflineQueue,
+  removeOfflineItem,
+  syncOfflineItem,
+  type OfflineQueueItem,
+} from "@/lib/offlineQueue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -257,6 +263,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(() =>
     getOfflineQueue().filter((i) => i.status !== "synced").length,
   );
+  const [queueItems, setQueueItems] = useState<OfflineQueueItem[]>(() =>
+    getOfflineQueue().filter((i) => i.status !== "synced"),
+  );
   const [syncingQueue, setSyncingQueue] = useState(false);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -368,9 +377,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
   useEffect(() => {
     const refreshSyncState = () => {
       setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
-      setPendingSyncCount(
-        getOfflineQueue().filter((i) => i.status !== "synced").length,
-      );
+      const active = getOfflineQueue().filter((i) => i.status !== "synced");
+      setQueueItems(active);
+      setPendingSyncCount(active.length);
     };
     const handleOnline = async () => {
       refreshSyncState();
@@ -783,64 +792,139 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={async () => {
-                if (!isOnline) {
-                  toast.info(`Đang ngoại tuyến (${pendingSyncCount} phiếu chờ đồng bộ).`);
-                  return;
-                }
-                if (pendingSyncCount === 0 || syncingQueue) return;
-                setSyncingQueue(true);
-                try {
-                  await flushOfflineQueue();
-                  const left = getOfflineQueue().filter((i) => i.status !== "synced").length;
-                  setPendingSyncCount(left);
-                  toast.success(
-                    left === 0
-                      ? "Đã đồng bộ tất cả phiếu ngoại tuyến."
-                      : `Còn ${left} phiếu chưa đồng bộ thành công.`,
-                  );
-                } finally {
-                  setSyncingQueue(false);
-                }
-              }}
-              title={
-                isOnline
-                  ? pendingSyncCount > 0
-                    ? `Nhấn để đồng bộ ${pendingSyncCount} phiếu chờ`
-                    : "Kết nối trực tuyến ổn định"
-                  : "Đang ngoại tuyến — phiếu sẽ lưu tạm cục bộ"
-              }
-              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                !isOnline
-                  ? "bg-amber-50 text-amber-800 border-amber-200"
-                  : pendingSyncCount > 0
-                  ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 cursor-pointer"
-                  : "bg-emerald-50/70 text-emerald-700 border-emerald-200/70"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  !isOnline
-                    ? "bg-amber-500 animate-pulse"
-                    : syncingQueue
-                    ? "bg-blue-500 animate-ping"
-                    : pendingSyncCount > 0
-                    ? "bg-blue-500"
-                    : "bg-emerald-500"
-                }`}
-              />
-              <span>
-                {!isOnline
-                  ? `Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ""}`
-                  : syncingQueue
-                  ? "Đang đồng bộ..."
-                  : pendingSyncCount > 0
-                  ? `Chờ đồng bộ (${pendingSyncCount})`
-                  : "Online"}
-              </span>
-            </button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  title={
+                    isOnline
+                      ? pendingSyncCount > 0
+                        ? t("shell_ext.sync_pending_title", { count: pendingSyncCount })
+                        : t("shell_ext.sync_online_title")
+                      : t("shell_ext.sync_offline_title")
+                  }
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    !isOnline
+                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                      : pendingSyncCount > 0
+                      ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                      : "bg-emerald-50/70 text-emerald-700 border-emerald-200/70"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      !isOnline
+                        ? "bg-amber-500 animate-pulse"
+                        : syncingQueue
+                        ? "bg-blue-500 animate-ping"
+                        : pendingSyncCount > 0
+                        ? "bg-blue-500"
+                        : "bg-emerald-500"
+                    }`}
+                  />
+                  <span>
+                    {!isOnline
+                      ? `${t("shell_ext.sync_offline")}${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ""}`
+                      : syncingQueue
+                      ? t("shell_ext.sync_syncing")
+                      : pendingSyncCount > 0
+                      ? t("shell_ext.sync_pending", { count: pendingSyncCount })
+                      : t("shell_ext.sync_online")}
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-3 space-y-2.5">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">
+                      {t("shell_ext.offline_queue_title")}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {isOnline ? t("shell_ext.sync_online_title") : t("shell_ext.sync_offline_title")}
+                    </div>
+                  </div>
+                  {isOnline && queueItems.length > 0 && (
+                    <Button
+                      size="sm"
+                      disabled={syncingQueue}
+                      onClick={async () => {
+                        setSyncingQueue(true);
+                        try {
+                          await flushOfflineQueue();
+                          const left = getOfflineQueue().filter((i) => i.status !== "synced");
+                          setQueueItems(left);
+                          setPendingSyncCount(left.length);
+                          toast.success(
+                            left.length === 0
+                              ? t("shell_ext.sync_all_done")
+                              : t("shell_ext.sync_partial_left", { count: left.length }),
+                          );
+                        } finally {
+                          setSyncingQueue(false);
+                        }
+                      }}
+                      className="h-7 px-2.5 text-[11px] bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      {t("shell_ext.sync_all_btn")}
+                    </Button>
+                  )}
+                </div>
+
+                {queueItems.length === 0 ? (
+                  <div className="text-xs text-slate-500 text-center py-4">
+                    {t("shell_ext.offline_queue_empty")}
+                  </div>
+                ) : (
+                  <div className="max-h-60 overflow-y-auto space-y-2">
+                    {queueItems.map((item) => (
+                      <div
+                        key={item.idempotencyKey}
+                        className="rounded-lg border bg-slate-50 p-2 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 truncate">{item.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                              item.status === "error" || item.status === "conflict" || item.status === "auth_expired"
+                                ? "bg-rose-100 text-rose-700"
+                                : "bg-blue-100 text-blue-700"
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                        {item.errorMessage && (
+                          <div className="text-[11px] text-rose-600">{item.errorMessage}</div>
+                        )}
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
+                          <span>{new Date(item.createdAt).toLocaleTimeString("vi-VN")}</span>
+                          <div className="flex items-center gap-1.5">
+                            {isOnline && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await syncOfflineItem(item.idempotencyKey);
+                                }}
+                                className="text-blue-600 hover:underline font-semibold"
+                              >
+                                {t("shell_ext.sync_retry_btn")}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeOfflineItem(item.idempotencyKey)}
+                              className="text-rose-600 hover:underline font-semibold"
+                            >
+                              {t("shell_ext.sync_remove_btn")}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
             <LanguageSwitcher compact />
             {/* NOTIFICATION POPOVER */}
             <Popover open={notifPopoverOpen} onOpenChange={setNotifPopoverOpen}>

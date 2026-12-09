@@ -257,13 +257,34 @@ def get_executive_overview_stats(
             "today_cleared": today_cleared,
         },
         radar_pillars=radar_pillars,
-        hazard_trends={
-            "biological_pct": 38.5,
-            "chemical_pct": 28.0,
-            "physical_pct": 21.5,
-            "allergen_pct": 12.0,
-            "monthly_points": [18, 15, 22, 14, 11, 8],
-        },
+        hazard_trends=(lambda: (
+            (lambda hazards, ccp_logs, ncs: (
+                (lambda total_h, now_dt: {
+                    "biological_pct": round(sum(1 for h in hazards if (h.hazard_category or "").upper() == "BIOLOGICAL") / total_h * 100, 1) if total_h else 0.0,
+                    "chemical_pct": round(sum(1 for h in hazards if (h.hazard_category or "").upper() == "CHEMICAL") / total_h * 100, 1) if total_h else 0.0,
+                    "physical_pct": round(sum(1 for h in hazards if (h.hazard_category or "").upper() == "PHYSICAL") / total_h * 100, 1) if total_h else 0.0,
+                    "allergen_pct": round(sum(1 for h in hazards if (h.hazard_category or "").upper() == "ALLERGEN") / total_h * 100, 1) if total_h else 0.0,
+                    "monthly_points": [
+                        sum(
+                            1
+                            for log in ccp_logs
+                            if log.status in ("WARNING", "CRITICAL")
+                            and log.test_time
+                            and log.test_time.year == ((now_dt.year * 12 + now_dt.month - 1 - m) // 12)
+                            and log.test_time.month == (((now_dt.year * 12 + now_dt.month - 1 - m) % 12) + 1)
+                        )
+                        + sum(
+                            1
+                            for nc in ncs
+                            if nc.created_at
+                            and nc.created_at.year == ((now_dt.year * 12 + now_dt.month - 1 - m) // 12)
+                            and nc.created_at.month == (((now_dt.year * 12 + now_dt.month - 1 - m) % 12) + 1)
+                        )
+                        for m in range(5, -1, -1)
+                    ],
+                })(len(hazards), datetime.now(timezone.utc))
+            ))(_q(HazardAnalysis).all(), _q(CCPMonitoringLog).all(), _q(NonConformance).all())
+        ))(),
         objectives_summary={
             "total_objectives": total_objectives,
             "on_track": on_track_objs,

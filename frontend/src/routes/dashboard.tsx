@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { getActiveTenantBranding } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformTenantGate } from "@/components/PlatformTenantGate";
 import { AlertsControlCenterTab, PilotReportTab } from "@/components/dashboard/AlertsAndPilotTabs";
@@ -472,11 +473,11 @@ function ExecutiveDashboard() {
   <table class="header-table">
     <tr>
       <td class="logo-cell" rowspan="2">
-        <img src="/logo.png" alt="WCERT" style="height: 48px; object-fit: contain;" onerror="this.style.display='none'" />
-        <div style="font-weight: bold; font-size: 11pt; color: #00695c; margin-top: 2px;">WCERT</div>
+        <img src="/logo.png" alt="${getActiveTenantBranding().code}" style="height: 48px; object-fit: contain;" onerror="this.style.display='none'" />
+        <div style="font-weight: bold; font-size: 11pt; color: #00695c; margin-top: 2px;">${getActiveTenantBranding().code}</div>
       </td>
       <td>
-        <div class="company-title">${t("dashboard_ext.print_company_title")}</div>
+        <div class="company-title">${getActiveTenantBranding().name.toUpperCase()}</div>
         <div class="company-sub">${t("dashboard_ext.print_company_sub")}</div>
       </td>
       <td class="doc-meta" style="width: 140px;">
@@ -875,7 +876,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <BellRing className="h-4 w-4 text-rose-500" /> Cảnh báo 3 Cấp
+          <BellRing className="h-4 w-4 text-rose-500" /> {t("dashboard_ext.tab_alerts")}
         </button>
         <button
           onClick={() => setActiveTab("pilot")}
@@ -885,7 +886,7 @@ function ExecutiveDashboard() {
               : "border-transparent text-slate-700 font-bold hover:text-slate-900"
           }`}
         >
-          <BarChart3 className="h-4 w-4 text-blue-600" /> Báo cáo Thí điểm
+          <BarChart3 className="h-4 w-4 text-blue-600" /> {t("dashboard_ext.tab_pilot")}
         </button>
         <button
           onClick={() => setActiveTab("ai_studio")}

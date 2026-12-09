@@ -350,6 +350,13 @@ export const capaVi = {
     footerNote:
       "WCERT FSMS • HỆ THỐNG QUẢN LÝ AN TOÀN THỰC PHẨM THEO TIÊU CHUẨN QUỐC TẾ ISO 22000:2018",
   },
+  before_after_title: "So sánh NC Trước – Sau (30 ngày)",
+  before_after_desc: "Số sự cố 30 ngày trước so với 30 ngày gần nhất",
+  recurrence_title: "Tín hiệu tái diễn theo nguồn",
+  recurrence_groups: "nhóm lặp lại",
+  recurrence_none: "Chưa phát hiện nguồn tái diễn (≥ 2 lần)",
+  ineffective_title: "CAPA chưa đạt hiệu lực",
+  ineffective_desc: "Cần mở lại hành động khắc phục nếu chưa đạt",
 };
 
 export const capaEn = {
@@ -703,4 +710,11 @@ export const capaEn = {
     sigQaHeadSub: "(Verification & CAPA Closure)",
     footerNote: "WCERT FSMS • FOOD SAFETY MANAGEMENT SYSTEM - ISO 22000:2018",
   },
+  before_after_title: "30-Day Before–After NC Comparison",
+  before_after_desc: "Incidents in prior 30 days vs. most recent 30 days",
+  recurrence_title: "Recurrence Signals by Source",
+  recurrence_groups: "recurring groups",
+  recurrence_none: "No recurring sources detected (≥ 2)",
+  ineffective_title: "Ineffective CAPAs",
+  ineffective_desc: "Requires reopening corrective action if ineffective",
 };

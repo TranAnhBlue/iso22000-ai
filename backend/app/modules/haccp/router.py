@@ -1815,9 +1815,9 @@ def evaluate_ccp_measurement(
             log_status = "WARNING"
         elif w_max is not None and val > float(w_max):
             log_status = "WARNING"
-        elif min_val is not None and val <= min_val * 1.05:
+        elif w_min is None and min_val is not None and min_val != 0 and val <= min_val + abs(min_val) * 0.05:
             log_status = "WARNING"
-        elif max_val is not None and val >= max_val * 0.95:
+        elif w_max is None and max_val is not None and max_val != 0 and val >= max_val - abs(max_val) * 0.05:
             log_status = "WARNING"
 
     # Nếu client chủ động đánh dấu vi phạm hoặc cảnh báo nghiêm trọng hơn, cho phép nâng cấp mức độ

@@ -1719,6 +1719,82 @@ function CAPAManagementPage() {
             </div>
           </div>
 
+          {/* AG-12: Phân tích cải tiến Trước – Sau hành động & Tín hiệu tái diễn */}
+          {(() => {
+            const nowMs = Date.now();
+            const day30Ms = 30 * 24 * 60 * 60 * 1000;
+            const prev30Count = ncs.filter((n) => {
+              const dt = n.created_at || n.detected_date || n.occurred_date;
+              if (!dt) return false;
+              const tMs = new Date(dt).getTime();
+              return tMs >= nowMs - 2 * day30Ms && tMs < nowMs - day30Ms;
+            }).length;
+            const last30Count = ncs.filter((n) => {
+              const dt = n.created_at || n.detected_date || n.occurred_date;
+              if (!dt) return false;
+              const tMs = new Date(dt).getTime();
+              return tMs >= nowMs - day30Ms;
+            }).length;
+            const sourceCounts: Record<string, number> = {};
+            ncs.forEach((n) => {
+              sourceCounts[n.source || "OTHER"] = (sourceCounts[n.source || "OTHER"] || 0) + 1;
+            });
+            const recurringSources = Object.entries(sourceCounts).filter(([, cnt]) => cnt >= 2);
+            const ineffectiveCount = capas.filter((c) => c.verification_status === "INEFFECTIVE").length;
+            const deltaPct =
+              prev30Count > 0 ? Math.round(((last30Count - prev30Count) / prev30Count) * 100) : null;
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="rounded-lg bg-white border p-3 space-y-1">
+                  <div className="text-[11px] font-bold uppercase text-slate-500">
+                    {t("capa_ext.before_after_title")}
+                  </div>
+                  <div className="text-lg font-black text-slate-900">
+                    {prev30Count} → {last30Count}{" "}
+                    {deltaPct !== null && (
+                      <span
+                        className={`text-xs font-bold ${
+                          deltaPct <= 0 ? "text-emerald-700" : "text-rose-600"
+                        }`}
+                      >
+                        ({deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`})
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-600">{t("capa_ext.before_after_desc")}</div>
+                </div>
+
+                <div className="rounded-lg bg-white border p-3 space-y-1">
+                  <div className="text-[11px] font-bold uppercase text-slate-500">
+                    {t("capa_ext.recurrence_title")}
+                  </div>
+                  <div className="text-lg font-black text-amber-700">
+                    {recurringSources.length} {t("capa_ext.recurrence_groups")}
+                  </div>
+                  <div className="text-[11px] text-slate-600 truncate">
+                    {recurringSources.length > 0
+                      ? recurringSources.map(([src, cnt]) => `${src} (${cnt})`).join(", ")
+                      : t("capa_ext.recurrence_none")}
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-white border p-3 space-y-1">
+                  <div className="text-[11px] font-bold uppercase text-slate-500">
+                    {t("capa_ext.ineffective_title")}
+                  </div>
+                  <div
+                    className={`text-lg font-black ${
+                      ineffectiveCount > 0 ? "text-rose-600" : "text-emerald-700"
+                    }`}
+                  >
+                    {ineffectiveCount} CAPA
+                  </div>
+                  <div className="text-[11px] text-slate-600">{t("capa_ext.ineffective_desc")}</div>
+                </div>
+              </div>
+            );
+          })()}
+
           {capas.filter((c) => c.status === "PENDING_VERIFICATION" || c.status === "COMPLETED")
             .length === 0 ? (
             <EmptyState
