@@ -217,6 +217,7 @@ const NAV = [
     module: "organization" as ModuleKey,
   },
   { to: "/documents", label: "Tài liệu & Hồ sơ", icon: FileText, module: "documents" as ModuleKey },
+  { to: "/forms", label: "Biểu mẫu & Form Builder", icon: ClipboardCheck, module: "forms" as ModuleKey },
   { to: "/prp", label: "PRP / GMP / SSOP", icon: ClipboardCheck, module: "prp" as ModuleKey },
   { to: "/haccp", label: "HACCP & Giám sát CCP", icon: ShieldAlert, module: "haccp" as ModuleKey },
   { to: "/capa", label: "NC & CAPA", icon: AlertTriangle, module: "capa" as ModuleKey },

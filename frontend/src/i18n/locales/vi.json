@@ -96,6 +96,7 @@
     "dashboard": "Dashboard & Cảnh báo",
     "organization": "Tổ chức & Đội ATTP",
     "documents": "Tài liệu & Hồ sơ",
+    "forms": "Biểu mẫu (Form Builder)",
     "prp": "PRP / GMP / SSOP",
     "haccp": "HACCP & Giám sát CCP",
     "capa": "NC & CAPA",
@@ -200,6 +201,10 @@
     "documents": {
       "title": "Kiểm Soát Tài Liệu & Hồ Sơ (Điều 7.5)",
       "description": "Soạn thảo, rà soát, phê duyệt, ban hành SOP/biểu mẫu và kiểm soát phiên bản hiệu lực."
+    },
+    "forms": {
+      "title": "Quản Lý Biểu Mẫu Động (Form Builder)",
+      "description": "Phân loại theo từng nhóm nghiệp vụ, tạo mới, chỉnh sửa, điền phiếu và xuất PDF chuẩn ISO 22000."
     },
     "prp": {
       "title": "Chương Trình Tiên Quyết (PRP / GMP / SSOP)",

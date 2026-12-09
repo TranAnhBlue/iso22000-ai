@@ -13,6 +13,7 @@ export interface TenantModuleStat {
   capas_count: number;
   audits_count: number;
   objectives_count: number;
+  forms_count?: number;
 }
 
 /**

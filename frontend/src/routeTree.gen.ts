@@ -14,6 +14,7 @@ import { Route as AuditsRouteImport } from './routes/audits'
 import { Route as CapaRouteImport } from './routes/capa'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocumentsRouteImport } from './routes/documents'
+import { Route as FormsRouteImport } from './routes/forms'
 import { Route as HaccpRouteImport } from './routes/haccp'
 import { Route as OrganizationRouteImport } from './routes/organization'
 import { Route as PrpRouteImport } from './routes/prp'
@@ -43,6 +44,11 @@ const DocumentsRoute = DocumentsRouteImport.update({
   path: '/documents',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FormsRoute = FormsRouteImport.update({
+  id: '/forms',
+  path: '/forms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HaccpRoute = HaccpRouteImport.update({
   id: '/haccp',
   path: '/haccp',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/capa': typeof CapaRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
+  '/forms': typeof FormsRoute
   '/haccp': typeof HaccpRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/capa': typeof CapaRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
+  '/forms': typeof FormsRoute
   '/haccp': typeof HaccpRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/capa': typeof CapaRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
+  '/forms': typeof FormsRoute
   '/haccp': typeof HaccpRoute
   '/organization': typeof OrganizationRoute
   '/prp': typeof PrpRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/capa'
     | '/dashboard'
     | '/documents'
+    | '/forms'
     | '/haccp'
     | '/organization'
     | '/prp'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/capa'
     | '/dashboard'
     | '/documents'
+    | '/forms'
     | '/haccp'
     | '/organization'
     | '/prp'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/capa'
     | '/dashboard'
     | '/documents'
+    | '/forms'
     | '/haccp'
     | '/organization'
     | '/prp'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   CapaRoute: typeof CapaRoute
   DashboardRoute: typeof DashboardRoute
   DocumentsRoute: typeof DocumentsRoute
+  FormsRoute: typeof FormsRoute
   HaccpRoute: typeof HaccpRoute
   OrganizationRoute: typeof OrganizationRoute
   PrpRoute: typeof PrpRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocumentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forms': {
+      id: '/forms'
+      path: '/forms'
+      fullPath: '/forms'
+      preLoaderRoute: typeof FormsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/haccp': {
       id: '/haccp'
       path: '/haccp'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   CapaRoute: CapaRoute,
   DashboardRoute: DashboardRoute,
   DocumentsRoute: DocumentsRoute,
+  FormsRoute: FormsRoute,
   HaccpRoute: HaccpRoute,
   OrganizationRoute: OrganizationRoute,
   PrpRoute: PrpRoute,

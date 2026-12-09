@@ -96,6 +96,7 @@
     "dashboard": "Dashboard & Alerts",
     "organization": "Organization & FS Team",
     "documents": "Documents & Records",
+    "forms": "Forms & Form Builder",
     "prp": "PRP / GMP / SSOP",
     "haccp": "HACCP & CCP Monitoring",
     "capa": "NC & CAPA",
@@ -200,6 +201,10 @@
     "documents": {
       "title": "Document & Record Control (Clause 7.5)",
       "description": "Draft, review, approve, and publish SOPs/forms with full version control."
+    },
+    "forms": {
+      "title": "Dynamic Form Builder & Records",
+      "description": "Classify forms by business group, create, edit, fill, and export ISO 22000 PDFs."
     },
     "prp": {
       "title": "Prerequisite Programs (PRP / GMP / SSOP)",

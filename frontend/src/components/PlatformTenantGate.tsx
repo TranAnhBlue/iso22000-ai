@@ -14,6 +14,7 @@ export type { TenantModuleStat };
 type ModuleStatKey =
   | "dashboard"
   | "documents"
+  | "forms"
   | "prp"
   | "haccp"
   | "capa"
@@ -30,6 +31,7 @@ const MODULE_METRIC_STRATEGIES: Record<
       ncs: row.ncs_count,
     }),
   documents: (row, t) => t("shell_ext.metric_documents", { count: row.documents_count }),
+  forms: (row, t) => t("shell_ext.metric_forms", { count: row.forms_count ?? 0 }),
   prp: (row, t) => t("shell_ext.metric_prp", { count: row.prp_count }),
   haccp: (row, t) => t("shell_ext.metric_haccp", { count: row.haccp_plans_count }),
   capa: (row, t) => t("shell_ext.metric_capa", { ncs: row.ncs_count, capas: row.capas_count }),

@@ -87,6 +87,7 @@ def get_tenants_module_stats(
     from app.modules.capa.models import NonConformance, CAPARecord
     from app.modules.audits.models import InternalAudit
     from app.modules.dashboard.models import QualityObjective
+    from app.modules.forms.models import TenantFormTemplate
 
     def _counts(model, col_name="tenant_id"):
         col = getattr(model, col_name)
@@ -101,6 +102,7 @@ def get_tenants_module_stats(
     capa_map = _counts(CAPARecord)
     audit_map = _counts(InternalAudit)
     obj_map = _counts(QualityObjective)
+    forms_map = _counts(TenantFormTemplate)
 
     tenants = db.query(Tenant).order_by(Tenant.tenant_code.asc()).all()
     return [
@@ -117,6 +119,7 @@ def get_tenants_module_stats(
             "capas_count": capa_map.get(str(t.tenant_id), 0),
             "audits_count": audit_map.get(str(t.tenant_id), 0),
             "objectives_count": obj_map.get(str(t.tenant_id), 0),
+            "forms_count": forms_map.get(str(t.tenant_id), 0),
         }
         for t in tenants
     ]

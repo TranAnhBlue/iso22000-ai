@@ -152,6 +152,7 @@ export type ModuleKey =
   | "auth"
   | "organization"
   | "documents"
+  | "forms"
   | "prp"
   | "haccp"
   | "capa"
@@ -165,6 +166,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "none",
     documents: "none",
+    forms: "none",
     prp: "none",
     haccp: "none",
     capa: "none",
@@ -175,6 +177,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "edit",
     organization: "edit",
     documents: "edit",
+    forms: "edit",
     prp: "edit",
     haccp: "edit",
     capa: "edit",
@@ -185,6 +188,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "edit",
     organization: "edit",
     documents: "edit",
+    forms: "edit",
     prp: "edit",
     haccp: "edit",
     capa: "edit",
@@ -195,6 +199,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "view",
     documents: "edit",
+    forms: "edit",
     prp: "view",
     haccp: "view",
     capa: "edit",
@@ -205,6 +210,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "view",
     documents: "edit",
+    forms: "edit",
     prp: "edit",
     haccp: "edit",
     capa: "edit",
@@ -215,6 +221,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "view",
     documents: "edit",
+    forms: "edit",
     prp: "edit",
     haccp: "edit",
     capa: "edit",
@@ -225,6 +232,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "none",
     documents: "view",
+    forms: "view",
     prp: "edit",
     haccp: "edit",
     capa: "edit",
@@ -235,6 +243,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "view",
     documents: "view",
+    forms: "view",
     prp: "view",
     haccp: "view",
     capa: "edit",
@@ -245,6 +254,7 @@ export const PERMISSIONS: Record<string, Record<ModuleKey, Access>> = {
     auth: "view",
     organization: "none",
     documents: "view",
+    forms: "view",
     prp: "none",
     haccp: "none",
     capa: "none",

@@ -30,6 +30,18 @@ interface TenantFormsSectionProps {
   onSubmissionSynced?: () => void;
 }
 
+const FORM_CATEGORY_META: Record<
+  string,
+  { label: string; badgeClass: string }
+> = {
+  haccp: { label: "HACCP & CCP", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
+  prp: { label: "PRP / GMP / SSOP", badgeClass: "bg-sky-50 text-sky-700 border-sky-200" },
+  documents: { label: "Tài liệu & Hồ sơ", badgeClass: "bg-amber-50 text-amber-800 border-amber-200" },
+  capa: { label: "NC & CAPA", badgeClass: "bg-purple-50 text-purple-700 border-purple-200" },
+  audits: { label: "Đánh giá & Đào tạo", badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  dashboard: { label: "Xem xét Lãnh đạo", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+};
+
 export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
   moduleKey,
   title = "Thư viện Biểu mẫu Động (Form Builder)",
@@ -38,6 +50,7 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
   onSubmissionSynced,
 }) => {
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [activeSubView, setActiveSubView] = useState<"TEMPLATES" | "SUBMISSIONS">("TEMPLATES");
   const [editingTemplate, setEditingTemplate] = useState<Partial<TenantFormTemplate> | null>(null);
   const [fillingTemplate, setFillingTemplate] = useState<TenantFormTemplate | null>(null);
@@ -70,16 +83,29 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
     [],
   );
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: templates.length };
+    for (const t of templates) {
+      const k = (t.module_key || "documents").toLowerCase();
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    return counts;
+  }, [templates]);
+
   const filteredTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return templates;
-    return templates.filter(
-      (t) =>
+    return templates.filter((t) => {
+      if (moduleKey === "ALL" && selectedCategory !== "ALL" && t.module_key !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         t.form_code.toLowerCase().includes(q) ||
         t.title.toLowerCase().includes(q) ||
-        (t.process_step_code || "").toLowerCase().includes(q),
-    );
-  }, [templates, search]);
+        (t.process_step_code || "").toLowerCase().includes(q)
+      );
+    });
+  }, [templates, search, moduleKey, selectedCategory]);
 
   const handleSaveTemplate = async (payload: any) => {
     try {
@@ -193,14 +219,46 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
 
       {activeSubView === "TEMPLATES" ? (
         <>
-          <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo mã BM-xx, tên biểu mẫu hoặc công đoạn..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs focus:bg-white focus:border-emerald-500 focus:outline-none"
-            />
+          <div className="flex flex-col gap-3">
+            {moduleKey === "ALL" && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("ALL")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition-colors ${
+                    selectedCategory === "ALL"
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  Tất cả ({categoryCounts.ALL || 0})
+                </button>
+                {Object.entries(FORM_CATEGORY_META).map(([key, meta]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelectedCategory(key)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition-colors ${
+                      selectedCategory === key
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {meta.label} ({categoryCounts[key] || 0})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="relative max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm theo mã BM-xx, tên biểu mẫu hoặc công đoạn..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs focus:bg-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           {loadingTpl ? (
@@ -233,8 +291,15 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                       </div>
                     </div>
                     <h4 className="text-sm font-bold text-slate-900 line-clamp-2">{tpl.title}</h4>
-                    <div className="text-[11px] text-slate-500 flex flex-wrap gap-2">
-                      <span>Phân hệ: <b className="uppercase">{tpl.module_key}</b></span>
+                    <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                          FORM_CATEGORY_META[tpl.module_key]?.badgeClass ||
+                          "bg-slate-100 text-slate-700 border-slate-200"
+                        }`}
+                      >
+                        Nhóm: {FORM_CATEGORY_META[tpl.module_key]?.label || tpl.module_key}
+                      </span>
                       {tpl.process_step_code && (
                         <span>· Công đoạn: <b>{tpl.process_step_code}</b></span>
                       )}
