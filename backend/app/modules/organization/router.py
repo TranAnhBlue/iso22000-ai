@@ -5,6 +5,7 @@ from app.core.database import get_db
 from app.core.security import get_password_hash, validate_password_strength
 from app.core.authorization import AuthContext, map_legacy_role
 from app.core.dependencies import get_current_user, get_auth_context, require_permissions, require_roles
+from app.core.repository import parse_tenant_uuid, scope_query_by_tenant
 from app.modules.auth.models import User, Role, Department
 from app.modules.auth.service import create_audit_log
 from app.modules.organization.models import InterestedParty, ContextRisk, CommunicationLog, FoodSafetyTeamMember, Membership, MembershipRole, Tenant
@@ -405,19 +406,26 @@ def format_party_out(p: Any) -> InterestedPartyResponse:
 @router.get("/interested-parties", response_model=List[InterestedPartyResponse])
 def get_interested_parties(
     party_type: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách các bên quan tâm theo Điều 4.2 ISO 22000 (Phụ lục 1)"""
-    query = db.query(InterestedParty)
+    query = scope_query_by_tenant(db.query(InterestedParty), InterestedParty, ctx)
     if party_type and party_type.upper() != "ALL":
         query = query.filter(InterestedParty.party_type == party_type.upper())
     parties = query.order_by(InterestedParty.id.asc()).all()
     return [format_party_out(p) for p in parties]
 
 @router.post("/interested-parties", response_model=InterestedPartyResponse, status_code=status.HTTP_201_CREATED)
-def create_interested_party(payload: InterestedPartyCreate, db: Session = Depends(get_db), _user: User = Depends(require_roles("admin", "qa", "fst_leader"))):
+def create_interested_party(
+    payload: InterestedPartyCreate,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles("admin", "qa", "fst_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """Thêm mới bên quan tâm và nhu cầu kỳ vọng ATTP"""
     party = InterestedParty(
+        tenant_id=parse_tenant_uuid(ctx),
         party_name=payload.party_name,
         party_type=payload.party_type,
         needs_and_expectations=payload.needs_and_expectations,
@@ -491,10 +499,11 @@ def format_risk_out(r: Any) -> ContextRiskResponse:
 def get_context_risks(
     issue_category: Optional[str] = None,
     status_filter: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách rủi ro và cơ hội bối cảnh theo Điều 4.1 & 6.1 (Phụ lục 2 & 4)"""
-    query = db.query(ContextRisk)
+    query = scope_query_by_tenant(db.query(ContextRisk), ContextRisk, ctx)
     if issue_category and issue_category.upper() != "ALL":
         query = query.filter(ContextRisk.issue_category == issue_category.upper())
     if status_filter and status_filter.upper() != "ALL":
@@ -503,7 +512,12 @@ def get_context_risks(
     return [format_risk_out(r) for r in risks]
 
 @router.post("/context-risks", response_model=ContextRiskResponse, status_code=status.HTTP_201_CREATED)
-def create_context_risk(payload: ContextRiskCreate, db: Session = Depends(get_db), _user: User = Depends(require_roles("admin", "qa", "fst_leader"))):
+def create_context_risk(
+    payload: ContextRiskCreate,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles("admin", "qa", "fst_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """Tạo mới rủi ro/cơ hội bối cảnh tổ chức"""
     existing = db.query(ContextRisk).filter(ContextRisk.code == payload.code).first()
     if existing:
@@ -525,6 +539,7 @@ def create_context_risk(payload: ContextRiskCreate, db: Session = Depends(get_db
             pass
 
     risk = ContextRisk(
+        tenant_id=parse_tenant_uuid(ctx),
         code=payload.code,
         issue_category=payload.issue_category,
         issue_description=payload.issue_description,
@@ -596,15 +611,20 @@ def delete_context_risk(risk_id: int, db: Session = Depends(get_db), _user: User
 # ==================== CONTEXT STATS ====================
 
 @router.get("/context-stats", response_model=ContextStatsResponse)
-def get_context_stats(db: Session = Depends(get_db)):
+def get_context_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """Thống kê tổng quan bối cảnh tổ chức & rủi ro"""
-    total_parties = db.query(InterestedParty).count()
-    internal_parties = db.query(InterestedParty).filter(InterestedParty.party_type == "INTERNAL").count()
+    parties_q = scope_query_by_tenant(db.query(InterestedParty), InterestedParty, ctx)
+    total_parties = parties_q.count()
+    internal_parties = parties_q.filter(InterestedParty.party_type == "INTERNAL").count()
     external_parties = total_parties - internal_parties
 
-    total_risks = db.query(ContextRisk).count()
-    high_risks = db.query(ContextRisk).filter(ContextRisk.risk_score >= 12).count()
-    controlled_risks = db.query(ContextRisk).filter(ContextRisk.status.in_(["CONTROLLED", "CLOSED"])).count()
+    risks_q = scope_query_by_tenant(db.query(ContextRisk), ContextRisk, ctx)
+    total_risks = risks_q.count()
+    high_risks = risks_q.filter(ContextRisk.risk_score >= 12).count()
+    controlled_risks = risks_q.filter(ContextRisk.status.in_(["CONTROLLED", "CLOSED"])).count()
 
     return ContextStatsResponse(
         total_parties=total_parties,
@@ -642,8 +662,9 @@ def get_communications(
     party_type: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = db.query(CommunicationLog)
+    query = scope_query_by_tenant(db.query(CommunicationLog), CommunicationLog, ctx)
     if direction and direction != "ALL":
         query = query.filter(CommunicationLog.direction == direction)
     if party_type and party_type != "ALL":
@@ -659,7 +680,12 @@ def get_communications(
     return [format_comm_out(c) for c in comms]
 
 @router.post("/communications", response_model=CommunicationLogResponse, status_code=status.HTTP_201_CREATED)
-def create_communication(payload: CommunicationLogCreate, db: Session = Depends(get_db), _user: User = Depends(require_roles("admin", "qa", "fst_leader", "manager"))):
+def create_communication(
+    payload: CommunicationLogCreate,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles("admin", "qa", "fst_leader", "manager")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     code = payload.comm_code
     if not code:
         year = payload.communication_date.year if payload.communication_date else datetime.now().year
@@ -667,6 +693,7 @@ def create_communication(payload: CommunicationLogCreate, db: Session = Depends(
         code = f"COMM-{year}-{count:03d}"
 
     comm = CommunicationLog(
+        tenant_id=parse_tenant_uuid(ctx),
         comm_code=code,
         direction=payload.direction,
         party_type=payload.party_type,
@@ -747,8 +774,9 @@ def format_fst_out(m: Any) -> FoodSafetyTeamMemberResponse:
 def get_food_safety_team(
     role_in_team: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = db.query(FoodSafetyTeamMember)
+    query = scope_query_by_tenant(db.query(FoodSafetyTeamMember), FoodSafetyTeamMember, ctx)
     if role_in_team and role_in_team != "ALL":
         query = query.filter(FoodSafetyTeamMember.role_in_team == role_in_team)
     members = query.all()
@@ -757,7 +785,12 @@ def get_food_safety_team(
     return [format_fst_out(m) for m in members]
 
 @router.post("/food-safety-team", response_model=FoodSafetyTeamMemberResponse, status_code=status.HTTP_201_CREATED)
-def create_food_safety_team_member(payload: FoodSafetyTeamMemberCreate, db: Session = Depends(get_db), _user: User = Depends(require_roles("admin", "qa", "fst_leader"))):
+def create_food_safety_team_member(
+    payload: FoodSafetyTeamMemberCreate,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles("admin", "qa", "fst_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     role_raw = payload.role_in_team or payload.role or "MEMBER"
     role_reverse_map = {
         "Đội trưởng": "TEAM_LEADER",
@@ -780,6 +813,7 @@ def create_food_safety_team_member(payload: FoodSafetyTeamMemberCreate, db: Sess
             appt_date = date.today()
 
     member = FoodSafetyTeamMember(
+        tenant_id=parse_tenant_uuid(ctx),
         user_id=payload.user_id,
         member_name=member_name,
         role_in_team=role_in_team,

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import AuthContext, get_auth_context, require_roles
 from app.core.demo_data import demo_seed_enabled
+from app.core.repository import TenantRepository, scope_stmt_by_tenant
 from app.modules.auth.models import User
 from app.modules.capa.models import NonConformance, CAPARecord
 from app.modules.capa.schemas import (
@@ -97,9 +98,12 @@ def format_capa_out(c: Any) -> CAPARecordResponse:
 
 # ==================== 1. STATS ====================
 @router.get("/stats", response_model=CAPAStatsResponse)
-def get_capa_stats(db: Session = Depends(get_db)):
-    ncs = db.scalars(select(NonConformance)).all()
-    capas = db.scalars(select(CAPARecord)).all()
+def get_capa_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    ncs = db.scalars(scope_stmt_by_tenant(select(NonConformance), NonConformance, ctx)).all()
+    capas = db.scalars(scope_stmt_by_tenant(select(CAPARecord), CAPARecord, ctx)).all()
 
     total_ncs = len(ncs)
     critical_ncs = sum(1 for n in ncs if n.severity == "CRITICAL")
@@ -212,10 +216,14 @@ def create_non_conformance(
 
 
 @router.get("/ncs/{nc_id}", response_model=NonConformanceResponse)
-def get_non_conformance_by_id(nc_id: UUID, db: Session = Depends(get_db)):
-    nc = db.get(NonConformance, nc_id)
-    if not nc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy bản ghi sự không phù hợp")
+def get_non_conformance_by_id(
+    nc_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    nc = TenantRepository(db, NonConformance, ctx).get_or_404(
+        "nc_id", nc_id, "Không tìm thấy bản ghi sự không phù hợp"
+    )
     return format_nc_out(nc)
 
 
@@ -363,10 +371,14 @@ def create_capa_record(
 
 
 @router.get("/records/{capa_id}", response_model=CAPARecordResponse)
-def get_capa_record_by_id(capa_id: UUID, db: Session = Depends(get_db)):
-    c = db.get(CAPARecord, capa_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ CAPA")
+def get_capa_record_by_id(
+    capa_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    c = TenantRepository(db, CAPARecord, ctx).get_or_404(
+        "capa_id", capa_id, "Không tìm thấy hồ sơ CAPA"
+    )
     return format_capa_out(c)
 
 
@@ -578,7 +590,10 @@ def delete_capa_record(
 
 
 @router.get("/sla-warnings")
-def get_capa_sla_warnings(db: Session = Depends(get_db)):
+def get_capa_sla_warnings(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """
     Theo dõi cảnh báo hạn hoàn thành CAPA do doanh nghiệp thiết lập.
     ISO 22000 yêu cầu xử lý sự không phù hợp và theo dõi hiệu lực, nhưng không
@@ -588,9 +603,12 @@ def get_capa_sla_warnings(db: Session = Depends(get_db)):
     warnings = []
 
     # Kiểm tra CAPA chưa hoàn tất theo target_date trên từng hồ sơ.
-    pending_capas = db.scalars(
-        select(CAPARecord).where(CAPARecord.status.in_(["DRAFT", "IN_PROGRESS", "PENDING_VERIFICATION"]))
-    ).all()
+    pending_stmt = scope_stmt_by_tenant(
+        select(CAPARecord).where(CAPARecord.status.in_(["DRAFT", "IN_PROGRESS", "PENDING_VERIFICATION"])),
+        CAPARecord,
+        ctx,
+    )
+    pending_capas = db.scalars(pending_stmt).all()
 
     for capa in pending_capas:
         if not capa.target_date:

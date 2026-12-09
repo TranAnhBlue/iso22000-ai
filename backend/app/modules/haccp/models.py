@@ -249,6 +249,7 @@ class MetalDetectorLog(Base):
     __tablename__ = "metal_detector_logs"
 
     log_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     machine_code: Mapped[str] = mapped_column(String(50), default="MD-01", nullable=False)
     machine_name: Mapped[str] = mapped_column(String(100), default="Máy dò kim loại băng tải", nullable=False)
     log_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
@@ -284,6 +285,7 @@ class InProcessQCLog(Base):
     __tablename__ = "in_process_qc_logs"
 
     log_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     inspection_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # IPQC-2026-001
     stage_code: Mapped[str] = mapped_column(String(50), nullable=False)  # WASH_CUT, DRY_COOL, GRIND_SIEVE, GELATINIZE, FINISHED_PRODUCT
     stage_name: Mapped[str] = mapped_column(String(150), nullable=False)

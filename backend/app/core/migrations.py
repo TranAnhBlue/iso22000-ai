@@ -989,6 +989,13 @@ MIGRATION_STATEMENTS = [
     "ALTER TABLE production_batches ADD COLUMN IF NOT EXISTS quarantined_at TIMESTAMPTZ;",
     "CREATE UNIQUE INDEX IF NOT EXISTS uq_ccp_log_idempotency ON ccp_monitoring_logs (tenant_id, source, idempotency_key) WHERE idempotency_key IS NOT NULL;",
     "CREATE UNIQUE INDEX IF NOT EXISTS uq_prp_log_idempotency ON prp_checklist_logs (tenant_id, source, idempotency_key) WHERE idempotency_key IS NOT NULL;",
+    "ALTER TABLE training_requests ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE training_evaluations ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE document_change_requests ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE document_distributions ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE external_documents ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE metal_detector_logs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
+    "ALTER TABLE in_process_qc_logs ADD COLUMN IF NOT EXISTS tenant_id UUID;",
 ]
 
 

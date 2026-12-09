@@ -11,6 +11,7 @@ logger = logging.getLogger("uvicorn.error")
 from app.core.database import get_db
 from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, get_current_user, require_roles
 from app.core.demo_data import demo_seed_enabled
+from app.core.repository import TenantRepository, parse_tenant_uuid, scope_query_by_tenant
 from app.modules.auth.models import User
 from app.modules.dashboard.models import QualityObjective, ManagementReview, UserReadAlert
 from app.modules.documents.models import Document
@@ -57,75 +58,88 @@ router = APIRouter()
 
 # ==================== 1. EXECUTIVE OVERVIEW STATS (Clause 9.3) ====================
 @router.get("/overview-stats", response_model=ExecutiveOverviewStatsResponse)
-def get_executive_overview_stats(db: Session = Depends(get_db)):
+def get_executive_overview_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """
     Tính toán chỉ số sức khỏe tổng thể (FSMS Health Score Index) và tổng hợp
     dữ liệu thời gian thực từ toàn bộ 8 phân hệ ISO 22000:2018.
     """
+    t_uuid = parse_tenant_uuid(ctx)
+    def _q(model):
+        return scope_query_by_tenant(db.query(model), model, ctx)
+
     # 1. Documents (Clause 7.5)
-    total_docs = db.query(Document).count()
-    approved_docs = db.query(Document).filter(Document.status == "APPROVED").count()
-    pending_docs = db.query(Document).filter(Document.status == "PENDING_APPROVAL").count()
+    total_docs = _q(Document).count()
+    approved_docs = _q(Document).filter(Document.status == "APPROVED").count()
+    pending_docs = _q(Document).filter(Document.status == "PENDING_APPROVAL").count()
     doc_approval_rate = round(approved_docs / total_docs * 100, 1) if total_docs > 0 else 0.0
 
     # 2. Batches in ATTP scope (replaces removed Purchasing/Inventory)
     total_suppliers = 0
     high_risk_suppliers = 0
-    total_lots = db.query(ProductionBatch).count()
-    approved_lots = db.query(ProductionBatch).filter(ProductionBatch.status != "HOLD").count()
+    total_lots = _q(ProductionBatch).count()
+    approved_lots = _q(ProductionBatch).filter(ProductionBatch.status != "HOLD").count()
     lot_pass_rate = round(approved_lots / total_lots * 100, 1) if total_lots > 0 else 0.0
 
     # 3. HACCP & CCPs (Clause 8.5)
-    total_ccps = db.query(CCPDefinition).count()
-    total_monitoring_logs = db.query(CCPMonitoringLog).count()
-    critical_deviations = db.query(CCPMonitoringLog).filter(CCPMonitoringLog.status == "CRITICAL").count()
-    warning_logs = db.query(CCPMonitoringLog).filter(CCPMonitoringLog.status == "WARNING").count()
+    total_ccps = _q(CCPDefinition).count()
+    total_monitoring_logs = _q(CCPMonitoringLog).count()
+    critical_deviations = _q(CCPMonitoringLog).filter(CCPMonitoringLog.status == "CRITICAL").count()
+    warning_logs = _q(CCPMonitoringLog).filter(CCPMonitoringLog.status == "WARNING").count()
     ccp_in_control_rate = round((total_monitoring_logs - critical_deviations) / total_monitoring_logs * 100, 1) if total_monitoring_logs > 0 else 0.0
 
     # 4. PRP & Hygiene (Clause 8.2)
-    total_prps = db.query(PRPProgram).count()
-    prp_logs = db.query(PRPChecklistLog).all()
+    total_prps = _q(PRPProgram).count()
+    prp_logs = _q(PRPChecklistLog).all()
     compliant_prp_logs = sum(1 for p in prp_logs if p.status == "COMPLIANT")
     prp_compliance_rate = round(compliant_prp_logs / len(prp_logs) * 100, 1) if len(prp_logs) > 0 else 0.0
 
     # 5. Calibration references attached to CCPs (replaces removed Equipment)
-    total_equipment = db.query(CCPDefinition).filter(CCPDefinition.device_code.isnot(None)).count()
+    total_equipment = _q(CCPDefinition).filter(CCPDefinition.device_code.isnot(None)).count()
     calibrations = []
     calibration_pass_rate = 100.0 if total_equipment > 0 else 0.0
     maintenance_due_count = 0
 
     # 6. Production batches in ATTP scope
     total_batches = total_lots
-    quarantined_batches = db.query(ProductionBatch).filter(ProductionBatch.status == "HOLD").count()
+    quarantined_batches = _q(ProductionBatch).filter(ProductionBatch.status == "HOLD").count()
     retention_samples = 0
 
     # 7. CAPA & NC (Clause 8.9.2 & 10.2)
-    total_ncs = db.query(NonConformance).count()
-    open_ncs = db.query(NonConformance).filter(NonConformance.status.in_(["OPEN", "INVESTIGATING"])).count()
-    critical_ncs = db.query(NonConformance).filter(NonConformance.severity == "CRITICAL").count()
-    major_ncs = db.query(NonConformance).filter(NonConformance.severity == "MAJOR").count()
-    total_capas = db.query(CAPARecord).count()
-    verified_effective_capas = db.query(CAPARecord).filter(CAPARecord.verification_status == "EFFECTIVE").count()
+    total_ncs = _q(NonConformance).count()
+    open_ncs = _q(NonConformance).filter(NonConformance.status.in_(["OPEN", "INVESTIGATING"])).count()
+    critical_ncs = _q(NonConformance).filter(NonConformance.severity == "CRITICAL").count()
+    major_ncs = _q(NonConformance).filter(NonConformance.severity == "MAJOR").count()
+    total_capas = _q(CAPARecord).count()
+    verified_effective_capas = _q(CAPARecord).filter(CAPARecord.verification_status == "EFFECTIVE").count()
     capa_effective_rate = round(verified_effective_capas / total_capas * 100, 1) if total_capas > 0 else 0.0
 
     # 8. Audits, Training & Health (Clause 7.2, 9.2 & 8.2)
-    total_audits = db.query(InternalAudit).count()
-    findings = db.query(AuditFinding).all()
+    total_audits = _q(InternalAudit).count()
+    findings_q = db.query(AuditFinding)
+    if t_uuid is not None:
+        findings_q = findings_q.join(InternalAudit, InternalAudit.audit_id == AuditFinding.audit_id).filter(InternalAudit.tenant_id == t_uuid)
+    findings = findings_q.all()
     conformity_findings = sum(1 for f in findings if f.result == "CONFORMITY")
     audit_conformity_rate = round(conformity_findings / len(findings) * 100, 1) if len(findings) > 0 else 0.0
     
-    participants = db.query(TrainingParticipantRecord).all()
+    part_q = db.query(TrainingParticipantRecord)
+    if t_uuid is not None:
+        part_q = part_q.join(TrainingCourse, TrainingCourse.course_id == TrainingParticipantRecord.course_id).filter(TrainingCourse.tenant_id == t_uuid)
+    participants = part_q.all()
     passed_learners = sum(1 for p in participants if p.evaluation_result == "PASSED")
     training_pass_rate = round(passed_learners / len(participants) * 100, 1) if len(participants) > 0 else 0.0
 
-    health_records = db.query(HealthDeclarationRecord).all()
+    health_records = _q(HealthDeclarationRecord).all()
     today_suspended = sum(1 for h in health_records if h.cleared_for_shift == "SUSPENDED" and h.shift_date == date.today())
     today_cleared = sum(1 for h in health_records if h.cleared_for_shift == "CLEARED" and h.shift_date == date.today())
 
     # Clause 4, 5 & 9.3: only approved management-review records evidence
     # leadership review; never substitute demo percentages for missing records.
-    total_management_reviews = db.query(ManagementReview).count()
-    approved_management_reviews = db.query(ManagementReview).filter(
+    total_management_reviews = _q(ManagementReview).count()
+    approved_management_reviews = _q(ManagementReview).filter(
         ManagementReview.status == "APPROVED"
     ).count()
     leadership_review_rate = round(
@@ -317,19 +331,21 @@ def mark_alerts_read(
 def get_executive_alerts(
     role: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """
     Tổng hợp danh mục cảnh báo khẩn cấp realtime phân luồng thông minh theo từng Role nghiệp vụ.
-    Suy ra role từ current_user thực tế để ngăn chặn giả mạo quyền truy cập qua query string.
+    Suy ra role từ AuthContext thực tế để ngăn chặn giả mạo quyền truy cập qua query string,
+    đồng thời cô lập dữ liệu theo tenant_id.
     """
     alerts: List[ExecutiveAlertItem] = []
+    current_user = ctx.user
     
-    # Xác thực vai trò thực tế của người dùng từ CSDL token
-    user_roles = [str(r.role_code).lower().strip() for r in current_user.roles]
-    user_dept = str(current_user.department or "").lower().strip()
-    is_admin = "admin" in user_roles
-    is_management = is_admin or any(r in ["management", "qa_qc_manager", "ban giám đốc", "quản trị hệ thống", "qa"] for r in user_roles)
+    # Xác thực vai trò thực tế của người dùng từ AuthContext
+    user_roles = [str(r).lower().strip() for r in ctx.roles]
+    user_dept = str(getattr(current_user, "department", "") or "").lower().strip()
+    is_admin = ctx.is_platform_admin or any(r in ["admin", "tenant_admin", "platform_admin"] for r in user_roles)
+    is_management = is_admin or any(r in ["management", "qa_lead", "qa_qc_manager", "ban giám đốc", "quản trị hệ thống", "qa"] for r in user_roles)
 
     # Chỉ Admin/Management mới có quyền xem toàn bộ hoặc lọc theo role khác qua query string.
     # Người dùng thông thường bắt buộc nhận danh sách cảnh báo theo đúng quyền hạn/phòng ban thực tế của mình.
@@ -344,7 +360,11 @@ def get_executive_alerts(
                 break
 
     # 1. Critical & Major NCs (Clause 10.2) -> Tất cả, đặc biệt QA, Ban Giám Đốc, Sản xuất
-    open_ncs = db.query(NonConformance).filter(NonConformance.status.in_(["OPEN", "INVESTIGATING"])).all()
+    open_ncs = scope_query_by_tenant(
+        db.query(NonConformance).filter(NonConformance.status.in_(["OPEN", "INVESTIGATING"])),
+        NonConformance,
+        ctx,
+    ).all()
     for nc in open_ncs:
         sev = "CRITICAL" if nc.severity == "CRITICAL" else "WARNING"
         alerts.append(ExecutiveAlertItem(
@@ -358,7 +378,11 @@ def get_executive_alerts(
         ))
 
     # 2. Critical CCP Deviations (Clause 8.5) -> QA, Sản xuất, Ban Giám Đốc, Bảo trì
-    critical_ccps = db.query(CCPMonitoringLog).filter(CCPMonitoringLog.status == "CRITICAL").order_by(CCPMonitoringLog.created_at.desc()).limit(3).all()
+    critical_ccps = scope_query_by_tenant(
+        db.query(CCPMonitoringLog).filter(CCPMonitoringLog.status == "CRITICAL"),
+        CCPMonitoringLog,
+        ctx,
+    ).order_by(CCPMonitoringLog.created_at.desc()).limit(3).all()
     for ccp in critical_ccps:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"CCP-{ccp.log_id}",
@@ -371,7 +395,11 @@ def get_executive_alerts(
         ))
 
     # 4. Quarantined Batches (Clause 8.3 & 8.9.5) -> HACCP & CAPA
-    quarantined = db.query(ProductionBatch).filter(ProductionBatch.status == "HOLD").all()
+    quarantined = scope_query_by_tenant(
+        db.query(ProductionBatch).filter(ProductionBatch.status == "HOLD"),
+        ProductionBatch,
+        ctx,
+    ).all()
     for q in quarantined:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"BATCH-{q.batch_id}",
@@ -384,7 +412,11 @@ def get_executive_alerts(
         ))
 
     # 5. Suspended Health Workers (Clause 7.2 & 8.2) -> Audits
-    suspended_workers = db.query(HealthDeclarationRecord).filter(HealthDeclarationRecord.cleared_for_shift == "SUSPENDED").order_by(HealthDeclarationRecord.created_at.desc()).limit(2).all()
+    suspended_workers = scope_query_by_tenant(
+        db.query(HealthDeclarationRecord).filter(HealthDeclarationRecord.cleared_for_shift == "SUSPENDED"),
+        HealthDeclarationRecord,
+        ctx,
+    ).order_by(HealthDeclarationRecord.created_at.desc()).limit(2).all()
     for h in suspended_workers:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"HEALTH-{h.declaration_id}",
@@ -397,7 +429,11 @@ def get_executive_alerts(
         ))
 
     # 7. Document Approval Pending (Clause 7.5) -> Ban Giám Đốc, QA Lead
-    pending_docs = db.query(Document).filter(Document.status == "PENDING_APPROVAL").limit(2).all()
+    pending_docs = scope_query_by_tenant(
+        db.query(Document).filter(Document.status == "PENDING_APPROVAL"),
+        Document,
+        ctx,
+    ).limit(2).all()
     for doc in pending_docs:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"DOC-{doc.document_id}",
@@ -410,7 +446,11 @@ def get_executive_alerts(
         ))
 
     # 8. Scheduled Audits (Clause 9.2) -> Ban Giám Đốc, QA, Đánh giá viên
-    active_audits = db.query(InternalAudit).filter(InternalAudit.status.in_(["PLANNED", "IN_PROGRESS"])).limit(2).all()
+    active_audits = scope_query_by_tenant(
+        db.query(InternalAudit).filter(InternalAudit.status.in_(["PLANNED", "IN_PROGRESS"])),
+        InternalAudit,
+        ctx,
+    ).limit(2).all()
     for au in active_audits:
         alerts.append(ExecutiveAlertItem(
             alert_id=f"AUDIT-{au.audit_id}",
@@ -588,19 +628,26 @@ def list_management_reviews(
 
 
 @router.get("/management-reviews/{review_id}", response_model=ManagementReviewResponse)
-def get_management_review(review_id: uuid.UUID, db: Session = Depends(get_db)):
-    rev = db.query(ManagementReview).filter(ManagementReview.review_id == review_id).first()
-    if not rev:
-        raise HTTPException(status_code=404, detail="Không tìm thấy biên bản xem xét lãnh đạo.")
-    return rev
+def get_management_review(
+    review_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    return TenantRepository(db, ManagementReview, ctx).get_or_404(
+        "review_id", review_id, "Không tìm thấy biên bản xem xét lãnh đạo."
+    )
 
 
 @router.post("/management-reviews", response_model=ManagementReviewResponse, status_code=status.HTTP_201_CREATED)
-def create_management_review(payload: ManagementReviewCreate, db: Session = Depends(get_db)):
+def create_management_review(
+    payload: ManagementReviewCreate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     existing = db.query(ManagementReview).filter(ManagementReview.review_code == payload.review_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Mã kỳ họp {payload.review_code} đã tồn tại.")
-    rev = ManagementReview(**payload.model_dump())
+    rev = ManagementReview(**payload.model_dump(), tenant_id=parse_tenant_uuid(ctx))
     db.add(rev)
     db.commit()
     db.refresh(rev)
@@ -665,14 +712,18 @@ def approve_management_review(
 
 
 @router.get("/management-reviews/{review_id}/actions-tracking")
-def track_management_review_actions(review_id: uuid.UUID, db: Session = Depends(get_db)):
+def track_management_review_actions(
+    review_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """
     Theo dõi chi tiết các hành động & quyết định đầu ra sau cuộc họp MRM (ISO 22000 Clause 9.3.3 Outputs)
     Bao gồm tiến độ, người chịu trách nhiệm, thời hạn và cảnh báo quá hạn.
     """
-    rev = db.query(ManagementReview).filter(ManagementReview.review_id == review_id).first()
-    if not rev:
-        raise HTTPException(status_code=404, detail="Không tìm thấy biên bản xem xét lãnh đạo.")
+    rev = TenantRepository(db, ManagementReview, ctx).get_or_404(
+        "review_id", review_id, "Không tìm thấy biên bản xem xét lãnh đạo."
+    )
 
     actions_raw = rev.decisions_and_actions or []
     if isinstance(actions_raw, dict):

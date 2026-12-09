@@ -8,7 +8,7 @@ from sqlalchemy import select, desc, func, and_, or_
 
 from app.core.database import get_db
 from app.core.demo_data import demo_seed_enabled
-from app.core.repository import scope_stmt_by_tenant
+from app.core.repository import TenantRepository, parse_tenant_uuid, scope_query_by_tenant, scope_stmt_by_tenant
 from app.core.seed_guard import OnceGuard
 from app.modules.haccp.services import compute_haccp_stats, list_ccp_definitions_with_latest
 from app.modules.haccp.models import (
@@ -1041,10 +1041,14 @@ def get_haccp_plans(
 
 
 @router.get("/plans/{plan_id}", response_model=HACCPPlanResponse)
-def get_haccp_plan_detail(plan_id: UUID, db: Session = Depends(get_db)):
-    plan = db.get(HACCPPlan, plan_id)
-    if not plan:
-        raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch HACCP")
+def get_haccp_plan_detail(
+    plan_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    plan = TenantRepository(db, HACCPPlan, ctx).get_or_404(
+        "plan_id", plan_id, "Không tìm thấy kế hoạch HACCP"
+    )
     return format_plan_out(plan)
 
 
@@ -1697,10 +1701,14 @@ def create_ccp_definition(
 
 
 @router.get("/ccp-definitions/{ccp_id}", response_model=CCPDefinitionResponse)
-def get_ccp_detail(ccp_id: UUID, db: Session = Depends(get_db)):
-    ccp = db.get(CCPDefinition, ccp_id)
-    if not ccp:
-        raise HTTPException(status_code=404, detail="Không tìm thấy điểm kiểm soát tới hạn")
+def get_ccp_detail(
+    ccp_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    ccp = TenantRepository(db, CCPDefinition, ctx).get_or_404(
+        "ccp_id", ccp_id, "Không tìm thấy điểm kiểm soát tới hạn"
+    )
     
     last_log = db.scalars(
         select(CCPMonitoringLog)
@@ -2017,10 +2025,14 @@ def seed_an_giang_ccp_scenarios(
 
 
 @router.get("/ccp-logs/{log_id}", response_model=CCPMonitoringLogResponse)
-def get_ccp_log_detail(log_id: UUID, db: Session = Depends(get_db)):
-    log_entry = db.get(CCPMonitoringLog, log_id)
-    if not log_entry:
-        raise HTTPException(status_code=404, detail="Không tìm thấy bản ghi đo đạc CCP")
+def get_ccp_log_detail(
+    log_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    log_entry = TenantRepository(db, CCPMonitoringLog, ctx).get_or_404(
+        "log_id", log_id, "Không tìm thấy bản ghi đo đạc CCP"
+    )
     return format_ccp_log_out(log_entry)
 
 
@@ -2136,10 +2148,14 @@ def create_prp_program(
 
 
 @router.get("/prp-programs/{program_id}", response_model=PRPProgramResponse)
-def get_prp_program_detail(program_id: UUID, db: Session = Depends(get_db)):
-    prog = db.get(PRPProgram, program_id)
-    if not prog:
-        raise HTTPException(status_code=404, detail="Không tìm thấy chương trình tiên quyết")
+def get_prp_program_detail(
+    program_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    prog = TenantRepository(db, PRPProgram, ctx).get_or_404(
+        "program_id", program_id, "Không tìm thấy chương trình tiên quyết"
+    )
     return format_prp_prog_out(prog)
 
 
@@ -2185,10 +2201,15 @@ def get_prp_checklists(
     shift_name: Optional[str] = None,
     status_filter: Optional[str] = None,
     check_date_filter: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(PRPChecklistLog).order_by(PRPChecklistLog.created_at.desc())
+    stmt = scope_stmt_by_tenant(
+        select(PRPChecklistLog).order_by(PRPChecklistLog.created_at.desc()),
+        PRPChecklistLog,
+        ctx,
+    )
     if program_id is not None:
         stmt = stmt.where(PRPChecklistLog.program_id == program_id)
     if shift_name:
@@ -2250,10 +2271,14 @@ def create_prp_checklist(
 
 
 @router.get("/prp-checklists/{check_id}", response_model=PRPChecklistLogResponse)
-def get_prp_checklist_detail(check_id: UUID, db: Session = Depends(get_db)):
-    entry = db.get(PRPChecklistLog, check_id)
-    if not entry:
-        raise HTTPException(status_code=404, detail="Không tìm thấy nhật ký kiểm tra PRP")
+def get_prp_checklist_detail(
+    check_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    entry = TenantRepository(db, PRPChecklistLog, ctx).get_or_404(
+        "check_id", check_id, "Không tìm thấy nhật ký kiểm tra PRP"
+    )
     return format_prp_log_out(entry)
 
 
@@ -2438,8 +2463,9 @@ def get_haccp_plan_reviews(
     plan_id: Optional[UUID] = None,
     review_type: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = db.query(HACCPPlanReview)
+    query = scope_query_by_tenant(db.query(HACCPPlanReview), HACCPPlanReview, ctx)
     if plan_id:
         query = query.filter(HACCPPlanReview.plan_id == plan_id)
     if review_type and review_type != "ALL":
@@ -2513,8 +2539,9 @@ def get_metal_detector_logs(
     search: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("qa_lead", "qc", "operator", "management", "internal_auditor")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = db.query(MetalDetectorLog)
+    query = scope_query_by_tenant(db.query(MetalDetectorLog), MetalDetectorLog, ctx)
     if date_from:
         query = query.filter(MetalDetectorLog.log_date >= date_from)
     if date_to:
@@ -2637,8 +2664,9 @@ def get_in_process_qc_logs(
     search: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("qa_lead", "qc", "operator", "management", "internal_auditor")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    query = db.query(InProcessQCLog)
+    query = scope_query_by_tenant(db.query(InProcessQCLog), InProcessQCLog, ctx)
     if stage_code and stage_code != "ALL":
         query = query.filter(InProcessQCLog.stage_code == stage_code)
     if overall_status and overall_status != "ALL":
@@ -2834,8 +2862,9 @@ def delete_in_process_qc_log(
 def get_pest_control_logs(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "fst_leader", "fs_team_leader", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    return db.query(PestControlLog).order_by(desc(PestControlLog.check_date), desc(PestControlLog.created_at)).all()
+    return scope_query_by_tenant(db.query(PestControlLog), PestControlLog, ctx).order_by(desc(PestControlLog.check_date), desc(PestControlLog.created_at)).all()
 
 
 @router.post("/pest-control-logs", response_model=PestControlLogResponse, status_code=status.HTTP_201_CREATED)
@@ -2914,8 +2943,9 @@ def delete_pest_control_log(
 def get_allergen_controls(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "fst_leader", "fs_team_leader", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    return db.query(AllergenControl).order_by(desc(AllergenControl.created_at)).all()
+    return scope_query_by_tenant(db.query(AllergenControl), AllergenControl, ctx).order_by(desc(AllergenControl.created_at)).all()
 
 
 @router.post("/allergen-controls", response_model=AllergenControlResponse, status_code=status.HTTP_201_CREATED)
@@ -2974,8 +3004,9 @@ def delete_allergen_control(
 def get_visitor_health_declarations(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "fst_leader", "fs_team_leader", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    return db.query(VisitorHealthDeclaration).order_by(desc(VisitorHealthDeclaration.visit_date), desc(VisitorHealthDeclaration.created_at)).all()
+    return scope_query_by_tenant(db.query(VisitorHealthDeclaration), VisitorHealthDeclaration, ctx).order_by(desc(VisitorHealthDeclaration.visit_date), desc(VisitorHealthDeclaration.created_at)).all()
 
 
 @router.post("/visitor-health-declarations", response_model=VisitorHealthDeclarationResponse, status_code=status.HTTP_201_CREATED)
@@ -3054,8 +3085,9 @@ def delete_visitor_health_declaration(
 def get_first_aid_logs(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "qc", "production", "fst_leader", "fs_team_leader", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    return db.query(FirstAidLog).order_by(desc(FirstAidLog.issue_date), desc(FirstAidLog.created_at)).all()
+    return scope_query_by_tenant(db.query(FirstAidLog), FirstAidLog, ctx).order_by(desc(FirstAidLog.issue_date), desc(FirstAidLog.created_at)).all()
 
 
 @router.post("/first-aid-logs", response_model=FirstAidLogResponse, status_code=status.HTTP_201_CREATED)
@@ -3343,10 +3375,17 @@ def get_active_water_limits(db: Session = Depends(get_db)):
 
 
 @router.get("/water-limit-profiles", response_model=List[WaterSafetyLimitProfileResponse])
-def get_water_limit_profiles(db: Session = Depends(get_db)):
+def get_water_limit_profiles(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     return db.scalars(
-        select(WaterSafetyLimitProfile).order_by(
-            WaterSafetyLimitProfile.effective_date.desc(), WaterSafetyLimitProfile.created_at.desc()
+        scope_stmt_by_tenant(
+            select(WaterSafetyLimitProfile).order_by(
+                WaterSafetyLimitProfile.effective_date.desc(), WaterSafetyLimitProfile.created_at.desc()
+            ),
+            WaterSafetyLimitProfile,
+            ctx,
         )
     ).all()
 
@@ -3411,10 +3450,15 @@ def get_water_safety_logs(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     overall_status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(WaterSafetyRecord).order_by(WaterSafetyRecord.sampling_date.desc(), WaterSafetyRecord.sampling_time.desc())
+    stmt = scope_stmt_by_tenant(
+        select(WaterSafetyRecord).order_by(WaterSafetyRecord.sampling_date.desc(), WaterSafetyRecord.sampling_time.desc()),
+        WaterSafetyRecord,
+        ctx,
+    )
     if start_date:
         stmt = stmt.where(WaterSafetyRecord.sampling_date >= start_date)
     if end_date:
@@ -3467,10 +3511,15 @@ def get_approved_chemicals(
     approval_status: Optional[str] = None,
     is_food_grade: Optional[bool] = None,
     q: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(ChemicalRecord).order_by(ChemicalRecord.chemical_code.asc())
+    stmt = scope_stmt_by_tenant(
+        select(ChemicalRecord).order_by(ChemicalRecord.chemical_code.asc()),
+        ChemicalRecord,
+        ctx,
+    )
     if approval_status:
         stmt = stmt.where(ChemicalRecord.approval_status == approval_status)
     if is_food_grade is not None:
@@ -3538,10 +3587,15 @@ def get_waste_logs(
     waste_type: Optional[str] = None,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(WasteLog).order_by(WasteLog.log_date.desc(), WasteLog.created_at.desc())
+    stmt = scope_stmt_by_tenant(
+        select(WasteLog).order_by(WasteLog.log_date.desc(), WasteLog.created_at.desc()),
+        WasteLog,
+        ctx,
+    )
     if waste_type:
         stmt = stmt.where(WasteLog.waste_type == waste_type)
     if start_date:
@@ -3585,10 +3639,15 @@ def create_waste_log(
 @router.get("/environmental-schedules", response_model=List[EnvironmentalMonitoringScheduleResponse])
 def get_environmental_schedules(
     status_filter: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     seed_haccp_data_if_empty(db)
-    stmt = select(EnvironmentalMonitoringSchedule).order_by(EnvironmentalMonitoringSchedule.next_due_date.asc())
+    stmt = scope_stmt_by_tenant(
+        select(EnvironmentalMonitoringSchedule).order_by(EnvironmentalMonitoringSchedule.next_due_date.asc()),
+        EnvironmentalMonitoringSchedule,
+        ctx,
+    )
     if status_filter:
         stmt = stmt.where(EnvironmentalMonitoringSchedule.status == status_filter)
     return db.scalars(stmt).all()

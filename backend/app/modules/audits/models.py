@@ -132,6 +132,7 @@ class TrainingRequest(Base):
     request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("uuid_generate_v4()")
     )
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     request_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)  # YCDT-2026-001
     department: Mapped[str] = mapped_column(String(100), nullable=False)
     proposer_name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -159,6 +160,7 @@ class TrainingEvaluation(Base):
     evaluation_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("uuid_generate_v4()")
     )
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     course_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("training_courses.course_id", ondelete="SET NULL"), nullable=True)
     employee_code: Mapped[str] = mapped_column(String(50), nullable=False)
     employee_name: Mapped[str] = mapped_column(String(100), nullable=False)

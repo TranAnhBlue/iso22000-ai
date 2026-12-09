@@ -64,6 +64,7 @@ class DocumentChangeRequest(Base):
     __tablename__ = "document_change_requests"
 
     request_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     request_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     document_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("documents.document_id", ondelete="SET NULL"), nullable=True)
     doc_code: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -149,6 +150,7 @@ class DocumentDistribution(Base):
     __tablename__ = "document_distributions"
 
     distribution_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     notice_code: Mapped[str] = mapped_column(String(50), nullable=False)
     document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("documents.document_id", ondelete="CASCADE"), nullable=False)
     doc_code: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -183,6 +185,7 @@ class ExternalDocument(Base):
     __tablename__ = "external_documents"
 
     external_doc_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), index=True, nullable=True)
     doc_code: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)  # Luật 55/2010/QH12, NĐ 15/2018/NĐ-CP, TCVN ISO 22000:2018...
     doc_title: Mapped[str] = mapped_column(String(255), nullable=False)
     category: Mapped[str] = mapped_column(String(50), default="LAW_REGULATION", nullable=False)  # LAW_REGULATION, STANDARD_TCVN_ISO, TECHNICAL_SPEC_CUSTOMER, INDUSTRY_GUIDELINE

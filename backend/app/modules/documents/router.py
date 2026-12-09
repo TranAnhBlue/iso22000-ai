@@ -10,6 +10,7 @@ from uuid import UUID
 from datetime import date, datetime, timezone, timedelta
 from app.core.database import get_db
 from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, get_current_user, require_roles
+from app.core.repository import TenantRepository, parse_tenant_uuid, scope_query_by_tenant
 from app.core.supabase_storage import download_private_file, upload_private_file
 from app.core.authorization import has_any_role, role_codes
 from app.modules.documents.models import (
@@ -404,12 +405,13 @@ ISO_22000_CLAUSES_MATRIX: List[Dict[str, Any]] = [
 def get_iso_clauses_matrix(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "doc_controller", "management", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """
     Ma trận đối ứng điều khoản TCVN ISO 22000:2018 với hệ thống tài liệu và hồ sơ minh chứng.
     """
-    all_docs = db.query(Document).filter(Document.status.in_(["APPROVED", "EFFECTIVE", "DRAFT"])).all()
-    all_retentions = db.query(RecordRetention).filter(RecordRetention.is_deleted == False).all()
+    all_docs = scope_query_by_tenant(db.query(Document), Document, ctx).filter(Document.status.in_(["APPROVED", "EFFECTIVE", "DRAFT"])).all()
+    all_retentions = scope_query_by_tenant(db.query(RecordRetention), RecordRetention, ctx).filter(RecordRetention.is_deleted == False).all()
     doc_map = {d.doc_code: d for d in all_docs}
     ret_map = {r.record_code: r for r in all_retentions}
 
@@ -566,9 +568,10 @@ def get_change_requests(
     change_type: Optional[str] = None,
     department: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách phiếu yêu cầu xem xét/sửa đổi tài liệu (BM01-KSTL)"""
-    query = db.query(DocumentChangeRequest)
+    query = scope_query_by_tenant(db.query(DocumentChangeRequest), DocumentChangeRequest, ctx)
     if search:
         s = f"%{search}%"
         query = query.filter(
@@ -623,11 +626,13 @@ def create_change_request(
 
 
 @router.get("/change-requests/{request_id}", response_model=DocumentChangeRequestResponse)
-def get_change_request_by_id(request_id: UUID, db: Session = Depends(get_db)):
+def get_change_request_by_id(
+    request_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """Lấy chi tiết 1 phiếu yêu cầu xem xét tài liệu"""
-    req = db.query(DocumentChangeRequest).filter(DocumentChangeRequest.request_id == request_id).first()
-    if not req:
-        raise HTTPException(status_code=404, detail="Không tìm thấy phiếu yêu cầu")
+    req = TenantRepository(db, DocumentChangeRequest, ctx).get_or_404("request_id", request_id, "Không tìm thấy phiếu yêu cầu")
     return DocumentChangeRequestResponse.model_validate(req)
 
 
@@ -760,9 +765,10 @@ def get_distributions(
     department: Optional[str] = None,
     acknowledged: Optional[bool] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách phân phối tài liệu (BM02-KSTL)"""
-    query = db.query(DocumentDistribution)
+    query = scope_query_by_tenant(db.query(DocumentDistribution), DocumentDistribution, ctx)
     if document_id:
         query = query.filter(DocumentDistribution.document_id == document_id)
     if department and department != "ALL":
@@ -889,9 +895,10 @@ def get_external_documents(
     category: Optional[str] = None,
     status_filter: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh mục tài liệu có nguồn gốc bên ngoài (BM04-KSTL)"""
-    query = db.query(ExternalDocument)
+    query = scope_query_by_tenant(db.query(ExternalDocument), ExternalDocument, ctx)
     if search:
         s = f"%{search}%"
         query = query.filter(
@@ -913,12 +920,13 @@ def create_external_document(
     doc_in: ExternalDocumentCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "doc_controller", "fst_leader")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Thêm mới văn bản/tiêu chuẩn bên ngoài (BM04-KSTL)"""
     existing = db.query(ExternalDocument).filter(ExternalDocument.doc_code == doc_in.doc_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Mã tài liệu bên ngoài '{doc_in.doc_code}' đã tồn tại.")
-    doc = ExternalDocument(**doc_in.model_dump())
+    doc = ExternalDocument(**doc_in.model_dump(), tenant_id=parse_tenant_uuid(ctx))
     db.add(doc)
     db.commit()
     db.refresh(doc)
@@ -959,12 +967,15 @@ def delete_external_document(
 
 # ==================== BM05-KSTL: SOÁT XÉT ĐỊNH KỲ 3 NĂM ====================
 @router.get("/periodic-reviews")
-def get_periodic_review_schedule(db: Session = Depends(get_db)):
+def get_periodic_review_schedule(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """
     Theo dõi chu kỳ soát xét 3 năm đối với các quy trình, hướng dẫn, tiêu chuẩn (BM05-KSTL).
     Tính toán trạng thái: OVERDUE, DUE_SOON (<= 60 ngày), VALID.
     """
-    docs = db.query(Document).filter(Document.status == "APPROVED").all()
+    docs = scope_query_by_tenant(db.query(Document), Document, ctx).filter(Document.status == "APPROVED").all()
     today = date.today()
     results = []
     for d in docs:
@@ -1176,12 +1187,13 @@ def get_expiring_retention_records(
     days: int = 30,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "doc_controller", "management", "viewer")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """
     BM01/BM02-KSHS: Cảnh báo danh sách hồ sơ sắp hết hạn bảo quản lưu trữ (trong vòng N ngày)
     hoặc đã quá hạn bảo quản lưu trữ cần lập biên bản tiêu hủy BM02-KSHS.
     """
-    records = db.query(RecordRetention).filter(
+    records = scope_query_by_tenant(db.query(RecordRetention), RecordRetention, ctx).filter(
         RecordRetention.is_deleted == False,
         RecordRetention.status.in_(["RETAINED", "READY_FOR_DISPOSAL"])
     ).all()
@@ -1201,6 +1213,7 @@ def get_retention_records(
     search: Optional[str] = None,
     include_deleted: bool = False,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """
     BM01-KSHS: Danh mục hồ sơ lưu trữ và tình trạng bảo quản (QT-KSHS An Giang).
@@ -1215,7 +1228,7 @@ def get_retention_records(
             db.add(item)
         db.commit()
 
-    query = db.query(RecordRetention)
+    query = scope_query_by_tenant(db.query(RecordRetention), RecordRetention, ctx)
     if not include_deleted:
         query = query.filter(RecordRetention.is_deleted == False)
     if department and department != "ALL":
@@ -1463,11 +1476,13 @@ def delete_retention_record(
 # ==================== THAO TÁC CHI TIẾT TÀI LIỆU THEO ID (PARAMETERIZED ROUTES) ====================
 @router.get("/{document_id}", response_model=DocumentResponse)
 
-def get_document_by_id(document_id: UUID, db: Session = Depends(get_db)):
+def get_document_by_id(
+    document_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     """Lấy chi tiết 1 tài liệu"""
-    doc = db.query(Document).filter(Document.document_id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu")
+    doc = TenantRepository(db, Document, ctx).get_or_404("document_id", document_id, "Không tìm thấy tài liệu")
     return DocumentResponse.model_validate(doc)
 
 
@@ -1614,11 +1629,10 @@ def approve_document(
 def get_document_history(
     document_id: UUID,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy toàn bộ lịch sử phiên bản và nhật ký phê duyệt của tài liệu"""
-    doc = db.query(Document).filter(Document.document_id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu")
+    doc = TenantRepository(db, Document, ctx).get_or_404("document_id", document_id, "Không tìm thấy tài liệu")
 
     history = (
         db.query(DocumentApproval)

@@ -8,6 +8,7 @@ from sqlalchemy import desc, func, and_
 from app.core.database import get_db
 from app.core.dependencies import AuthContext, apply_tenant_filter, get_auth_context, require_roles
 from app.core.demo_data import demo_seed_enabled
+from app.core.repository import TenantRepository, parse_tenant_uuid, scope_query_by_tenant
 from app.modules.auth.models import User
 from app.modules.audits.models import (
     InternalAudit,
@@ -52,14 +53,21 @@ router = APIRouter()
 
 # ==================== STATS & KPIS ====================
 @router.get("/stats", response_model=AuditStatsOut)
-def get_audit_stats(db: Session = Depends(get_db)):
-    audits = db.query(InternalAudit).all()
+def get_audit_stats(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    t_uuid = parse_tenant_uuid(ctx)
+    audits = scope_query_by_tenant(db.query(InternalAudit), InternalAudit, ctx).all()
     total_audits = len(audits)
     completed_audits = sum(1 for a in audits if a.status in ["COMPLETED", "CLOSED"])
     in_progress_audits = sum(1 for a in audits if a.status == "IN_PROGRESS")
     planned_audits = sum(1 for a in audits if a.status == "PLANNED")
 
-    findings = db.query(AuditFinding).all()
+    findings_q = db.query(AuditFinding)
+    if t_uuid is not None:
+        findings_q = findings_q.join(InternalAudit, InternalAudit.audit_id == AuditFinding.audit_id).filter(InternalAudit.tenant_id == t_uuid)
+    findings = findings_q.all()
     total_findings = len(findings)
     major_nc_count = sum(1 for f in findings if f.result == "MAJOR_NC")
     minor_nc_count = sum(1 for f in findings if f.result == "MINOR_NC")
@@ -67,16 +75,19 @@ def get_audit_stats(db: Session = Depends(get_db)):
     conformity_count = sum(1 for f in findings if f.result == "CONFORMITY")
     conformity_rate = round((conformity_count / total_findings * 100), 1) if total_findings > 0 else 100.0
 
-    courses = db.query(TrainingCourse).all()
+    courses = scope_query_by_tenant(db.query(TrainingCourse), TrainingCourse, ctx).all()
     total_courses = len(courses)
     completed_courses = sum(1 for c in courses if c.status == "COMPLETED")
 
-    participants = db.query(TrainingParticipantRecord).all()
+    part_q = db.query(TrainingParticipantRecord)
+    if t_uuid is not None:
+        part_q = part_q.join(TrainingCourse, TrainingCourse.course_id == TrainingParticipantRecord.course_id).filter(TrainingCourse.tenant_id == t_uuid)
+    participants = part_q.all()
     total_learners = len(participants)
     passed_learners = sum(1 for p in participants if p.evaluation_result == "PASSED")
     passed_rate = round((passed_learners / total_learners * 100), 1) if total_learners > 0 else 100.0
 
-    declarations = db.query(HealthDeclarationRecord).all()
+    declarations = scope_query_by_tenant(db.query(HealthDeclarationRecord), HealthDeclarationRecord, ctx).all()
     total_health_declarations = len(declarations)
     today = date.today()
     today_cleared_count = sum(1 for d in declarations if d.shift_date == today and d.cleared_for_shift == "CLEARED")
@@ -212,10 +223,14 @@ def create_internal_audit(
 
 
 @router.get("/audits/{audit_id}", response_model=InternalAuditOut)
-def get_internal_audit(audit_id: uuid.UUID, db: Session = Depends(get_db)):
-    audit = db.query(InternalAudit).filter(InternalAudit.audit_id == audit_id).first()
-    if not audit:
-        raise HTTPException(status_code=404, detail="Không tìm thấy đợt đánh giá!")
+def get_internal_audit(
+    audit_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    audit = TenantRepository(db, InternalAudit, ctx).get_or_404(
+        "audit_id", audit_id, "Không tìm thấy đợt đánh giá!"
+    )
     findings = db.query(AuditFinding).filter(AuditFinding.audit_id == audit.audit_id).all()
     return InternalAuditOut(
         audit_id=audit.audit_id,
@@ -303,7 +318,12 @@ def delete_internal_audit(
 
 # ==================== AUDIT FINDINGS (CRUD) ====================
 @router.get("/audits/{audit_id}/findings", response_model=List[AuditFindingOut])
-def list_audit_findings(audit_id: uuid.UUID, db: Session = Depends(get_db)):
+def list_audit_findings(
+    audit_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    TenantRepository(db, InternalAudit, ctx).get_or_404("audit_id", audit_id, "Không tìm thấy đợt đánh giá!")
     findings = db.query(AuditFinding).filter(AuditFinding.audit_id == audit_id).order_by(AuditFinding.clause_number).all()
     res = []
     for f in findings:
@@ -596,7 +616,12 @@ def delete_training_course(course_id: uuid.UUID, db: Session = Depends(get_db)):
 
 # ==================== TRAINING PARTICIPANTS (CRUD) ====================
 @router.get("/training/courses/{course_id}/participants", response_model=List[TrainingParticipantOut])
-def list_course_participants(course_id: uuid.UUID, db: Session = Depends(get_db)):
+def list_course_participants(
+    course_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    TenantRepository(db, TrainingCourse, ctx).get_or_404("course_id", course_id, "Không tìm thấy khóa đào tạo!")
     return db.query(TrainingParticipantRecord).filter(TrainingParticipantRecord.course_id == course_id).order_by(TrainingParticipantRecord.employee_name).all()
 
 
@@ -655,8 +680,9 @@ def list_training_requests(
     department: Optional[str] = None,
     status_filter: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    q = db.query(TrainingRequest)
+    q = scope_query_by_tenant(db.query(TrainingRequest), TrainingRequest, ctx)
     if department and department != "ALL":
         q = q.filter(TrainingRequest.department == department)
     if status_filter and status_filter != "ALL":
@@ -669,6 +695,7 @@ def create_training_request(
     payload: TrainingRequestCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "production", "warehouse", "technical", "manager")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     code = payload.request_code
     if not code:
@@ -677,6 +704,7 @@ def create_training_request(
         code = f"YCDT-{year}-{count:03d}"
 
     req = TrainingRequest(
+        tenant_id=parse_tenant_uuid(ctx),
         request_code=code,
         department=payload.department,
         proposer_name=payload.proposer_name or current_user.full_name or current_user.username,
@@ -738,8 +766,9 @@ def list_training_evaluations(
     department: Optional[str] = None,
     rating: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    q = db.query(TrainingEvaluation)
+    q = scope_query_by_tenant(db.query(TrainingEvaluation), TrainingEvaluation, ctx)
     if course_id:
         q = q.filter(TrainingEvaluation.course_id == course_id)
     if department and department != "ALL":
@@ -763,8 +792,10 @@ def create_training_evaluation(
     payload: TrainingEvaluationCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "qa", "fst_leader", "fs_team_leader", "manager", "production")),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
     ev = TrainingEvaluation(
+        tenant_id=parse_tenant_uuid(ctx),
         course_id=payload.course_id,
         employee_code=payload.employee_code,
         employee_name=payload.employee_name,
@@ -862,8 +893,20 @@ def list_health_declarations(
     dept: Optional[str] = None,
     cleared_for_shift: Optional[str] = None,
     db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
 ):
-    q = db.query(HealthDeclarationRecord)
+    q = scope_query_by_tenant(db.query(HealthDeclarationRecord), HealthDeclarationRecord, ctx)
+    # User-level privacy: standard employees only view their own health declarations
+    if not ctx.is_platform_admin and not ctx.has_role("tenant_admin", "management", "qa_lead", "internal_auditor", "admin"):
+        uname = getattr(ctx.user, "username", None)
+        fname = getattr(ctx.user, "full_name", None)
+        if uname and fname:
+            q = q.filter(
+                (HealthDeclarationRecord.employee_code == uname)
+                | (HealthDeclarationRecord.employee_name == fname)
+            )
+        elif uname:
+            q = q.filter(HealthDeclarationRecord.employee_code == uname)
     if shift_date:
         q = q.filter(HealthDeclarationRecord.shift_date == shift_date)
     if shift_name and shift_name != "ALL":
@@ -877,7 +920,11 @@ def list_health_declarations(
 
 
 @router.post("/health-declarations", response_model=HealthDeclarationOut)
-def create_health_declaration(payload: HealthDeclarationCreate, db: Session = Depends(get_db)):
+def create_health_declaration(
+    payload: HealthDeclarationCreate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
     # Tự động thẩm định trạng thái nếu có sốt hoặc vết thương hở
     cleared = payload.cleared_for_shift
     symptoms = payload.symptoms or {}
@@ -890,6 +937,7 @@ def create_health_declaration(payload: HealthDeclarationCreate, db: Session = De
             cleared = "RESTRICTED"
 
     dec = HealthDeclarationRecord(
+        tenant_id=parse_tenant_uuid(ctx),
         employee_code=payload.employee_code,
         employee_name=payload.employee_name,
         department=payload.department,
