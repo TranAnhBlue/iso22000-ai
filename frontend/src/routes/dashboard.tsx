@@ -214,7 +214,7 @@ function ExecutiveDashboard() {
   const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
   const [activeTab, setActiveTab] = useState<
-    "overview" | "objectives" | "reviews" | "alerts" | "pilot" | "ai_studio"
+    "overview" | "objectives" | "reviews" | "alerts" | "pilot"
   >("overview");
   const [stats, setStats] = useState<ExecutiveOverviewStats | null>(() =>
     initCached("/dashboard/overview-stats", null),
@@ -888,16 +888,6 @@ function ExecutiveDashboard() {
         >
           <BarChart3 className="h-4 w-4 text-blue-600" /> {t("dashboard_ext.tab_pilot")}
         </button>
-        <button
-          onClick={() => setActiveTab("ai_studio")}
-          className={`flex items-center gap-1.5 sm:gap-2 border-b-2 px-3 sm:px-4 py-2.5 sm:py-3 transition shrink-0 ${
-            activeTab === "ai_studio"
-              ? "border-emerald-600 text-emerald-800 font-black"
-              : "border-transparent text-slate-700 font-bold hover:text-slate-900"
-          }`}
-        >
-          <Sparkles className="h-4 w-4 text-amber-500" /> {t("dashboard_ext.tab_ai_studio")}
-        </button>
       </div>
 
       {/* ==================== TAB 1: TỔNG QUAN ĐIỀU HÀNH & MA TRẬN ATTP ==================== */}
@@ -1093,10 +1083,10 @@ function ExecutiveDashboard() {
                 variant="outline"
                 size="sm"
                 className="mt-3 w-full text-xs gap-1.5 border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold shadow-sm transition-all duration-150 group"
-                onClick={() => setActiveTab("ai_studio")}
+                onClick={() => setActiveTab("alerts")}
               >
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600 group-hover:text-white transition-colors" />{" "}
-                {t("dashboard_ext.alerts_ai_btn")}
+                <BellRing className="h-3.5 w-3.5 text-emerald-600 group-hover:text-white transition-colors" />{" "}
+                {t("dashboard_ext.tab_alerts")}
               </Button>
             </div>
           </div>
@@ -1553,178 +1543,6 @@ function ExecutiveDashboard() {
 
       {/* ==================== TAB: BÁO CÁO THÍ ĐIỂM TRƯỚC – SAU (AG-15) ==================== */}
       {activeTab === "pilot" && <PilotReportTab />}
-
-      {/* ==================== TAB 4: TRỢ LÝ TRÍ TUỆ NHÂN TẠO ATTP ==================== */}
-      {activeTab === "ai_studio" && (
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
-          {/* AI Công cụ 1: Tự động lập biên bản xem xét lãnh đạo */}
-          <div className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0">
-                  <FileText className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">
-                    {t("dashboard_ext.ai_report_title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t("dashboard_ext.ai_report_sub")}
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={runGenerateReport}
-                disabled={reportLoading}
-                className="gap-1.5 text-xs w-full sm:w-auto border border-emerald-400/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-bold shadow-sm transition-all duration-150 group"
-              >
-                {reportLoading ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-600 group-hover:text-white transition-colors" />
-                )}
-                {t("dashboard_ext.ai_report_btn")}
-              </Button>
-            </div>
-
-            {reportResult ? (
-              <div className="space-y-3 rounded-xl border bg-emerald-500/5 p-4 text-xs">
-                <div className="font-bold text-foreground">{reportResult.report_title}</div>
-                <p className="text-muted-foreground leading-relaxed">
-                  {reportResult.executive_summary}
-                </p>
-                <div className="font-semibold text-emerald-700 dark:text-emerald-300">
-                  {t("dashboard_ext.ai_resource_advice")} {reportResult.resource_allocation_advice}
-                </div>
-                <Button
-                  size="sm"
-                  className="w-full text-xs"
-                  onClick={() => {
-                    const sampleReview: ManagementReview = {
-                      review_id: "preview-ai",
-                      review_code: "MR-AI-2026",
-                      title: reportResult.report_title,
-                      meeting_date: new Date().toISOString().split("T")[0],
-                      chairperson_name: "Tổng Giám Đốc Trần Văn Hùng",
-                      secretary_name: "Trưởng Ban ISO Nguyễn Văn An",
-                      participants: [
-                        {
-                          name: "Trần Văn Hùng",
-                          role: "Tổng Giám Đốc",
-                          dept: "Ban Giám Đốc",
-                          attendance: "CÓ MẶT",
-                        },
-                        {
-                          name: "Nguyễn Văn An",
-                          role: "Trưởng Ban ISO",
-                          dept: "Phòng QA",
-                          attendance: "CÓ MẶT",
-                        },
-                      ],
-                      scope_and_inputs: reportResult.inputs_review_synthesis,
-                      meeting_minutes: reportResult.full_markdown_report,
-                      decisions_and_actions: reportResult.outputs_decisions_recommendations?.map(
-                        (d: any, i: number) => ({
-                          action_id: `ACT-AI-${i}`,
-                          decision_text: d.decision,
-                          assigned_to: d.responsible,
-                          deadline: "2026-12-31",
-                          resources_allocated: "Phê duyệt nguồn lực",
-                          status: "IN_PROGRESS",
-                        }),
-                      ),
-                      status: "APPROVED",
-                    };
-                    triggerPrintManagementReview(sampleReview);
-                  }}
-                >
-                  <FileDown className="h-3.5 w-3.5 mr-1.5" /> {t("dashboard_ext.ai_export_pdf")}
-                </Button>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                {t("dashboard_ext.ai_report_empty")}
-              </div>
-            )}
-          </div>
-
-          {/* AI Công cụ 3: Khung trao đổi cố vấn ATTP */}
-          <div className="rounded-2xl border bg-card p-4 sm:p-5 shadow-sm space-y-4 lg:col-span-2">
-            <div className="flex items-center gap-2">
-              <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary shrink-0">
-                <Bot className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-foreground text-sm">
-                  {t("dashboard_ext.ai_chat_title")}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {t("dashboard_ext.ai_chat_sub")}
-                </p>
-              </div>
-            </div>
-
-            {/* Khung tin nhắn */}
-            <div className="rounded-xl border bg-muted/20 p-3 sm:p-4 space-y-3 max-h-[280px] overflow-y-auto">
-              {chatHistory.length === 0 ? (
-                <div className="text-center py-6 text-xs text-muted-foreground">
-                  {t("dashboard_ext.ai_chat_empty_prefix")}{" "}
-                  <i>{t("dashboard_ext.ai_chat_example_1")}</i> {t("dashboard_ext.ai_chat_or")}{" "}
-                  <i>{t("dashboard_ext.ai_chat_example_2")}</i>
-                </div>
-              ) : (
-                chatHistory.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className={`max-w-[90%] sm:max-w-[80%] rounded-xl p-3 text-xs leading-relaxed ${
-                        msg.role === "user"
-                          ? "bg-primary text-primary-foreground font-medium"
-                          : "bg-card border shadow-sm text-foreground"
-                      }`}
-                    >
-                      {msg.text}
-                      {msg.citations && msg.citations.length > 0 && (
-                        <div className="mt-2 pt-2 border-t border-border/50 text-[10px] opacity-80">
-                          <b>{t("dashboard_ext.ai_chat_citations")}</b>{" "}
-                          {msg.citations.map((c: any) => `${c.module} (${c.standard})`).join(", ")}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Ô nhập câu hỏi */}
-            <form onSubmit={runChatAdvisor} className="flex gap-2">
-              <Input
-                placeholder={t("dashboard_ext.ai_chat_placeholder")}
-                value={chatQuestion}
-                onChange={(e) => setChatQuestion(e.target.value)}
-                className="text-xs"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={chatLoading}
-                className="gap-1 text-xs shrink-0"
-              >
-                {chatLoading ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Send className="h-3.5 w-3.5" />
-                )}
-                {t("dashboard_ext.ai_chat_send")}
-              </Button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ==================== CỬA SỔ MODAL: LẬP MỤC TIÊU CHẤT LƯỢNG ==================== */}
       {showAddObjectiveModal && (
