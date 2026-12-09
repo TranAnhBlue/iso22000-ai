@@ -1870,8 +1870,8 @@ function AuditManagementPage() {
       </div>
 
       {/* ==================== 4 TABS NAVIGATION ==================== */}
-      <div className="border-b overflow-x-auto no-scrollbar">
-        <div className="flex space-x-1 sm:space-x-4 min-w-max pb-1">
+      <div className="border-b">
+        <div className="flex flex-wrap gap-1 sm:gap-3 pb-1">
           <button
             onClick={() => setActiveTab("audits")}
             className={`pb-3 px-3 text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
@@ -2262,7 +2262,7 @@ function AuditManagementPage() {
       {activeTab === "training" && (
         <div className="space-y-6">
           {/* Sub-Tabs: Courses (BM02/03) | Requests (BM01) | Evaluations (BM04) */}
-          <div className="flex border-b border-slate-200 gap-2 pb-1 overflow-x-auto">
+          <div className="flex flex-wrap border-b border-slate-200 gap-2 pb-1">
             <button
               onClick={() => setTrainingSubTab("courses")}
               className={`pb-3 px-4 text-xs font-bold border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${

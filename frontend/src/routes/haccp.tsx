@@ -3692,7 +3692,7 @@ function HACCPModule() {
 
             {/* Quick Jump Chips when viewing ALL plans */}
             {selectedPlanId === "ALL" && plans.length > 1 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+              <div className="flex flex-wrap items-center gap-2 pb-1">
                 <span className="text-xs font-black text-slate-800 shrink-0 uppercase tracking-wider flex items-center gap-1">
                   <GitBranch className="w-3.5 h-3.5 text-emerald-600" />
                   {t("haccp_ext.quick_jump_label")}

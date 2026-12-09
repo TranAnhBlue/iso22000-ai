@@ -2610,7 +2610,7 @@ function Org() {
                 className="pl-9 h-9 bg-white"
               />
             </div>
-            <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
               {(["ALL", "Đội trưởng", "Đội phó", "Thư ký", "Đội viên"] as const).map((r) => (
                 <Button
                   key={r}

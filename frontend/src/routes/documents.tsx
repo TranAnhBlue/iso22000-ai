@@ -1118,7 +1118,7 @@ function DocumentsPage() {
       </div>
 
       {/* Navigation Tab Bar Phân hệ QT-KSTL & QT-KSHS An Giang */}
-      <div className="flex items-center gap-1.5 border-b pb-1 overflow-x-auto text-xs scrollbar-thin">
+      <div className="flex flex-wrap items-center gap-1.5 border-b pb-1 text-xs">
         {[
           {
             id: "INTERNAL_DOCS",
@@ -1278,7 +1278,7 @@ function DocumentsPage() {
           {/* Bộ lọc & Tìm kiếm - Bố cục mượt mà 1 hàng responsive */}
           <div className="space-y-3 rounded-2xl border bg-card p-3.5 shadow-sm">
             {/* Hàng 1: Tabs phân loại cấp */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs">
               {[
                 { id: "ALL", label: t("docs_ext.tab_all") },
                 { id: "POLICY", label: t("docs_ext.filter_tier_policy") },

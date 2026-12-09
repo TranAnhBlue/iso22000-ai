@@ -830,8 +830,8 @@ function ExecutiveDashboard() {
         </div>
       </div>
 
-      {/* Interactive Tabs Header - Responsive Scrollable on Mobile */}
-      <div className="flex border-b border-border/80 text-xs sm:text-sm font-medium overflow-x-auto whitespace-nowrap scrollbar-none gap-1 sm:gap-2">
+      {/* Interactive Tabs Header - Responsive Wrap so all tabs stay visible */}
+      <div className="flex flex-wrap border-b border-border/80 text-xs sm:text-sm font-medium gap-1 sm:gap-2">
         <button
           onClick={() => setActiveTab("overview")}
           className={`flex items-center gap-1.5 sm:gap-2 border-b-2 px-3 sm:px-4 py-2.5 sm:py-3 transition shrink-0 ${
