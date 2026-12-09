@@ -62,9 +62,11 @@ import {
   Table,
   ClipboardCheck,
   Database,
+  Link2,
 } from "lucide-react";
 import api from "@/lib/api";
 import { haccpService } from "@/services/haccpService";
+import { formService } from "@/services/formService";
 import { initCached, isCached } from "@/lib/apiCache";
 import { normalizeWorkflowForSave, workflowErrorMessage } from "@/lib/workflow";
 import { toast } from "sonner";
@@ -74,7 +76,7 @@ import { WorkflowBuilder, type WorkflowTemplateData } from "@/components/builder
 import { useModuleAccess } from "@/lib/rbac";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { FormTemplateData } from "@/components/builder/types";
+import type { FormTemplateData, TenantFormTemplate } from "@/components/builder/types";
 import { printHtml } from "@/lib/print";
 import { EmptyState } from "@/components/EmptyState";
 import { ModuleGuideModal } from "@/components/ModuleGuideModal";
@@ -647,11 +649,94 @@ function HACCPModule() {
   const [aiDevLoading, setAiDevLoading] = useState(false);
   const [aiDevResults, setAiDevResults] = useState<any | null>(null);
 
+  // Dynamic Forms attached to process steps
+  const [tenantForms, setTenantForms] = useState<TenantFormTemplate[]>([]);
+  const [fillingStepForm, setFillingStepForm] = useState<{
+    stepName: string;
+    template: TenantFormTemplate;
+  } | null>(null);
+  const [linkingStep, setLinkingStep] = useState<ProcessStep | null>(null);
+
+  const getFormsForStep = (step: ProcessStep): TenantFormTemplate[] => {
+    const sName = (step.step_name || "").toLowerCase();
+    const explicit = tenantForms.filter(
+      (f) =>
+        f.process_step_code &&
+        (f.process_step_code.toLowerCase() === sName ||
+          sName.includes(f.process_step_code.toLowerCase()) ||
+          f.process_step_code.toLowerCase().includes(sName)),
+    );
+    if (explicit.length > 0) return explicit;
+
+    return tenantForms.filter((f) => {
+      const code = (f.form_code || "").toUpperCase();
+      const title = (f.title || "").toLowerCase();
+      if (sName.includes("tiếp nhận") || sName.includes("nguyên liệu")) {
+        return code === "BM-04" || title.includes("tiếp nhận") || title.includes("nguyên liệu đầu vào");
+      }
+      if (sName.includes("luộc")) {
+        return code === "BM-13" || title.includes("luộc");
+      }
+      if (sName.includes("làm nguội") || sName.includes("làm lạnh")) {
+        return code === "BM-14" || title.includes("làm nguội");
+      }
+      if (sName.includes("sấy") || sName.includes("rang")) {
+        return code === "BM-12" || title.includes("sấy");
+      }
+      if (sName.includes("đóng gói") || sName.includes("định lượng") || sName.includes("nhãn")) {
+        return code === "BM-13" || code === "BM-17" || title.includes("đóng gói");
+      }
+      if (sName.includes("bảo quản") || sName.includes("kho") || sName.includes("thành phẩm")) {
+        return code === "BM-16" || code === "BM-18" || code === "BM-19" || title.includes("thành phẩm");
+      }
+      if (step.is_ccp_or_oprp) {
+        return code === "BM-14" || code === "BM-15" || f.bridge_target === "CCP_LOG";
+      }
+      return false;
+    });
+  };
+
+  const renderStepFormsBar = (step: ProcessStep) => {
+    const matched = getFormsForStep(step);
+    return (
+      <div className="mt-2 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1 mr-0.5">
+          <FileSpreadsheet className="w-3 h-3 text-emerald-600" />
+          Biểu mẫu công đoạn:
+        </span>
+        {matched.map((tpl) => (
+          <button
+            key={tpl.template_id}
+            type="button"
+            onClick={() => setFillingStepForm({ stepName: step.step_name, template: tpl })}
+            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+            title={`Mở biểu mẫu ${tpl.form_code} để cập nhật số liệu cho công đoạn này`}
+          >
+            <span className="font-mono">{tpl.form_code}</span>
+            <span className="max-w-[160px] truncate font-medium">{tpl.title}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setLinkingStep(step)}
+          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 transition-colors"
+          title="Gắn thêm biểu mẫu từ Form Builder vào công đoạn này"
+        >
+          <Link2 className="w-3 h-3" />
+          {matched.length === 0 ? "Gắn biểu mẫu" : "+ Gắn"}
+        </button>
+      </div>
+    );
+  };
+
   // Fetch all data via HACCP Service Facade
   const fetchData = async () => {
     try {
       setLoading(true);
-      const bundle = await haccpService.fetchAllBundle();
+      const [bundle, formsList] = await Promise.all([
+        haccpService.fetchAllBundle(),
+        formService.listTemplates().catch(() => [] as TenantFormTemplate[]),
+      ]);
       setStats(bundle.stats);
       setPlans(bundle.plans);
       setSteps(bundle.steps);
@@ -662,6 +747,7 @@ function HACCPModule() {
       setChangeRequests([]);
       setMetalDetectorLogs(bundle.metalDetectorLogs);
       setInProcessLogs(bundle.inProcessLogs);
+      setTenantForms(formsList);
     } catch (err: any) {
       console.error(err);
       toast.error(t("haccp_ext.toast_load_error") + (err.response?.data?.detail || err.message));
@@ -3817,6 +3903,7 @@ function HACCPModule() {
                                           {step.description}
                                         </p>
                                       )}
+                                      {renderStepFormsBar(step)}
                                     </div>
                                   </div>
 
@@ -3970,6 +4057,7 @@ function HACCPModule() {
                               {step.description}
                             </p>
                           )}
+                          {renderStepFormsBar(step)}
                         </div>
                       </div>
 
@@ -6998,6 +7086,122 @@ function HACCPModule() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* ==================== MODAL: DYNAMIC FORM FOR PROCESS STEP ==================== */}
+      {fillingStepForm && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl">
+            <DynamicFormRenderer
+              template={{
+                template_id: fillingStepForm.template.template_id,
+                module: fillingStepForm.template.module_key,
+                code: fillingStepForm.template.form_code,
+                title: `${fillingStepForm.template.title} — Công đoạn: ${fillingStepForm.stepName}`,
+                description: fillingStepForm.template.description || undefined,
+                version: fillingStepForm.template.version,
+                sections: fillingStepForm.template.schema_json?.sections,
+                fields: fillingStepForm.template.schema_json?.fields,
+                status: fillingStepForm.template.status,
+              }}
+              initialValues={{ process_step: fillingStepForm.stepName }}
+              onSubmit={async (values) => {
+                try {
+                  const sub = await formService.submitRecord({
+                    template_id: fillingStepForm.template.template_id,
+                    values_json: { ...values, process_step: fillingStepForm.stepName },
+                  });
+                  toast.success(
+                    sub.bridged_record_id
+                      ? `Đã cập nhật ${fillingStepForm.template.form_code} cho "${fillingStepForm.stepName}" & đồng bộ KPI!`
+                      : `Đã lưu phiếu ${fillingStepForm.template.form_code} cho công đoạn "${fillingStepForm.stepName}"`,
+                  );
+                  setFillingStepForm(null);
+                  if (sub.bridged_record_id) {
+                    void fetchData();
+                  }
+                } catch (err: any) {
+                  toast.error(err?.response?.data?.detail || "Không thể lưu phiếu công đoạn.");
+                }
+              }}
+              onCancel={() => setFillingStepForm(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: LINK FORM TEMPLATE TO PROCESS STEP ==================== */}
+      {linkingStep && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-slate-50 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Gắn biểu mẫu cho công đoạn: {linkingStep.step_name}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Chọn biểu mẫu từ thư viện Form Builder của doanh nghiệp để hiển thị ngay tại bước này.
+                </p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => setLinkingStep(null)} className="text-xs">
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
+              {tenantForms.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  Doanh nghiệp chưa có biểu mẫu nào trong Form Builder.
+                </div>
+              ) : (
+                tenantForms.map((tpl) => {
+                  const isLinked =
+                    tpl.process_step_code?.toLowerCase() === linkingStep.step_name.toLowerCase();
+                  return (
+                    <div key={tpl.template_id} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                            {tpl.form_code}
+                          </span>
+                          <span className="text-xs font-semibold text-slate-900 truncate">{tpl.title}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          Phân hệ: {tpl.module_key} {tpl.process_step_code ? `· Đang gắn: ${tpl.process_step_code}` : ""}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={isLinked ? "outline" : "default"}
+                        onClick={async () => {
+                          try {
+                            const updated = await formService.updateTemplate(tpl.template_id, {
+                              process_step_code: isLinked ? null : linkingStep.step_name,
+                            });
+                            setTenantForms((prev) =>
+                              prev.map((x) => (x.template_id === updated.template_id ? updated : x)),
+                            );
+                            toast.success(
+                              isLinked
+                                ? `Đã bỏ gắn ${tpl.form_code}`
+                                : `Đã gắn ${tpl.form_code} vào công đoạn "${linkingStep.step_name}"`,
+                            );
+                          } catch (err: any) {
+                            toast.error(err?.response?.data?.detail || "Không thể cập nhật liên kết.");
+                          }
+                        }}
+                        className={`h-7 text-xs shrink-0 ${
+                          isLinked ? "text-rose-600 border-rose-200" : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        }`}
+                      >
+                        {isLinked ? "Bỏ gắn" : "Gắn vào bước này"}
+                      </Button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ==================== MODAL: DYNAMIC FORM CCP MONITOR ==================== */}
       {showDynamicFormLog && formTemplateCCP && (
