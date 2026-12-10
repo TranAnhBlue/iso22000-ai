@@ -159,8 +159,8 @@ function LoginPage() {
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-800 border border-blue-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-blue-600" /> {t("auth.badge_haccp")}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" /> {t("auth.badge_ai")}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                <Building className="h-3.5 w-3.5 text-emerald-600" /> {t("auth.badge_ai")}
               </span>
             </div>
             <LanguageSwitcher />
@@ -170,127 +170,93 @@ function LoginPage() {
 
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-12">
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
-          {/* LEFT COLUMN: HERO INTRO & VALUE PROPOSITIONS (7 COLS) */}
-          <div className="lg:col-span-7 space-y-6 lg:pr-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3.5 py-1.5 text-xs font-bold text-emerald-800 border border-emerald-200 shadow-xs">
-              <Sparkles className="h-4 w-4 text-emerald-600 animate-pulse" />
+        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* LEFT COLUMN: COMPACT INTRO (6 COLS) */}
+          <div className="lg:col-span-6 space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
               {t("auth.hero_pill")}
             </div>
 
-            <div className="space-y-3">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+            <div className="space-y-2.5">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
                 {t("auth.hero_title_1")}{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">
                   {t("auth.hero_title_highlight")}
                 </span>{" "}
                 {t("auth.hero_title_2")}
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl pt-1">
+              <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
                 {t("auth.hero_desc")}
               </p>
             </div>
 
-            {/* 3 CORE HIGHLIGHT CARDS */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-              <div className="p-4 rounded-2xl bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all space-y-2">
-                <div className="h-9 w-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shadow-xs">
-                  <Flame className="h-5 w-5" />
+            {/* 3 COMPACT FEATURE CARDS */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div className="p-3.5 rounded-2xl bg-white/85 border border-slate-200/80 shadow-xs space-y-1.5">
+                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <CheckCircle2 className="h-4 w-4" />
                 </div>
                 <div className="text-xs font-bold text-slate-900">{t("auth.card1_title")}</div>
-                <div className="text-[11px] text-slate-500 leading-relaxed">
+                <div className="text-[11px] text-slate-600 leading-snug">
                   {t("auth.card1_desc")}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all space-y-2">
-                <div className="h-9 w-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-xs">
-                  <QrCode className="h-5 w-5" />
+              <div className="p-3.5 rounded-2xl bg-white/85 border border-slate-200/80 shadow-xs space-y-1.5">
+                <div className="h-8 w-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                  <Flame className="h-4 w-4" />
                 </div>
                 <div className="text-xs font-bold text-slate-900">{t("auth.card2_title")}</div>
-                <div className="text-[11px] text-slate-500 leading-relaxed">
+                <div className="text-[11px] text-slate-600 leading-snug">
                   {t("auth.card2_desc")}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all space-y-2">
-                <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-xs">
-                  <Sparkles className="h-5 w-5" />
+              <div className="p-3.5 rounded-2xl bg-white/85 border border-slate-200/80 shadow-xs space-y-1.5">
+                <div className="h-8 w-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                  <ShieldCheck className="h-4 w-4" />
                 </div>
                 <div className="text-xs font-bold text-slate-900">{t("auth.card3_title")}</div>
-                <div className="text-[11px] text-slate-500 leading-relaxed">
+                <div className="text-[11px] text-slate-600 leading-snug">
                   {t("auth.card3_desc")}
-                </div>
-              </div>
-            </div>
-
-            {/* TRUST STATS BAR */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-900 to-slate-900 text-white shadow-xl grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-emerald-400">
-                  {t("auth.stat1_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat1_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-teal-300">
-                  {t("auth.stat2_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat2_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-amber-400">
-                  {t("auth.stat3_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat3_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-rose-400">
-                  {t("auth.stat4_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat4_label")}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* RIGHT COLUMN: LOGIN / REGISTER CARD (5 COLS) */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-2xl p-6 sm:p-8 lg:p-10 space-y-6">
+          {/* RIGHT COLUMN: HIGHLIGHTED LOGIN / REGISTER CARD (6 COLS) */}
+          <div className="lg:col-span-6 flex justify-center lg:justify-end">
+            <div className="w-full max-w-md rounded-3xl border-2 border-emerald-500/30 bg-white shadow-2xl shadow-emerald-950/10 ring-4 ring-emerald-500/10 overflow-hidden">
+              <div className="h-1.5 w-full bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-600" />
+              <div className="p-6 sm:p-8 space-y-5">
               {/* Card Header & Toggle */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                    <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                       {isLogin ? t("auth.login_title") : t("auth.register_title")}
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
                       {isLogin ? t("auth.login_subtitle") : t("auth.register_subtitle")}
                     </p>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0">
-                    <KeyRound className="w-6 h-6" />
+                  <div className="p-2.5 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/25 shrink-0">
+                    <KeyRound className="w-5 h-5" />
                   </div>
                 </div>
 
                 {/* Tabs Switcher */}
-                <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200">
                   <button
                     type="button"
                     onClick={() => {
                       setIsLogin(true);
                       setErrorMsg("");
                     }}
-                    className={`py-2 text-xs font-bold rounded-lg transition-all ${
+                    className={`py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                       isLogin
-                        ? "bg-white text-emerald-700 shadow-xs"
+                        ? "bg-emerald-600 text-white shadow-sm"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -302,9 +268,9 @@ function LoginPage() {
                       setIsLogin(false);
                       setErrorMsg("");
                     }}
-                    className={`py-2 text-xs font-bold rounded-lg transition-all ${
+                    className={`py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                       !isLogin
-                        ? "bg-white text-emerald-700 shadow-xs"
+                        ? "bg-emerald-600 text-white shadow-sm"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -460,6 +426,7 @@ function LoginPage() {
                   )}
                 </Button>
               </form>
+              </div>
             </div>
           </div>
         </div>
