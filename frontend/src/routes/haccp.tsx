@@ -2921,9 +2921,9 @@ function HACCPModule() {
             <Sparkles className="h-4 w-4 shrink-0" />
             <span>{t("haccp_ext.tab_ai")}</span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] uppercase font-extrabold ${activeTab === "ai" ? "bg-white/20 text-white" : "bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-300"}`}
+              className={`px-2 py-0.5 rounded-full text-[10px] uppercase font-extrabold ${activeTab === "ai" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300"}`}
             >
-              AI Pro
+              Coming Soon
             </span>
           </button>
 
@@ -4569,188 +4569,21 @@ function HACCPModule() {
         </div>
       )}
 
-      {/* ==================== TAB 5: AI ASSISTANT ==================== */}
+      {/* ==================== TAB 5: AI ASSISTANT (COMING SOON) ==================== */}
       {activeTab === "ai" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* AI Hazard Suggester */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-purple-100 rounded-xl text-purple-700 border border-purple-200">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {t("haccp_ext.ai_hz_title")}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {t("haccp_ext.ai_hz_desc")}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div>
-                <Label className="text-xs font-bold text-slate-700">
-                  {t("haccp_ext.ai_hz_preset_label")}
-                </Label>
-                <select
-                  className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none"
-                  onChange={(e) => {
-                    const found = AI_STEP_PRESETS.find((p) => p.step_name === e.target.value);
-                    if (found) {
-                      setAiStepName(found.step_name);
-                      setAiProductLine(found.product_line);
-                    }
-                  }}
-                >
-                  {AI_STEP_PRESETS.map((p) => (
-                    <option key={p.step_name} value={p.step_name}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_hz_step_label")}</Label>
-                <Input
-                  value={aiStepName}
-                  onChange={(e) => setAiStepName(e.target.value)}
-                  className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-semibold"
-                />
-              </div>
-
-              <div>
-                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_hz_line_label")}</Label>
-                <Input
-                  value={aiProductLine}
-                  onChange={(e) => setAiProductLine(e.target.value)}
-                  className="mt-1 text-xs bg-white border-slate-300 text-slate-900 font-semibold"
-                />
-              </div>
-
-              <Button
-                onClick={() => handleRunAIHazardSuggest()}
-                disabled={aiLoading}
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs py-2 shadow-sm"
-              >
-                {aiLoading ? t("haccp_ext.ai_hz_running") : t("haccp_ext.ai_hz_run_btn")}
-              </Button>
-            </div>
-
-            {aiHazardResults && (
-              <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
-                <div className="text-xs font-bold text-purple-700 uppercase tracking-wider">
-                  {t("haccp_ext.ai_hz_results_title")}
-                </div>
-                {aiHazardResults.hazards?.map((item: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2"
-                  >
-                    <div className="flex items-start justify-between">
-                      <span className="font-bold text-slate-900">{item.hazard_name}</span>
-                      <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-mono text-[10px] font-bold border border-rose-200">
-                        {item.recommended_classification}
-                      </span>
-                    </div>
-                    <p className="text-slate-600">{item.control_measure}</p>
-                    <Button
-                      size="sm"
-                      onClick={() => handleApplyAIHazard(item)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] h-7 px-3 font-bold"
-                    >
-                      {t("haccp_ext.ai_hz_add_btn")}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
+        <div className="bg-white border border-amber-200 rounded-2xl p-8 text-center space-y-3 shadow-sm">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <Sparkles className="w-6 h-6" />
           </div>
-
-          {/* AI Deviation Advisory */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-rose-100 rounded-xl text-rose-700 border border-rose-200">
-                <AlertOctagon className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {t("haccp_ext.ai_dev_title")}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {t("haccp_ext.ai_dev_desc")}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div>
-                <Label className="text-xs font-bold text-slate-700">{t("haccp_ext.ai_dev_preset_label")}</Label>
-                <select
-                  className="w-full mt-1 bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none"
-                  onChange={(e) => {
-                    const found = AI_DEVIATION_PRESETS.find((p) => p.title === e.target.value);
-                    if (found) setAiDevPreset(found);
-                  }}
-                >
-                  {AI_DEVIATION_PRESETS.map((p) => (
-                    <option key={p.title} value={p.title}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5 text-slate-700">
-                <div>
-                  {t("haccp_ext.ai_dev_ccp_label")}{" "}
-                  <span className="font-bold text-rose-700">{aiDevPreset.ccp_code}</span>
-                </div>
-                <div>
-                  {t("haccp_ext.ai_dev_lot_label")}{" "}
-                  <span className="font-mono font-bold text-slate-900">
-                    {aiDevPreset.batch_number}
-                  </span>
-                </div>
-                <div>
-                  {t("haccp_ext.ai_dev_val_label")}{" "}
-                  <span className="font-bold text-rose-700">
-                    {aiDevPreset.measured_value}
-                    {aiDevPreset.unit}
-                  </span>{" "}
-                  ({aiDevPreset.critical_limit_text})
-                </div>
-                <p className="text-slate-600 mt-1">{aiDevPreset.description}</p>
-              </div>
-
-              <Button
-                onClick={() => handleRunAIDeviation()}
-                disabled={aiDevLoading}
-                className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2 shadow-sm"
-              >
-                {aiDevLoading
-                  ? t("haccp_ext.ai_dev_running")
-                  : t("haccp_ext.ai_dev_run_btn")}
-              </Button>
-            </div>
-
-            {aiDevResults && (
-              <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
-                <div className="text-xs font-bold text-rose-700 uppercase tracking-wider">
-                  {t("haccp_ext.ai_dev_results_title")}
-                </div>
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs space-y-2 leading-relaxed">
-                  <div className="font-bold text-slate-900">{t("haccp_ext.ai_dev_sec1")}</div>
-                  <p className="text-slate-700">{aiDevResults.immediate_action}</p>
-                  <div className="font-bold text-slate-900 pt-1">
-                    {t("haccp_ext.ai_dev_sec2")}
-                  </div>
-                  <p className="text-slate-700">{aiDevResults.product_disposition}</p>
-                </div>
-              </div>
-            )}
-          </div>
+          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
+            Coming Soon — Pha AI (AG-09 & AG-13)
+          </span>
+          <h3 className="text-lg font-bold text-slate-900">
+            Trợ lý AI Dự báo Xu hướng CCP & Gợi ý Mối nguy HACCP
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
+            Tính năng học máy dự báo sớm vượt ngưỡng CCP theo chuỗi thời gian (AG-09) và SLM + RAG gợi ý mối nguy từ SOP hiệu lực (AG-13) sẽ được kích hoạt ở Giai đoạn 2 sau khi hoàn tất thu thập dữ liệu vận hành tại doanh nghiệp.
+          </p>
         </div>
       )}
 

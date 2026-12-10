@@ -1093,18 +1093,6 @@ function DocumentsPage() {
 
             {canEdit && (
               <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsAIAssistantOpen(true)}
-                className="gap-1.5 border border-emerald-500/50 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-600 dark:hover:text-white text-xs font-bold shadow-sm transition-all duration-150"
-              >
-                <Sparkles className="h-3.5 w-3.5 transition-colors" />
-                {t("docs_ext.btn_ai_assistant")}
-              </Button>
-            )}
-
-            {canEdit && (
-              <Button
                 onClick={handleOpenCreate}
                 size="sm"
                 className="gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150"

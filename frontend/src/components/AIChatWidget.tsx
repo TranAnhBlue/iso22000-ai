@@ -83,7 +83,7 @@ export function AIChatWidget() {
     {
       id: "msg-welcome",
       role: "ai",
-      text: "Xin chào! Tôi là Trợ lý AI ISO 22000 & HACCP của WCERT. Tôi có thể hỗ trợ bạn soạn thảo SOP, thiết lập CCP/oPRP, gợi ý hành động khắc phục CAPA và rà soát tuân thủ tiêu chuẩn. Bạn cần hỗ trợ gì?",
+      text: "Trợ lý AI (SLM + RAG tra cứu SOP hiệu lực & hỗ trợ hiện trường) đang ở trạng thái Coming Soon — sẽ được kích hoạt ở Giai đoạn 2 (Pha AI).",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -406,8 +406,8 @@ export function AIChatWidget() {
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] opacity-85">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-                    <span>Sẵn sàng hỗ trợ 24/7</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                    <span>Coming Soon (Pha AI)</span>
                   </div>
                 </div>
               </div>
@@ -534,63 +534,14 @@ export function AIChatWidget() {
                 </div>
               )}
 
-              {/* Gợi ý câu hỏi khi hội thoại mới */}
-              {msgs.length <= 1 && (
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                    <Sparkles className="h-3 w-3 text-primary" />
-                    <span>Gợi ý chủ đề chuyên sâu:</span>
-                  </div>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
-                    {SUGGESTIONS.map((s) => {
-                      const Icon = s.icon;
-                      return (
-                        <button
-                          key={s.label}
-                          onClick={() => send(s.query)}
-                          className="flex items-center gap-2 rounded-xl border border-border/80 bg-card p-2 text-left text-[11px] font-medium transition-all hover:border-primary/50 hover:bg-primary/5 hover:shadow-sm"
-                        >
-                          <div className="rounded-lg bg-primary/10 p-1.5 text-primary shrink-0">
-                            <Icon className="h-3.5 w-3.5" />
-                          </div>
-                          <span className="line-clamp-2 text-foreground/90">{s.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Vùng Nhập Tin Nhắn */}
-            <div className="border-t bg-card/90 p-2.5 sm:p-3">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send();
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Hỏi AI về SOP, CCP, CAPA, ISO 22000..."
-                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
-                />
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isTyping}
-                  aria-label="Gửi tin nhắn"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm transition hover:opacity-90 active:scale-95 disabled:opacity-50"
-                >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
-              <div className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                Nhấn <b>Enter</b> để gửi · AI hỗ trợ tra cứu tiêu chuẩn ISO 22000:2018
-              </div>
+            <div className="border-t bg-amber-50/80 px-4 py-3 text-center text-xs text-amber-900">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                Coming Soon — Trợ lý AI SLM + RAG sẽ được kích hoạt ở Pha AI
+              </span>
             </div>
           </div>
         </div>
