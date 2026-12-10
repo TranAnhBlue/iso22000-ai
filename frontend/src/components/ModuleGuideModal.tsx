@@ -53,15 +53,15 @@ const MODULE_GUIDES: Record<ModuleKey, GuideContent> = {
     steps: [
       {
         title: "Bước 1: Giám sát Chỉ số Tuân thủ FSMS",
-        desc: "Theo dõi tỷ lệ tuân thủ tổng thể và các chỉ số thành phần (CCP, PRP, Hiệu chuẩn, Đào tạo, CAPA).",
+        desc: "Theo dõi tỷ lệ tuân thủ tổng thể và các chỉ số thành phần (CCP, PRP, Đánh giá, Đào tạo, CAPA).",
       },
       {
-        title: "Bước 2: Thiết lập & Đánh giá Mục tiêu Chất lượng",
-        desc: "Tạo mới các mục tiêu định lượng theo năm cho từng phòng ban và cập nhật tiến độ định kỳ hàng quý.",
+        title: "Bước 2: Thiết lập Mục tiêu & Xem xét của Lãnh đạo",
+        desc: "Tạo mới các mục tiêu chất lượng & ATTP theo năm, lập biên bản họp xem xét lãnh đạo và in biểu mẫu BM-MR-01.",
       },
       {
-        title: "Bước 3: Tổ chức Xem xét của Lãnh đạo",
-        desc: "Lập biên bản cuộc họp xem xét lãnh đạo tối thiểu 1 lần/năm, ghi nhận các đầu vào đánh giá và quyết định phân bổ nguồn lực.",
+        title: "Bước 3: Cảnh báo 3 Cấp & Báo cáo Thí điểm Trước–Sau",
+        desc: "Xử lý cảnh báo Mức 1/2/3 (Tiếp nhận ACK, Đóng RESOLVED, Rà soát leo thang SLA), cấu hình kênh nhận thông báo và xuất báo cáo so sánh KPI Baseline vs Pilot.",
       },
     ],
     forms: [
@@ -81,16 +81,16 @@ const MODULE_GUIDES: Record<ModuleKey, GuideContent> = {
       "Xác định bối cảnh nội bộ/bên ngoài, các bên quan tâm và kỳ vọng của họ, nhận diện rủi ro chiến lược và thành lập Đội An Toàn Thực Phẩm (Food Safety Team) có đủ năng lực.",
     steps: [
       {
-        title: "Bước 1: Thành lập Đội ATTP",
-        desc: "Quyết định bổ nhiệm Đội trưởng, Đội phó và thành viên đa chức năng (QA, Sản xuất, Cơ điện, Mua hàng, Kho).",
+        title: "Bước 1: Quản trị Doanh nghiệp, Tài khoản & Phân quyền RBAC",
+        desc: "Quản trị nền tảng khởi tạo 4 DN; Quản trị DN tạo tài khoản nhân sự, phòng ban và gán 1 trong 8 vai trò nghiệp vụ theo cô lập dữ liệu từng DN.",
       },
       {
-        title: "Bước 2: Nhận diện Các Bên Quan Tâm",
-        desc: "Khai báo các bên liên quan (Cơ quan nhà nước, Khách hàng B2B, Người tiêu dùng, Nhà cung cấp) và yêu cầu luật định tương ứng.",
+        title: "Bước 2: Thành lập Đội ATTP, Bên quan tâm & Rủi ro Bối cảnh",
+        desc: "Bổ nhiệm Đội ATTP (Điều 5.3), khai báo các bên liên quan, trao đổi thông tin nội bộ/bên ngoài và đánh giá rủi ro bối cảnh (Điều 4 & 6.1).",
       },
       {
-        title: "Bước 3: Đánh giá Rủi ro & Cơ hội Bối cảnh",
-        desc: "Chấm điểm xác suất (Likelihood) × Mức độ nghiêm trọng (Severity) và xây dựng kế hoạch ứng phó.",
+        title: "Bước 3: Cấu hình Kết nối API / Cảm biến (AG-04)",
+        desc: "Khai báo mã nguồn thiết bị/ERP/SCADA trong tab Kết nối API / Cảm biến để tiếp nhận số liệu đo đạc CCP tự động.",
       },
     ],
     forms: [
@@ -110,16 +110,16 @@ const MODULE_GUIDES: Record<ModuleKey, GuideContent> = {
       "Thiết lập và duy trì hệ thống tài liệu, quy trình SOP, biểu mẫu ghi chép đáp ứng yêu cầu kiểm soát tài liệu lỗi thời và phân phối đúng nơi sử dụng.",
     steps: [
       {
-        title: "Bước 1: Đăng ký Danh mục Tài liệu",
-        desc: "Nhập mã tài liệu, tên quy trình SOP, phòng ban ban hành, ngày hiệu lực và số lần soát xét.",
+        title: "Bước 1: Quản lý 6 Nhóm Kiểm soát Tài liệu & Hồ sơ (QT-KSTL / QT-KSHS)",
+        desc: "Quản lý Tài liệu nội bộ, Yêu cầu xem xét (BM01-KSTL), Sổ phân phối (BM02-KSTL), Tài liệu bên ngoài (BM04-KSTL), Soát xét định kỳ 3 năm (BM05-KSTL) và Lưu trữ/Tiêu hủy (BM01-KSHS).",
       },
       {
-        title: "Bước 2: Phê duyệt & Ban hành",
-        desc: "Chuyển tài liệu qua luồng thẩm định kỹ thuật và phê duyệt bởi người có thẩm quyền trước khi ban hành.",
+        title: "Bước 2: Phê duyệt Ban hành & Kiểm soát Phiên bản",
+        desc: "Duyệt tài liệu sang trạng thái Hiệu lực (EFFECTIVE) để tự động thu hồi bản cũ (OBSOLETE/SUPERSEDED) và in PDF theo tên từng doanh nghiệp.",
       },
       {
-        title: "Bước 3: Thu hồi & Lưu trữ",
-        desc: "Khi có phiên bản mới, đánh dấu tài liệu cũ là 'Lỗi thời / Hết hiệu lực' và đảm bảo tại hiện trường chỉ dùng bản mới nhất.",
+        title: "Bước 3: Thiết kế & Nộp Biểu mẫu Động (Form Builder)",
+        desc: "Tùy chỉnh trường dữ liệu biểu mẫu theo doanh nghiệp và nộp phiếu trực tuyến/ngoại tuyến (có chụp ảnh hiện trường).",
       },
     ],
     forms: [
@@ -169,16 +169,16 @@ const MODULE_GUIDES: Record<ModuleKey, GuideContent> = {
       "Xây dựng lưu đồ công đoạn, tiến hành phân tích mối nguy (Sinh học, Hóa học, Vật lý, Dị nguyên), áp dụng Cây quyết định để xác định Điểm kiểm soát tới hạn (CCP) và Chương trình tiên quyết vận hành (oPRP).",
     steps: [
       {
-        title: "Bước 1: Xây dựng Lưu đồ Quy trình (Flowchart)",
-        desc: "Tạo các công đoạn sản xuất tuần tự từ tiếp nhận nguyên liệu, sơ chế, chế biến đến đóng gói và xuất kho.",
+        title: "Bước 1: Xây dựng Lưu đồ & Thư viện Quy trình (Workflow Builder)",
+        desc: "Sử dụng mẫu lưu đồ sản xuất của 4 DN hoặc thiết kế lưu đồ riêng, gắn biểu mẫu điền nhanh song song cho từng công đoạn.",
       },
       {
-        title: "Bước 2: Phân tích Mối nguy & Cây Quyết định",
-        desc: "Xác định mối nguy tiềm ẩn ở từng bước, đánh giá rủi ro và trả lời bộ câu hỏi Q1 - Q4 để phân loại CCP / oPRP.",
+        title: "Bước 2: Phân tích Mối nguy & Cây Quyết định (Q1–Q4)",
+        desc: "Đánh giá mối nguy Sinh học, Hóa học, Vật lý, Dị nguyên ở từng bước và trả lời Q1–Q4 để xác định CCP / oPRP.",
       },
       {
-        title: "Bước 3: Thiết lập Ngưỡng tới hạn & Giám sát theo Ca",
-        desc: "Cấu hình giới hạn tới hạn (nhiệt độ, thời gian, kích thước mẫu kim loại) và nhập dữ liệu đo đạc thực tế theo từng mẻ.",
+        title: "Bước 3: Giám sát CCP, Ngưỡng âm & Số hóa Nhật ký Giấy",
+        desc: "Ghi nhận số đo theo mẻ (hỗ trợ ngưỡng âm kho lạnh -18°C), hoặc tải/chụp ảnh sổ giấy qua nút 'Số hóa Nhật ký Giấy' để QC đối chiếu và xác nhận ghi sổ.",
       },
     ],
     forms: [
@@ -233,12 +233,12 @@ const MODULE_GUIDES: Record<ModuleKey, GuideContent> = {
         desc: "Mô tả sự cố, nguồn gốc phát sinh (CCP vượt ngưỡng, khiếu nại khách hàng, audit nội bộ) và thực hiện ngay hành động cô lập tức thì.",
       },
       {
-        title: "Bước 2: Phân tích Nguyên nhân Gốc rễ (5-Why)",
-        desc: "Sử dụng công cụ AI hoặc họp hội đồng QA để tìm ra nguyên nhân sâu xa nhất, không chỉ giải quyết bề nổi.",
+        title: "Bước 2: Phân tích Nguyên nhân Gốc rễ (5-Why / Fishbone)",
+        desc: "Họp nhóm QA phân tích nguyên nhân gốc rễ theo 5-Why hoặc xương cá Ishikawa ngay trong phiếu CAPA (tính năng AI gợi ý tự động sẽ mở ở Pha AI).",
       },
       {
-        title: "Bước 3: Lập Biện pháp Khắc phục & Thẩm tra Hiệu lực",
-        desc: "Phân công người thực hiện, thời hạn hoàn thành và thẩm tra hiệu lực theo kế hoạch đã được phê duyệt để xác nhận lỗi không tái diễn.",
+        title: "Bước 3: Thẩm tra Hiệu lực & Theo dõi Trước–Sau",
+        desc: "Phân công người thực hiện, thẩm tra hiệu lực và theo dõi khối so sánh số sự cố 30 ngày trước–sau cùng tín hiệu tái diễn.",
       },
     ],
     forms: [
