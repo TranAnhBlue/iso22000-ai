@@ -1087,12 +1087,12 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
                   </div>
 
-                  <div className="hidden sm:flex flex-col min-w-0 max-w-[170px] text-left">
-                    <div className="text-xs font-bold text-slate-800 truncate leading-tight">
+                  <div className="hidden sm:flex flex-col text-left">
+                    <div className="text-xs font-bold text-slate-800 leading-tight whitespace-nowrap">
                       {session.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded truncate">
+                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded whitespace-nowrap">
                         {t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}
                       </span>
                     </div>
@@ -1112,21 +1112,21 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                       {getAvatarInitials(session.name, session.role)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-white truncate">{session.name}</div>
-                      <div className="text-xs text-slate-300 font-mono truncate">
+                      <div className="text-sm font-bold text-white break-words">{session.name}</div>
+                      <div className="text-xs text-slate-300 font-mono break-all">
                         @{session.username || "—"}
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-2.5 border-t border-slate-700/80 space-y-1.5 text-xs text-slate-200">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-200 font-medium">{t("shell.role_label")}:</span>
-                      <span className="font-bold text-emerald-300">{t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-200 font-medium shrink-0">{t("shell.role_label")}:</span>
+                      <span className="font-bold text-emerald-300 text-right">{t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-200 font-medium">{t("shell.dept_label")}:</span>
-                      <span className="font-bold text-white truncate max-w-[190px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-200 font-medium shrink-0">{t("shell.dept_label")}:</span>
+                      <span className="font-bold text-white text-right">
                         {session.department || t("shell.not_updated")}
                       </span>
                     </div>
@@ -1142,9 +1142,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
 
                 {/* Role-Specific Quick Action Tabs / Links */}
                 <div className="px-3 pt-3 pb-1 border-b border-slate-200 bg-slate-50">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between gap-2">
                     <span>{t("shell.quick_links_title")}</span>
-                    <span className="text-emerald-800 font-bold truncate max-w-[150px]">
+                    <span className="text-emerald-800 font-bold text-right">
                       {t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}
                     </span>
                   </div>
@@ -1165,10 +1165,10 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                           <Icon className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="font-bold text-slate-900 group-hover:text-emerald-700 text-xs truncate">
+                          <div className="font-bold text-slate-900 group-hover:text-emerald-700 text-xs whitespace-normal">
                             {link.label}
                           </div>
-                          <div className="text-[10px] text-slate-600 font-medium truncate mt-0.5">
+                          <div className="text-[10px] text-slate-600 font-medium whitespace-normal mt-0.5">
                             {link.sublabel}
                           </div>
                         </div>

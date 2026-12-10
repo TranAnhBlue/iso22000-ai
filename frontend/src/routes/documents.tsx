@@ -2014,7 +2014,7 @@ function DocumentsPage() {
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           <LinkIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
                           <span
-                            className="truncate text-xs font-mono text-muted-foreground"
+                            className="whitespace-normal break-words text-xs font-mono text-muted-foreground"
                             title={viewingDoc.file_url}
                           >
                             {viewingDoc.file_url}
@@ -2096,7 +2096,7 @@ function DocumentsPage() {
                           ) : (
                             <XCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                           )}
-                          <div className="flex-1 truncate text-[11.5px] leading-none">
+                          <div className="flex-1 whitespace-normal break-words text-[11.5px] leading-none">
                             <span
                               className={`font-semibold ${c.passed ? "text-foreground" : "text-amber-700 dark:text-amber-400"}`}
                             >
@@ -2188,7 +2188,7 @@ function DocumentsPage() {
                     }`}
                   >
                     <div className="text-[10px] font-bold text-primary">{tpl.code}</div>
-                    <div className="line-clamp-2 mt-0.5 text-[11px] font-medium leading-tight">
+                    <div className="whitespace-normal mt-0.5 text-[11px] font-medium leading-tight">
                       {tpl.topic}
                     </div>
                   </button>

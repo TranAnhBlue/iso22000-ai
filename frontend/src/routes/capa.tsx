@@ -1483,7 +1483,7 @@ function CAPAManagementPage() {
                   <div className="text-lg font-black text-amber-700">
                     {recurringSources.length} {t("capa_ext.recurrence_groups")}
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">
+                  <div className="text-[11px] text-slate-600 whitespace-normal break-words">
                     {recurringSources.length > 0
                       ? recurringSources.map(([src, cnt]) => `${src} (${cnt})`).join(", ")
                       : t("capa_ext.recurrence_none")}

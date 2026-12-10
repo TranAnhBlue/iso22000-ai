@@ -2003,7 +2003,7 @@ function PRPModule() {
                   <div>
                     <h4 className="font-extrabold text-sm text-slate-900">{p.program_name}</h4>
                     {p.description && (
-                      <p className="text-xs text-slate-600 font-medium mt-1 line-clamp-2">
+                      <p className="text-xs text-slate-600 font-medium mt-1 whitespace-normal">
                         {p.description}
                       </p>
                     )}
@@ -2287,7 +2287,7 @@ function PRPModule() {
                             {t("prp_ext.pest_caught_unit", { count: log.total_pests_caught })}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-xs max-w-xs text-muted-foreground truncate">
+                        <td className="py-2.5 px-3 text-xs max-w-sm text-muted-foreground whitespace-normal break-words">
                           {log.corrective_actions || t("prp_ext.pest_default_note")}
                         </td>
                         <td className="py-2.5 px-3 text-center">
@@ -2578,7 +2578,7 @@ function PRPModule() {
                             <div className="font-semibold text-foreground">{v.visitor_name}</div>
                             <div className="text-xs text-muted-foreground">{v.company_name}</div>
                           </td>
-                          <td className="py-2.5 px-3 text-xs max-w-xs text-muted-foreground truncate">
+                          <td className="py-2.5 px-3 text-xs max-w-sm text-muted-foreground whitespace-normal break-words">
                             {v.purpose_of_visit}
                           </td>
                           <td className="py-2.5 px-3 text-center">
@@ -2746,7 +2746,7 @@ function PRPModule() {
                         </td>
                         <td className="py-2.5 px-3 text-center font-bold">{fa.quantity}</td>
                         <td className="py-2.5 px-3 text-xs font-medium">{fa.dispenser_name}</td>
-                        <td className="py-2.5 px-3 text-xs text-muted-foreground max-w-xs truncate">
+                        <td className="py-2.5 px-3 text-xs text-muted-foreground max-w-sm whitespace-normal break-words">
                           {fa.status_after_aid}
                         </td>
                         <td className="py-2.5 px-3 text-right">

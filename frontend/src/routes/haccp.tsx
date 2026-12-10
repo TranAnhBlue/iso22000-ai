@@ -716,7 +716,7 @@ function HACCPModule() {
             title={`Mở biểu mẫu ${tpl.form_code} để cập nhật số liệu cho công đoạn này`}
           >
             <span className="font-mono">{tpl.form_code}</span>
-            <span className="max-w-[160px] truncate font-medium">{tpl.title}</span>
+            <span className="max-w-[160px] whitespace-normal break-words font-medium">{tpl.title}</span>
           </button>
         ))}
         <button
@@ -3070,11 +3070,11 @@ function HACCPModule() {
                           {(tpl.nodes || []).length} bước · {ccpCount} CCP
                         </span>
                       </div>
-                      <h4 className="font-bold text-sm text-slate-900 line-clamp-2">
+                      <h4 className="font-bold text-sm text-slate-900 whitespace-normal">
                         {tpl.template_name}
                       </h4>
                       {tpl.description && (
-                        <p className="text-xs text-slate-500 line-clamp-2">{tpl.description}</p>
+                        <p className="text-xs text-slate-500 whitespace-normal">{tpl.description}</p>
                       )}
                       {tpl.created_by && (
                         <div className="text-[11px] text-slate-400">
@@ -3385,7 +3385,7 @@ function HACCPModule() {
                                 <span className="text-slate-700 font-bold block text-[11px]">
                                   {t("haccp_ext.label_line")}
                                 </span>
-                                <span className="font-black text-slate-900 truncate block">
+                                <span className="font-black text-slate-900 whitespace-normal break-words block">
                                   {p.product_line}
                                 </span>
                               </div>
@@ -3393,7 +3393,7 @@ function HACCPModule() {
                                 <span className="text-slate-700 font-bold block text-[11px]">
                                   {t("haccp_ext.label_haccp_lead")}
                                 </span>
-                                <span className="font-black text-slate-900 truncate block">
+                                <span className="font-black text-slate-900 whitespace-normal break-words block">
                                   {p.team_leader}
                                 </span>
                               </div>
@@ -3417,7 +3417,7 @@ function HACCPModule() {
                           </div>
 
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
-                            <span className="text-xs text-slate-700 font-medium truncate">
+                            <span className="text-xs text-slate-700 font-medium whitespace-normal break-words">
                               {p.scope_description || t("haccp_ext.plan_scope_fallback")}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -3488,7 +3488,7 @@ function HACCPModule() {
                               </td>
                               <td className="py-3 px-3">
                                 <div className="font-black text-slate-900">{p.plan_name}</div>
-                                <div className="text-[11px] text-slate-700 font-medium truncate max-w-xs">
+                                <div className="text-[11px] text-slate-700 font-medium whitespace-normal break-words max-w-xs">
                                   {p.scope_description || t("haccp_ext.plan_scope_short")}
                                 </div>
                               </td>
@@ -3714,7 +3714,7 @@ function HACCPModule() {
                       <span className="font-mono font-black text-[11px] bg-emerald-100 text-emerald-900 px-1.5 py-0.2 rounded border border-emerald-300">
                         {p.plan_code}
                       </span>
-                      <span className="truncate max-w-[150px] font-bold text-slate-900">
+                      <span className="whitespace-normal break-words max-w-[150px] font-bold text-slate-900">
                         {p.plan_name}
                       </span>
                       <span className="text-[11px] text-emerald-900 font-black bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full">
@@ -4229,7 +4229,7 @@ function HACCPModule() {
                           {t("haccp_ext.ccp_freq_method_label")}
                         </span>
                         <span className="font-bold text-slate-800">{ccp.monitoring_frequency}</span>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-[11px] text-slate-500 whitespace-normal break-words">
                           {ccp.monitoring_method}
                         </p>
                       </div>
@@ -4747,7 +4747,7 @@ function HACCPModule() {
                               </div>
                             </td>
                             <td className="p-3.5 max-w-xs">
-                              <div className="text-slate-800 line-clamp-2 leading-relaxed font-medium">
+                              <div className="text-slate-800 whitespace-normal leading-relaxed font-medium">
                                 {rev.scope_and_objective}
                               </div>
                               <div className="text-[11px] text-slate-500 mt-1">
@@ -7037,7 +7037,7 @@ function HACCPModule() {
                           <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                             {tpl.form_code}
                           </span>
-                          <span className="text-xs font-semibold text-slate-900 truncate">{tpl.title}</span>
+                          <span className="text-xs font-semibold text-slate-900 whitespace-normal break-words">{tpl.title}</span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5">
                           Phân hệ: {tpl.module_key} {tpl.process_step_code ? `· Đang gắn: ${tpl.process_step_code}` : ""}
@@ -7443,7 +7443,7 @@ function HACCPModule() {
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
                               {t("haccp_ext.pp_lbl_plan_name")}
                             </span>
-                            <strong className="text-slate-900 block truncate font-black mt-0.5">
+                            <strong className="text-slate-900 block whitespace-normal break-words font-black mt-0.5">
                               {activePlan.plan_name}
                             </strong>
                           </div>
@@ -7459,7 +7459,7 @@ function HACCPModule() {
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
                               {t("haccp_ext.pp_lbl_line")}
                             </span>
-                            <strong className="text-slate-900 block truncate mt-0.5">
+                            <strong className="text-slate-900 block whitespace-normal break-words mt-0.5">
                               {activePlan.product_line}
                             </strong>
                           </div>
@@ -7467,7 +7467,7 @@ function HACCPModule() {
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
                               {t("haccp_ext.pp_lbl_lead")}
                             </span>
-                            <strong className="text-slate-900 block truncate mt-0.5">
+                            <strong className="text-slate-900 block whitespace-normal break-words mt-0.5">
                               {activePlan.team_leader}
                             </strong>
                           </div>
@@ -7475,7 +7475,7 @@ function HACCPModule() {
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
                               {t("haccp_ext.pp_lbl_approver")}
                             </span>
-                            <strong className="text-slate-900 block truncate mt-0.5">
+                            <strong className="text-slate-900 block whitespace-normal break-words mt-0.5">
                               {activePlan.approved_by || t("haccp_ext.default_approved_by")}
                             </strong>
                           </div>
@@ -7491,7 +7491,7 @@ function HACCPModule() {
                             <span className="text-slate-500 text-[10px] uppercase font-bold block">
                               {t("haccp_ext.pp_lbl_scope")}
                             </span>
-                            <span className="text-slate-700 block text-[11px] truncate mt-0.5">
+                            <span className="text-slate-700 block text-[11px] whitespace-normal break-words mt-0.5">
                               {activePlan.scope_description ||
                                 t("haccp_ext.pp_default_scope")}
                             </span>

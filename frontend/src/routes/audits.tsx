@@ -2731,7 +2731,7 @@ function AuditManagementPage() {
                               <p className="font-bold text-foreground text-xs">
                                 {req.training_topic}
                               </p>
-                              <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                              <p className="text-[11px] text-muted-foreground whitespace-normal mt-0.5">
                                 {req.reason_and_objective}
                               </p>
                               {req.proposed_trainer && (
@@ -3056,7 +3056,7 @@ function AuditManagementPage() {
                               <p className="font-bold text-foreground text-xs">
                                 {ev.evaluator_name}
                               </p>
-                              <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                              <p className="text-[11px] text-muted-foreground whitespace-normal mt-0.5">
                                 {ev.improvements_observed ||
                                   ev.further_actions_needed ||
                                   t("audits_ext.evalTab.defaultNote")}

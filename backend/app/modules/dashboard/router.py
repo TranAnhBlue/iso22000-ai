@@ -505,25 +505,30 @@ def get_executive_alerts(
     for a in alerts:
         a.is_read = a.alert_id in read_ids
 
-    # Lọc thông minh theo Role thực tế sau khi đã xác thực
-    if any(k in effective_role for k in ["maintenance", "equipment", "bảo trì"]):
-        filtered = [a for a in alerts if a.category in ["EQUIPMENT", "CCP", "QUARANTINE", "CAPA"]]
-        return filtered if filtered else alerts[:4]
-    elif any(k in effective_role for k in ["production", "sản xuất"]):
-        filtered = [a for a in alerts if a.category in ["CCP", "QUARANTINE", "HEALTH", "CAPA", "EQUIPMENT"]]
-        return filtered if filtered else alerts[:4]
-    elif any(k in effective_role for k in ["warehouse", "kho", "logistics", "sales"]):
-        filtered = [a for a in alerts if a.category in ["QUARANTINE", "SUPPLIER", "CAPA"]]
-        return filtered if filtered else alerts[:4]
-    elif any(k in effective_role for k in ["hr", "nhân sự", "y tế", "admin_acct"]):
-        filtered = [a for a in alerts if a.category in ["HEALTH", "AUDIT", "DOCUMENT"]]
-        return filtered if filtered else alerts[:4]
-    elif any(k in effective_role for k in ["purchasing", "thu mua", "pur"]):
-        filtered = [a for a in alerts if a.category in ["SUPPLIER", "QUARANTINE", "CAPA"]]
-        return filtered if filtered else alerts[:4]
-    elif not is_management and effective_role:
-        filtered = [a for a in alerts if a.category in ["HEALTH", "CAPA", "CCP"]]
-        return filtered if filtered else alerts[:4]
+    # Phân luồng thông báo theo 8 vai trò chuẩn (RBAC)
+    if "pending_assignment" in user_roles and not is_admin:
+        return []
+
+    if is_management:
+        # Admin / Management / QA Lead xem toàn bộ (nếu có lọc role trên query string thì tôn trọng)
+        if effective_role == "operator":
+            return [a for a in alerts if a.category in ["CCP", "QUARANTINE", "CAPA", "HEALTH"]]
+        if effective_role == "internal_auditor":
+            return [a for a in alerts if a.category in ["AUDIT", "CAPA", "DOCUMENT"]]
+        if effective_role == "trainer":
+            return [a for a in alerts if a.category in ["HEALTH", "AUDIT"]]
+        if effective_role == "qc":
+            return [a for a in alerts if a.category in ["CCP", "QUARANTINE", "CAPA", "HEALTH", "DOCUMENT"]]
+        return alerts
+
+    if "operator" in user_roles:
+        return [a for a in alerts if a.category in ["CCP", "QUARANTINE", "CAPA", "HEALTH"]]
+    if "internal_auditor" in user_roles:
+        return [a for a in alerts if a.category in ["AUDIT", "CAPA", "DOCUMENT"]]
+    if "trainer" in user_roles:
+        return [a for a in alerts if a.category in ["HEALTH", "AUDIT"]]
+    if "qc" in user_roles:
+        return [a for a in alerts if a.category in ["CCP", "QUARANTINE", "CAPA", "HEALTH", "DOCUMENT"]]
 
     return alerts
 

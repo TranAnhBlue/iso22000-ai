@@ -2242,7 +2242,7 @@ function Org() {
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                         {tn.tax_code || "—"}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-sm whitespace-normal break-words">
                         {tn.iso_scope || "—"}
                       </td>
                       <td className="px-4 py-3">
@@ -3197,7 +3197,7 @@ function Org() {
                         </td>
                         <td className="py-3 px-4 max-w-xs">
                           <div className="font-medium text-slate-900 text-xs">{c.subject}</div>
-                          <div className="text-xs text-slate-600 line-clamp-2 mt-0.5">
+                          <div className="text-xs text-slate-600 whitespace-normal mt-0.5">
                             {c.content}
                           </div>
                         </td>
