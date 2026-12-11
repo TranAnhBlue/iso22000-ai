@@ -130,7 +130,7 @@ export async function warmFSMSCache(apiInstance: any): Promise<void> {
         "/capa/ncs",
       ];
 
-      const batchSize = 6;
+      const batchSize = 2;
       for (let i = 0; i < priorityEndpoints.length; i += batchSize) {
         const batch = priorityEndpoints.slice(i, i + batchSize);
         await Promise.allSettled(
