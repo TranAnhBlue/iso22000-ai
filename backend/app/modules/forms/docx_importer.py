@@ -18,6 +18,25 @@ from app.modules.organization.models import Tenant
 _NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
 
+def _is_optional_field(label: str) -> bool:
+    h = label.lower()
+    return any(
+        k in h
+        for k in (
+            "ghi chú",
+            "ý kiến",
+            "nhận xét",
+            "đề xuất",
+            "mô tả",
+            "lý do",
+            "nếu có",
+            "khác",
+            "bổ sung",
+            "kiến nghị",
+        )
+    )
+
+
 def _slugify(text: str, fallback: str = "field") -> str:
     s = re.sub(r"[^a-zA-Z0-9_]+", "_", text.strip().lower()).strip("_")
     return (s[:48] if s else fallback)
@@ -138,7 +157,7 @@ def parse_docx_to_schema(docx_path: str) -> Dict[str, Any]:
                         "label": lbl,
                         "type": ftype if ftype != "SELECT" else "TEXT",
                         "unit": unit,
-                        "required": False,
+                        "required": not _is_optional_field(lbl),
                     }
                 )
             if kv_fields:
@@ -227,7 +246,7 @@ def parse_docx_to_schema(docx_path: str) -> Dict[str, Any]:
                 "title": "Thông tin ghi nhận",
                 "fields": [
                     {"id": "f_date", "name": "record_date", "label": "Ngày thực hiện", "type": "DATE", "required": True},
-                    {"id": "f_batch", "name": "batch_number", "label": "Mã lô / Đối tượng", "type": "TEXT", "required": False},
+                    {"id": "f_batch", "name": "batch_number", "label": "Mã lô / Đối tượng", "type": "TEXT", "required": True},
                     {"id": "f_result", "name": "result_status", "label": "Kết quả đánh giá", "type": "SELECT", "options": ["Đạt", "Không đạt"], "required": True},
                     {"id": "f_notes", "name": "notes", "label": "Ghi chú chi tiết", "type": "TEXTAREA", "required": False},
                 ],

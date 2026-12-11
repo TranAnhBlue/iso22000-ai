@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { getScopeKey } from "@/lib/auth";
 import type { FormField, FormSection, FormTemplateData } from "./types";
 
 interface DynamicFormRendererProps {
@@ -43,8 +44,30 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       : [{ id: "default", title: "", fields: template.fields || [] }];
   const allFields: FormField[] = normalizedSections.flatMap((s) => s.fields || []);
 
+  const draftStorageKey = `wcert.form_draft.${getScopeKey()}.${template.template_id || template.code || "default"}`;
+  const [hasLocalDraft, setHasLocalDraft] = useState<boolean>(() => {
+    try {
+      return typeof window !== "undefined" && !!localStorage.getItem(draftStorageKey);
+    } catch {
+      return false;
+    }
+  });
+
   const [formValues, setFormValues] = useState<Record<string, any>>(() => {
     const initial: Record<string, any> = { ...initialValues };
+    try {
+      if (typeof window !== "undefined") {
+        const rawDraft = localStorage.getItem(draftStorageKey);
+        if (rawDraft) {
+          const parsedDraft = JSON.parse(rawDraft);
+          if (parsedDraft && typeof parsedDraft === "object") {
+            Object.assign(initial, parsedDraft);
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    }
     allFields.forEach((f) => {
       if (initial[f.name] === undefined) {
         if (f.default_value !== undefined) {
@@ -139,8 +162,38 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
     setSubmitting(true);
     try {
       onSubmit(formValues);
+      try {
+        localStorage.removeItem(draftStorageKey);
+        setHasLocalDraft(false);
+      } catch {
+        // Ignore storage error
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(draftStorageKey, JSON.stringify(formValues));
+      setHasLocalDraft(true);
+      toast.info(
+        isEn
+          ? "Saved local draft (not saved to database yet)."
+          : "Đã lưu bản nháp cục bộ (chưa lưu vào CSDL — bấm Xác nhận để lưu chính thức).",
+      );
+    } catch {
+      toast.error(isEn ? "Could not save local draft." : "Không thể lưu bản nháp cục bộ.");
+    }
+  };
+
+  const handleClearDraft = () => {
+    try {
+      localStorage.removeItem(draftStorageKey);
+      setHasLocalDraft(false);
+      toast.info(isEn ? "Draft cleared." : "Đã xóa bản nháp.");
+    } catch {
+      // Ignore
     }
   };
 
@@ -713,31 +766,63 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
 
       {/* Footer Submit Bar */}
       {!disabled && (
-        <div className="bg-slate-50 border-t border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-800 font-bold flex items-center gap-1.5">
-            <FileCheck className="w-4 h-4 text-emerald-600" />
-            <span>Xác nhận thông tin đo đạc chính xác theo tiêu chuẩn ISO 22000:2018</span>
-          </div>
+        <div className="bg-slate-50 border-t border-slate-200 p-4 space-y-2.5">
+          {hasLocalDraft && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <span className="font-semibold">
+                {isEn
+                  ? "Loaded local draft (not saved to database yet)."
+                  : "Đang mở bản nháp lưu cục bộ (chưa ghi vào CSDL)."}
+              </span>
+              <button
+                type="button"
+                onClick={handleClearDraft}
+                className="font-bold text-rose-700 hover:underline"
+              >
+                {isEn ? "Discard draft" : "Xóa nháp"}
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-800 font-bold flex items-center gap-1.5">
+              <FileCheck className="w-4 h-4 text-emerald-600" />
+              <span>Xác nhận thông tin đo đạc chính xác theo tiêu chuẩn ISO 22000:2018</span>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {onCancel && (
+            <div className="flex flex-wrap items-center gap-2">
+              {onCancel && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onCancel}
+                  className="text-xs font-bold border-2 border-slate-300 text-slate-800 bg-white hover:bg-slate-100 px-4 py-2.5 rounded-xl shadow-2xs"
+                >
+                  Hủy / Đóng
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
-                onClick={onCancel}
-                className="text-xs font-bold border-2 border-slate-300 text-slate-800 bg-white hover:bg-slate-100 px-4 py-2.5 rounded-xl shadow-2xs"
+                onClick={handleSaveDraft}
+                className="text-xs font-bold border-2 border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 px-4 py-2.5 rounded-xl shadow-2xs"
               >
-                Hủy / Đóng
+                {isEn ? "Save Draft" : "Lưu nháp"}
               </Button>
-            )}
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-sm flex items-center gap-2"
-            >
-              <Send className="w-4 h-4" />
-              {submitting ? "Đang xử lý..." : "Xác Nhận Nộp Phiếu Kiểm Tra"}
-            </Button>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-sm flex items-center gap-2"
+              >
+                <Send className="w-4 h-4" />
+                {submitting
+                  ? isEn
+                    ? "Saving..."
+                    : "Đang lưu..."
+                  : isEn
+                    ? "Confirm & Save Record"
+                    : "Xác Nhận & Lưu Hồ Sơ"}
+              </Button>
+            </div>
           </div>
         </div>
       )}

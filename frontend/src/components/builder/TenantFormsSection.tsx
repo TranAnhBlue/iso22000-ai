@@ -306,7 +306,7 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                       <div className="flex items-center gap-1.5">
                         {tpl.bridge_target !== "NONE" && (
                           <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">
-                            {tpl.bridge_target === "CCP_LOG" ? "Sync CCP" : "Sync NC"}
+                            {tpl.bridge_target === "CCP_LOG" ? "Tự động ghi sổ CCP" : "Tự động lập NC"}
                           </span>
                         )}
                         <span className="text-[10px] font-semibold text-slate-500">
@@ -327,7 +327,7 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                       {tpl.process_step_code && (
                         <span>· Công đoạn: <b>{tpl.process_step_code}</b></span>
                       )}
-                      <span>· Đã nộp: <b>{tpl.submission_count || 0}</b></span>
+                      <span>· Hồ sơ đã lưu: <b>{tpl.submission_count || 0}</b></span>
                     </div>
                   </div>
 
@@ -337,7 +337,7 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                       onClick={() => setFillingTemplate(tpl)}
                       className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5"
                     >
-                      <Play className="w-3 h-3" /> Nhập phiếu
+                      <Play className="w-3 h-3" /> Điền biểu mẫu
                     </Button>
                     <Button
                       size="sm"

@@ -105,7 +105,7 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
       name: id,
       label: "Trường dữ liệu mới",
       type: "TEXT",
-      required: false,
+      required: true,
     };
     setSections((prev) =>
       prev.map((s, i) => (i === sIdx ? { ...s, fields: [...s.fields, newField] } : s)),
