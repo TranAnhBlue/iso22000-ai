@@ -9,9 +9,12 @@ import {
   Play,
   History,
   Search,
+  Eye,
+  FileEdit,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getScopeKey } from "@/lib/auth";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { formService } from "@/services/formService";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
@@ -52,9 +55,11 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
 }) => {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-  const [activeSubView, setActiveSubView] = useState<"TEMPLATES" | "SUBMISSIONS">("TEMPLATES");
+  const [activeSubView, setActiveSubView] = useState<"TEMPLATES" | "DRAFTS" | "SUBMISSIONS">("TEMPLATES");
+  const [draftTick, setDraftTick] = useState(0);
   const [editingTemplate, setEditingTemplate] = useState<Partial<TenantFormTemplate> | null>(null);
   const [fillingTemplate, setFillingTemplate] = useState<TenantFormTemplate | null>(null);
+  const [viewingSubmission, setViewingSubmission] = useState<TenantFormSubmission | null>(null);
 
   const {
     data: templates,
@@ -83,6 +88,29 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
     [moduleKey],
     [],
   );
+
+  const draftEntries = useMemo(() => {
+    if (typeof window === "undefined") return [];
+    const prefix = `wcert.form_draft.${getScopeKey()}.`;
+    const list: Array<{ storageKey: string; template: TenantFormTemplate; values: Record<string, any> }> = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(prefix)) continue;
+        const idOrCode = key.slice(prefix.length);
+        const tpl = templates.find(
+          (t) => t.template_id === idOrCode || t.form_code === idOrCode,
+        );
+        if (!tpl) continue;
+        const raw = localStorage.getItem(key);
+        const values = raw ? JSON.parse(raw) : {};
+        list.push({ storageKey: key, template: tpl, values });
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return list;
+  }, [templates, draftTick, activeSubView, fillingTemplate]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: templates.length };
@@ -212,6 +240,16 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
               }`}
             >
               Mẫu biểu mẫu ({templates.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubView("DRAFTS")}
+              className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1 transition-colors ${
+                activeSubView === "DRAFTS" ? "bg-white text-amber-700 shadow-2xs" : "text-slate-600"
+              }`}
+            >
+              <FileEdit className="w-3.5 h-3.5" />
+              Bản nháp ({draftEntries.length})
             </button>
             <button
               type="button"
@@ -385,6 +423,61 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
             </div>
           )}
         </>
+      ) : activeSubView === "DRAFTS" ? (
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-amber-50/80 border-b text-slate-700 font-bold">
+              <tr>
+                <th className="px-3 py-2.5">Mã BM</th>
+                <th className="px-3 py-2.5">Tên biểu mẫu</th>
+                <th className="px-3 py-2.5">Trạng thái</th>
+                <th className="px-3 py-2.5 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {draftEntries.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-3 py-6 text-center text-slate-400">
+                    Chưa có bản nháp nào được lưu cục bộ.
+                  </td>
+                </tr>
+              ) : (
+                draftEntries.map((d) => (
+                  <tr key={d.storageKey} className="hover:bg-slate-50/70">
+                    <td className="px-3 py-2 font-mono font-bold text-amber-700">{d.template.form_code}</td>
+                    <td className="px-3 py-2 font-semibold text-slate-900">{d.template.title}</td>
+                    <td className="px-3 py-2">
+                      <span className="inline-flex rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">
+                        Bản nháp (Chưa lưu CSDL)
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-right space-x-1.5">
+                      <Button
+                        size="sm"
+                        onClick={() => setFillingTemplate(d.template)}
+                        className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                      >
+                        <Play className="w-3 h-3" /> Tiếp tục điền
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          localStorage.removeItem(d.storageKey);
+                          setDraftTick((x) => x + 1);
+                          toast.info(`Đã xóa bản nháp ${d.template.form_code}`);
+                        }}
+                        className="h-7 text-[11px] text-rose-600 hover:bg-rose-50 gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" /> Xóa nháp
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-left text-xs">
@@ -430,10 +523,24 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                               : "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {sub.overall_status}
+                        {sub.overall_status === "FAIL"
+                          ? "Không đạt"
+                          : sub.overall_status === "WARNING"
+                            ? "Cảnh báo"
+                            : sub.overall_status === "PASS"
+                              ? "Đạt"
+                              : "Đã lưu"}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-2 text-right space-x-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setViewingSubmission(sub)}
+                        className="h-7 text-[11px] gap-1"
+                      >
+                        <Eye className="w-3 h-3" /> Xem chi tiết
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
@@ -493,7 +600,34 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                 status: fillingTemplate.status,
               }}
               onSubmit={handleSubmitForm}
-              onCancel={() => setFillingTemplate(null)}
+              onCancel={() => {
+                setFillingTemplate(null);
+                setDraftTick((x) => x + 1);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Modal: View Submitted Form (Read-only) */}
+      {viewingSubmission && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl">
+            <DynamicFormRenderer
+              disabled={true}
+              template={{
+                template_id: viewingSubmission.template_id,
+                module: moduleKey === "ALL" ? "forms" : moduleKey,
+                code: viewingSubmission.form_code,
+                title: `${viewingSubmission.template_title} (Đã lưu)`,
+                version: viewingSubmission.template_version,
+                sections: viewingSubmission.schema_snapshot_json?.sections,
+                fields: viewingSubmission.schema_snapshot_json?.fields,
+                status: "ACTIVE",
+              }}
+              initialValues={viewingSubmission.values_json || {}}
+              onSubmit={() => setViewingSubmission(null)}
+              onCancel={() => setViewingSubmission(null)}
             />
           </div>
         </div>

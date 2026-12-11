@@ -1114,15 +1114,13 @@ function ExecutiveDashboard() {
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-sky-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                   <span>{t("dashboard_ext.mod_2_title")}</span>
-                  <Truck className="h-4 w-4 text-sky-700" />
+                  <Users className="h-4 w-4 text-sky-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
-                  {stats?.purchasing_iqc.lot_pass_rate ?? 0}%
+                  {stats?.objectives_summary.completion_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {t("dashboard_ext.mod_2_sub", {
-                    count: stats?.purchasing_iqc.total_suppliers ?? 0,
-                  })}
+                  {t("dashboard_ext.mod_2_sub")}
                 </div>
               </div>
 
@@ -1155,26 +1153,24 @@ function ExecutiveDashboard() {
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-indigo-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                   <span>{t("dashboard_ext.mod_5_title")}</span>
-                  <Sliders className="h-4 w-4 text-indigo-700" />
+                  <FileText className="h-4 w-4 text-indigo-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
-                  {stats?.equipment_calibration.calibration_pass_rate ?? 0}%
+                  {stats?.documents.approval_rate ?? 0}%
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">
-                  {t("dashboard_ext.mod_5_sub", {
-                    count: stats?.equipment_calibration.total_equipment ?? 0,
-                  })}
+                  {t("dashboard_ext.mod_5_sub")}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm hover:border-amber-500 transition-all">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                   <span>{t("dashboard_ext.mod_6_title")}</span>
-                  <Search className="h-4 w-4 text-amber-700" />
+                  <BellRing className="h-4 w-4 text-amber-700" />
                 </div>
                 <div className="mt-2 text-xl font-black text-slate-900">
                   {t("dashboard_ext.mod_6_val", {
-                    count: stats?.inventory_traceability.total_batches ?? 0,
+                    count: stats?.total_active_alerts ?? 0,
                   })}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-700">

@@ -826,6 +826,18 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
           </div>
         </div>
       )}
+      {disabled && onCancel && (
+        <div className="bg-slate-50 border-t border-slate-200 p-4 flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            className="text-xs font-bold border-2 border-slate-300 text-slate-800 bg-white hover:bg-slate-100 px-5 py-2 rounded-xl"
+          >
+            {isEn ? "Close" : "Đóng"}
+          </Button>
+        </div>
+      )}
     </form>
   );
 };

@@ -418,7 +418,7 @@ export const haccpVi = {
   "detail_line": "Dây chuyền áp dụng:",
   "detail_lead": "Trưởng ban HACCP:",
   "detail_eff_ver": "Ngày ban hành & Phiên bản:",
-  "flowchart_title": "Sơ Đồ Lưu Đồ Quy Trình Công Đoạn Tuần Tự",
+  "flowchart_title": "Lưu Đồ Quy Trình Công Đoạn Tuần Tự",
   "flowchart_desc_all": "Hiển thị lưu đồ tuần tự theo từng kế hoạch HACCP từ tiếp nhận đến thành phẩm và vị trí các điểm kiểm soát tới hạn CCP.",
   "flowchart_desc_single": "Lưu đồ công đoạn sản xuất cho kế hoạch [{{code}}] {{name}}.",
   "tooltip_collapse_all": "Thu gọn tất cả lưu đồ để nhìn tổng quan",

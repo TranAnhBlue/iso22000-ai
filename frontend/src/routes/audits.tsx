@@ -1749,10 +1749,6 @@ function AuditManagementPage() {
         }
       />
 
-      <AIBadge>
-        <b>{t("audits_ext.header.aiBadgeTitle")}</b> {t("audits_ext.header.aiBadgeBody")}
-      </AIBadge>
-
       {/* ==================== 4 KPI CARDS ==================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1 */}
@@ -5038,11 +5034,35 @@ function AuditManagementPage() {
             </div>
             <div className="flex-1 overflow-auto pt-4 space-y-4">
               <p className="text-sm text-slate-600">{workflowTemplate.description}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-medium">
-                <div className="rounded-lg border p-3 bg-slate-50">{t("audits_ext.workflow.step1")}</div>
-                <div className="rounded-lg border p-3 bg-blue-50">{t("audits_ext.workflow.step2")}</div>
-                <div className="rounded-lg border p-3 bg-amber-50">{t("audits_ext.workflow.step3")}</div>
-                <div className="rounded-lg border p-3 bg-emerald-50">{t("audits_ext.workflow.step4")}</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-2">
+                  <div className="font-bold text-slate-900">{t("audits_ext.workflow.step1")}</div>
+                  <p className="text-slate-600 leading-relaxed">
+                    Xác định phạm vi, phòng ban được đánh giá, phân công Trưởng đoàn &amp; Đánh giá viên độc lập (không tự đánh giá bộ phận mình).
+                  </p>
+                  <div className="text-[11px] font-semibold text-slate-500">Đầu ra: Kế hoạch &amp; Checklist BM-24</div>
+                </div>
+                <div className="rounded-xl border border-blue-200 p-4 bg-blue-50/70 space-y-2">
+                  <div className="font-bold text-blue-900">{t("audits_ext.workflow.step2")}</div>
+                  <p className="text-blue-800/80 leading-relaxed">
+                    Kiểm tra hiện trường, phỏng vấn nhân sự, đối chiếu hồ sơ SOP/PRP/CCP thực tế theo từng điều khoản ISO 22000:2018.
+                  </p>
+                  <div className="text-[11px] font-semibold text-blue-700">Đầu ra: Kết quả chấm điểm từng mục</div>
+                </div>
+                <div className="rounded-xl border border-amber-200 p-4 bg-amber-50/70 space-y-2">
+                  <div className="font-bold text-amber-900">{t("audits_ext.workflow.step3")}</div>
+                  <p className="text-amber-800/80 leading-relaxed">
+                    Phân loại phát hiện (Phù hợp / OFI / Minor NC / Major NC) và chuyển trực tiếp các phát hiện NC sang phân hệ NC &amp; CAPA.
+                  </p>
+                  <div className="text-[11px] font-semibold text-amber-700">Đầu ra: Danh mục phát hiện &amp; Phiếu NC</div>
+                </div>
+                <div className="rounded-xl border border-emerald-200 p-4 bg-emerald-50/70 space-y-2">
+                  <div className="font-bold text-emerald-900">{t("audits_ext.workflow.step4")}</div>
+                  <p className="text-emerald-800/80 leading-relaxed">
+                    Theo dõi hành động khắc phục, thẩm tra bằng chứng và tổng hợp kết quả đầu vào cho cuộc họp Xem xét của Lãnh đạo (Điều 9.3).
+                  </p>
+                  <div className="text-[11px] font-semibold text-emerald-700">Đầu ra: Báo cáo ĐGNB hoàn tất</div>
+                </div>
               </div>
             </div>
           </div>

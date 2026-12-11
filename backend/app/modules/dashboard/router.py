@@ -187,7 +187,7 @@ def get_executive_overview_stats(
         operation_prp=prp_compliance_rate,
         performance_audit=audit_conformity_rate,
         improvement_capa=capa_effective_rate,
-        supply_traceability=lot_pass_rate,
+        supply_traceability=doc_approval_rate,
     )
 
     # Objectives Summary
