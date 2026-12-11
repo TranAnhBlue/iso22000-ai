@@ -24,23 +24,23 @@ def _slugify(text: str, fallback: str = "field") -> str:
 
 
 def _infer_col_type(header: str) -> tuple[str, Optional[str]]:
-    h = header.lower()
-    if any(k in h for k in ("đánh giá", "đ/k", "kết quả", "đạt", "trạng thái")):
+    h = header.lower().strip()
+    if any(k in h for k in ("đánh giá", "đ/k", "đạt/không", "đạt / không", "trạng thái")):
         return "SELECT", None
     if any(k in h for k in ("nhiệt độ", "°c", "độ c")):
         return "NUMBER", "°C"
-    if any(k in h for k in ("thời gian", "phút")) and "giờ" not in h:
+    if "bắt đầu" in h or "kết thúc" in h:
+        return "TEXT", None
+    if any(k in h for k in ("phút", "thời lượng")) and "giờ" not in h:
         return "NUMBER", "phút"
     if "brix" in h:
         return "NUMBER", "°Brix"
-    if "ph" in h and len(h) <= 20:
+    if re.search(r"\bph\b", h) and not any(x in h for x in ("phẩm", "phần", "phép", "phương")):
         return "NUMBER", "pH"
-    if any(k in h for k in ("trọng lượng", "khối lượng", "số lượng", "số lít", "thể tích", "tỷ lệ", "nồng độ")):
-        return "NUMBER", None
-    if "ngày" in h:
+    if any(k in h for k in ("trọng lượng", "khối lượng", "số lượng", "số lít", "thể tích", "tỷ lệ", "nồng độ", "độ ẩm")):
+        return "NUMBER", "%" if "độ ẩm" in h else None
+    if "ngày" in h and "hạn" not in h:
         return "DATE", None
-    if "giờ" in h:
-        return "TIME", None
     return "TEXT", None
 
 
@@ -237,6 +237,58 @@ def parse_docx_to_schema(docx_path: str) -> Dict[str, Any]:
     return {"sections": sections}
 
 
+_CANONICAL_TITLES: Dict[str, str] = {
+    "ho so dao tao va danh gia nang luc": "Hồ sơ đào tạo và đánh giá năng lực",
+    "ho so dao tao, nang luc": "Hồ sơ đào tạo, năng lực",
+    "danh sach va ho so nha cung cap": "Danh sách và hồ sơ nhà cung cấp",
+    "phieu kiem tra nguyen lieu dau vao": "Phiếu kiểm tra nguyên liệu đầu vào",
+    "kiem tra bao bi": "Kiểm tra bao bì",
+    "nhat ky ve sinh nha xuong thiet bi": "Nhật ký vệ sinh nhà xưởng, thiết bị",
+    "nhat ky ve sinh ca nhan": "Nhật ký vệ sinh cá nhân",
+    "phieu kiem tra ve sinh ca nhan va suc khoe nld": "Phiếu kiểm tra vệ sinh cá nhân và sức khỏe NLĐ",
+    "nhat ky kiem soat con trung va dong vat gay hai": "Nhật ký kiểm soát côn trùng và động vật gây hại",
+    "nhat ky kiem soat con trung": "Nhật ký kiểm soát côn trùng",
+    "nhat ky kiem tra nguon nuoc": "Nhật ký kiểm tra nguồn nước",
+    "nhat ky bao tri va kiem tra thiet bi do": "Nhật ký bảo trì và kiểm tra thiết bị đo",
+    "nhat ky san xuat tung lo": "Nhật ký sản xuất từng lô",
+    "phieu giam sat ccp": "Phiếu giám sát CCP",
+    "phieu xu ly sai lech oprp, ccp": "Phiếu xử lý sai lệch OPRP, CCP",
+    "phieu xu ly sai lech oprp ccp": "Phiếu xử lý sai lệch OPRP, CCP",
+    "phieu kiem tra do am": "Phiếu kiểm tra độ ẩm",
+    "ho so truy xuat nguon goc": "Hồ sơ truy xuất nguồn gốc",
+    "bien ban thu nghiem truy xuat va thu hoi s.p": "Biên bản thử nghiệm truy xuất và thu hồi sản phẩm",
+    "bien ban thu nghiem truy xuat va thu hoi san pham": "Biên bản thử nghiệm truy xuất và thu hồi sản phẩm",
+    "phieu kiem soat va xu ly san pham khong phu hop": "Phiếu kiểm soát và xử lý sản phẩm không phù hợp",
+    "phieu xu ly san pham khong phu hop": "Phiếu xử lý sản phẩm không phù hợp",
+    "phieu tiep nhan va xu ly khieu nai su co attp": "Phiếu tiếp nhận và xử lý khiếu nại sự cố ATTP",
+    "phieu xu ly khieu nai khach hang": "Phiếu xử lý khiếu nại khách hàng",
+    "ke hoach va ket qua kiem nghiem": "Kế hoạch và kết quả kiểm nghiệm",
+    "bien ban tham tra haccp": "Biên bản thẩm tra HACCP",
+    "chuong trinh va bao cao danh gia noi bo": "Chương trình và báo cáo đánh giá nội bộ",
+    "check list va bien ban danh gia noi bo": "Checklist và biên bản đánh giá nội bộ",
+    "phieu khong phu hop va hanh dong khac phuc": "Phiếu không phù hợp và hành động khắc phục",
+    "bien ban xem xet cua lanh dao": "Biên bản xem xét của lãnh đạo",
+}
+
+
+def _clean_vietnamese_title(raw_title: str, is_gmp: bool = False) -> str:
+    t = re.sub(r"\s*\(đã chỉnh sửa\)", "", raw_title, flags=re.IGNORECASE)
+    t = re.sub(r"\s*\(\d+\)", "", t)
+    t = re.sub(r"^\d{6}\s*(b\.?m\.?|bm)?\s*", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"_yến hũ cũ$", "", t, flags=re.IGNORECASE)
+    t = t.replace("_", " ").strip(" .-_–")
+    t = re.sub(r"\s{2,}", " ", t)
+    key = re.sub(r"\s+", " ", t.lower().strip()).replace("đ", "d")
+    if key in _CANONICAL_TITLES:
+        return _CANONICAL_TITLES[key]
+    if is_gmp and t.isupper() and len(t) > 6:
+        t = t.capitalize()
+        t = re.sub(r"\bgmp\b", "GMP", t, flags=re.IGNORECASE)
+        t = re.sub(r"\bccp\b", "CCP", t, flags=re.IGNORECASE)
+        t = re.sub(r"\boprp\b", "oPRP", t, flags=re.IGNORECASE)
+    return t
+
+
 def _classify_form(filename: str, is_gmp: bool = False) -> Tuple[str, str, str, Optional[str], str]:
     """Return (form_code, title, module_key, process_step_code, bridge_target)."""
     stem = Path(filename).stem
@@ -247,19 +299,19 @@ def _classify_form(filename: str, is_gmp: bool = False) -> Tuple[str, str, str, 
         if m:
             num = m.group(1).zfill(2)
             code = f"GMP-{num}"
-            title = m.group(2).strip()
+            title = _clean_vietnamese_title(m.group(2).strip(), is_gmp=True)
         else:
             code = "GMP-SP"
-            title = stem
+            title = _clean_vietnamese_title(stem, is_gmp=True)
         return code, title, "haccp", title[:80], "CCP_LOG"
 
     m = re.match(r"^(BM[-_ ]?\d+)[._\-–\s]*(.*)$", stem, re.IGNORECASE)
     if m:
         code = m.group(1).upper().replace("_", "-").replace(" ", "")
-        title = m.group(2).strip(" .-_–") or stem
+        title = _clean_vietnamese_title(m.group(2).strip(" .-_–") or stem)
     else:
         code = stem[:20].upper()
-        title = stem
+        title = _clean_vietnamese_title(stem)
 
     module_key = "documents"
     step_code: Optional[str] = None
@@ -311,9 +363,9 @@ def seed_enterprise_forms(db: Session, workspace_root: Optional[Path] = None, ov
         if not matched_dir or not matched_dir.exists():
             continue
 
-        existing_codes = {
-            row[0]
-            for row in db.query(TenantFormTemplate.form_code)
+        existing_map = {
+            row.form_code: row
+            for row in db.query(TenantFormTemplate)
             .filter(TenantFormTemplate.tenant_id == tenant.tenant_id)
             .all()
         }
@@ -328,30 +380,40 @@ def seed_enterprise_forms(db: Session, workspace_root: Optional[Path] = None, ov
                     continue
                 full_path = os.path.join(dirpath, fname)
                 code, title, module_key, step_code, bridge = _classify_form(fname, is_gmp=is_gmp)
-                if code in existing_codes and not overwrite:
+                existing_tpl = existing_map.get(code)
+                if existing_tpl and not overwrite:
                     continue
                 try:
                     schema = parse_docx_to_schema(full_path)
                 except Exception:
                     schema = {"sections": []}
 
-                tpl = TenantFormTemplate(
-                    tenant_id=tenant.tenant_id,
-                    module_key=module_key,
-                    process_step_code=step_code,
-                    form_code=code,
-                    title=title,
-                    description=f"Biểu mẫu số hóa từ hồ sơ {tenant.tenant_name} ({fname})",
-                    version="1.0",
-                    issue_date="2026",
-                    schema_json=schema,
-                    bridge_target=bridge,
-                    status="ACTIVE",
-                    created_by_name="Hệ thống Import ISO",
-                )
-                db.add(tpl)
-                existing_codes.add(code)
-                added += 1
+                if existing_tpl:
+                    existing_tpl.title = title
+                    existing_tpl.module_key = module_key
+                    existing_tpl.process_step_code = step_code
+                    existing_tpl.bridge_target = bridge
+                    existing_tpl.schema_json = schema
+                    existing_tpl.description = f"Biểu mẫu số hóa từ hồ sơ {tenant.tenant_name} ({fname})"
+                    added += 1
+                else:
+                    tpl = TenantFormTemplate(
+                        tenant_id=tenant.tenant_id,
+                        module_key=module_key,
+                        process_step_code=step_code,
+                        form_code=code,
+                        title=title,
+                        description=f"Biểu mẫu số hóa từ hồ sơ {tenant.tenant_name} ({fname})",
+                        version="1.0",
+                        issue_date="2026",
+                        schema_json=schema,
+                        bridge_target=bridge,
+                        status="ACTIVE",
+                        created_by_name="Hệ thống Import ISO",
+                    )
+                    db.add(tpl)
+                    existing_map[code] = tpl
+                    added += 1
 
         inserted_counts[tenant.tenant_code] = added
 

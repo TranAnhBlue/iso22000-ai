@@ -31,6 +31,16 @@ from app.modules.forms.docx_importer import seed_enterprise_forms
 
 router = APIRouter(prefix="/forms", tags=["Dynamic Form Builder"])
 
+_FORM_WRITE_PERMS = (
+    "haccp:draft",
+    "haccp:approve",
+    "sop:draft",
+    "sop:approve",
+    "prp:manage",
+    "org:manage",
+    "tenant:manage",
+)
+
 
 def _to_template_out(t: TenantFormTemplate, count: int = 0) -> TenantFormTemplateOut:
     return TenantFormTemplateOut(
@@ -95,7 +105,7 @@ def list_form_templates(
 def create_form_template(
     payload: TenantFormTemplateCreate,
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "document:create", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     tid = parse_tenant_uuid(ctx)
     tpl = TenantFormTemplate(
@@ -124,7 +134,7 @@ def update_form_template(
     template_id: UUID,
     payload: TenantFormTemplateUpdate,
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "document:create", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     repo = TenantRepository(db, TenantFormTemplate, ctx)
     tpl = repo.get_or_404("template_id", template_id, "Không tìm thấy biểu mẫu.")
@@ -149,7 +159,7 @@ def update_form_template(
 def duplicate_form_template(
     template_id: UUID,
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "document:create", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     repo = TenantRepository(db, TenantFormTemplate, ctx)
     src = repo.get_or_404("template_id", template_id, "Không tìm thấy biểu mẫu nguồn.")
@@ -178,7 +188,7 @@ def duplicate_form_template(
 def delete_form_template(
     template_id: UUID,
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "document:create", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     repo = TenantRepository(db, TenantFormTemplate, ctx)
     tpl = repo.get_or_404("template_id", template_id, "Không tìm thấy biểu mẫu.")
@@ -258,7 +268,7 @@ def submit_form_record(
 def delete_form_submission(
     submission_id: UUID,
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "document:create", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     repo = TenantRepository(db, TenantFormSubmission, ctx)
     sub = repo.get_or_404("submission_id", submission_id, "Không tìm thấy phiếu đã nộp.")
@@ -270,7 +280,7 @@ def delete_form_submission(
 @router.post("/seed-enterprise-forms")
 def trigger_seed_enterprise_forms(
     db: Session = Depends(get_db),
-    ctx: AuthContext = Depends(require_permissions("haccp:manage", "tenant:manage")),
+    ctx: AuthContext = Depends(require_permissions(*_FORM_WRITE_PERMS)),
 ):
     counts = seed_enterprise_forms(db)
     return {"status": "ok", "imported": counts}

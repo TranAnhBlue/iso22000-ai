@@ -314,7 +314,7 @@ export const TenantFormsSection: React.FC<TenantFormsSectionProps> = ({
                         </span>
                       </div>
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 line-clamp-2">{tpl.title}</h4>
+                    <h4 className="text-sm font-bold text-slate-900 whitespace-normal break-words">{tpl.title}</h4>
                     <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${

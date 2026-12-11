@@ -92,8 +92,16 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       const val = formValues[f.name];
       if (f.required) {
         if (f.type === "TABLE") {
-          if (!Array.isArray(val) || val.length === 0) {
-            newErrors[f.name] = `Vui lòng nhập ít nhất 1 dòng cho "${f.label}"`;
+          const hasFilledRow =
+            Array.isArray(val) &&
+            val.some(
+              (row: any) =>
+                row &&
+                typeof row === "object" &&
+                Object.values(row).some((v) => v !== "" && v !== null && v !== undefined),
+            );
+          if (!hasFilledRow) {
+            newErrors[f.name] = `Vui lòng nhập ít nhất 1 dòng dữ liệu cho "${f.label}"`;
             return;
           }
         } else if (val === undefined || val === null || val === "") {
