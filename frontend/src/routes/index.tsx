@@ -94,6 +94,7 @@ function LoginPage() {
             memberships: data.memberships ?? [],
             assignments: data.assignments ?? [],
             isPlatformAdmin: !!data.is_platform_admin,
+            allowedModules: data.allowed_modules ?? null,
             name: data.full_name,
             loggedAt: new Date().toISOString(),
             userId: data.user_id,
@@ -225,40 +226,7 @@ function LoginPage() {
             </div>
 
             {/* TRUST STATS BAR */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-900 to-slate-900 text-white shadow-xl grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-emerald-400">
-                  {t("auth.stat1_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat1_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-teal-300">
-                  {t("auth.stat2_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat2_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-amber-400">
-                  {t("auth.stat3_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat3_label")}
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-rose-400">
-                  {t("auth.stat4_value")}
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-300 font-medium">
-                  {t("auth.stat4_label")}
-                </div>
-              </div>
-            </div>
+            
           </div>
 
           {/* RIGHT COLUMN: HIGHLIGHTED LOGIN / REGISTER CARD (5 COLS) */}

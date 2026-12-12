@@ -197,7 +197,6 @@ function Org() {
   const { t } = useTranslation();
   const { canEdit, isPlatformAdmin, isTenantAdmin } = useModuleAccess();
   const [activeTab, setActiveTab] = useState<
-    | "policy_objectives"
     | "users"
     | "depts"
     | "tenants"
@@ -206,7 +205,7 @@ function Org() {
     | "communications"
     | "food_safety_team"
     | "connectors"
-  >(isPlatformAdmin ? "tenants" : isTenantAdmin ? "users" : "policy_objectives");
+  >(isPlatformAdmin ? "tenants" : isTenantAdmin ? "users" : "food_safety_team");
   const [tenants, setTenants] = useState<any[]>([]);
   const [tenantModalOpen, setTenantModalOpen] = useState(false);
   const [tenantForm, setTenantForm] = useState({
@@ -218,6 +217,7 @@ function Org() {
   });
   const [assignAdminTenant, setAssignAdminTenant] = useState<any | null>(null);
   const [assignAdminUserId, setAssignAdminUserId] = useState("");
+  const [viewingUser, setViewingUser] = useState<any | null>(null);
   const [userTenantFilter, setUserTenantFilter] = useState<string>("ALL");
   const [objectives, setObjectives] = useState<QualityObjectiveItem[]>(() =>
     initCached("/dashboard/quality-objectives", []),
@@ -351,7 +351,7 @@ function Org() {
       const [deptRes, userRes, partiesRes, risksRes, statsRes, commRes, fstRes, objRes] =
         await Promise.all([
           api.get("/organization/departments"),
-          api.get("/organization/users"),
+          api.get(isPlatformAdmin ? "/organization/users?tenant_id=ALL" : "/organization/users"),
           api.get("/organization/interested-parties"),
           api.get("/organization/context-risks"),
           api.get("/organization/context-stats"),
@@ -463,7 +463,7 @@ function Org() {
       hideOnEdit: true,
       passwordChecklist: true,
     },
-    { key: "dept", label: t("org_ext.user_dept"), type: "select", options: deptNames },
+    { key: "dept", label: t("org_ext.user_dept"), type: "select", options: deptNames, hideInTable: true },
     { key: "role", label: t("org_ext.user_role"), type: "select", options: STANDARD_ROLES },
     {
       key: "tenant_code",
@@ -483,6 +483,7 @@ function Org() {
     {
       key: "email",
       label: t("org_ext.user_email"),
+      hideInTable: true,
       validate: (v) => {
         const s = String(v || "").trim();
         return s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? t("org_ext.user_email_err") : null;
@@ -491,6 +492,7 @@ function Org() {
     {
       key: "phone",
       label: t("org_ext.user_phone"),
+      hideInTable: true,
       validate: (v) => {
         const s = String(v || "").trim();
         return s && !/^[0-9+\-\s]{8,20}$/.test(s) ? t("org_ext.user_phone_err") : null;
@@ -500,6 +502,7 @@ function Org() {
       key: "status",
       label: t("org_ext.user_status"),
       type: "select",
+      hideInTable: true,
       options: ["Chờ duyệt", "Hoạt động", "Khoá"],
       render: (v: string) => (
         <Pill
@@ -519,6 +522,24 @@ function Org() {
           }
         />
       ),
+    },
+    {
+      key: "allowed_modules",
+      label: "Phân hệ được phép sử dụng (Module Licensing)",
+      type: "multiselect",
+      hideInTable: true,
+      options: ["dashboard", "organization", "documents", "forms", "prp", "haccp", "capa", "audits"],
+      optionLabels: {
+        dashboard: "Dashboard & Cảnh báo",
+        organization: "Tổ chức & Đội ATTP",
+        documents: "Tài liệu & Hồ sơ",
+        forms: "Biểu mẫu (Form Builder)",
+        prp: "PRP / GMP / SSOP",
+        haccp: "HACCP & Giám sát CCP",
+        capa: "NC & CAPA",
+        audits: "Đánh giá & Đào tạo",
+      },
+      helperText: "Bỏ trống tất cả = Toàn quyền theo vai trò mặc định. Chọn cụ thể các phân hệ để giới hạn gói sử dụng cho tài khoản này.",
     },
   ];
 
@@ -1472,16 +1493,6 @@ function Org() {
               <BookOpen className="h-4 w-4 transition-colors" />
               {t("org_ext.btn_guide")}
             </Button>
-            {activeTab === "policy_objectives" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handlePrintPolicy}
-                className="gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold shadow-sm transition-all duration-150"
-              >
-                <FileDown className="h-4 w-4" /> {t("org_ext.btn_export_policy")}
-              </Button>
-            )}
             {activeTab === "food_safety_team" && (
               <>
                 <Button
@@ -1610,41 +1621,43 @@ function Org() {
 
       {/* 4 Nhóm Tab Hiện Đại (Không bị che khuất, tự động xuống dòng responsive) */}
       <div className="space-y-3">
-        {/* Nhóm danh mục chính (Category Pills) */}
+        {/* Nhóm danh mục chính (Category Pills) — Sắp xếp theo luồng thiết lập hệ thống */}
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner">
-          <button
-            type="button"
-            onClick={() => setActiveTab("policy_objectives")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
-              activeTab === "policy_objectives"
-                ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
-            }`}
-          >
-            <Award className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span>{t("org.tab_policy")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono font-medium">
-              {t("org_ext.tab_policy_badge")}
-            </span>
-          </button>
+          {isPlatformAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("tenants")}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
+                activeTab === "tenants"
+                  ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
+              }`}
+            >
+              <Building2 className="h-4 w-4 text-amber-600 shrink-0" />
+              <span>{t("org.tab_tenants")}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono font-medium">
+                {t("org_ext.tab_tenants_badge")}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => {
-              if (activeTab !== "parties" && activeTab !== "risks") {
-                setActiveTab("parties");
+              if (activeTab !== "users" && activeTab !== "depts") {
+                setActiveTab("users");
               }
             }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
-              activeTab === "parties" || activeTab === "risks"
+              activeTab === "users" || activeTab === "depts"
                 ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
             }`}
           >
-            <Compass className="h-4 w-4 text-teal-600 shrink-0" />
-            <span>{t("org_ext.tab_context_risks")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-mono font-medium">
-              {t("org_ext.tab_context_risks_badge")}
+            <Users className="h-4 w-4 text-purple-600 shrink-0" />
+            <span>{t("org.tab_hr")}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-mono font-medium">
+              {t("org_ext.tab_hr_badge")}
             </span>
           </button>
 
@@ -1671,20 +1684,20 @@ function Org() {
           <button
             type="button"
             onClick={() => {
-              if (activeTab !== "users" && activeTab !== "depts") {
-                setActiveTab("users");
+              if (activeTab !== "parties" && activeTab !== "risks") {
+                setActiveTab("parties");
               }
             }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
-              activeTab === "users" || activeTab === "depts"
+              activeTab === "parties" || activeTab === "risks"
                 ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
             }`}
           >
-            <Users className="h-4 w-4 text-purple-600 shrink-0" />
-            <span>{t("org.tab_hr")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-mono font-medium">
-              {t("org_ext.tab_hr_badge")}
+            <Compass className="h-4 w-4 text-teal-600 shrink-0" />
+            <span>{t("org_ext.tab_context_risks")}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-mono font-medium">
+              {t("org_ext.tab_context_risks_badge")}
             </span>
           </button>
 
@@ -1699,25 +1712,10 @@ function Org() {
           >
             <Cpu className="h-4 w-4 text-blue-600 shrink-0" />
             <span>{t("org_ext.tab_connectors")}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+              Coming Soon
+            </span>
           </button>
-
-          {isPlatformAdmin && (
-            <button
-              type="button"
-              onClick={() => setActiveTab("tenants")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
-                activeTab === "tenants"
-                  ? "bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50"
-              }`}
-            >
-              <Building2 className="h-4 w-4 text-amber-600 shrink-0" />
-              <span>{t("org.tab_tenants")}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono font-medium">
-                {t("org_ext.tab_tenants_badge")}
-              </span>
-            </button>
-          )}
         </div>
 
         {/* Sub-tabs điều hướng chi tiết khi chọn nhóm */}
@@ -1822,368 +1820,6 @@ function Org() {
       </div>
 
       {/* TAB: CHÍNH SÁCH & MỤC TIÊU ATTP (ISO 22000 ĐIỀU 5.2, 6.2 & 4.3) */}
-      {activeTab === "policy_objectives" && (
-        <div className="space-y-6">
-          {/* Header Card giới thiệu hệ thống */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white p-6 sm:p-8 shadow-xl border border-emerald-700/50">
-            <div className="relative z-10 space-y-3 max-w-4xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm">
-                <Sparkles className="h-3.5 w-3.5" />
-                {t("org_ext.policy_hero_badge")}
-              </div>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
-                {t("org_ext.policy_hero_title")}
-              </h2>
-              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                {t("org_ext.policy_hero_desc")}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
-                  <FileCheck className="h-4 w-4 text-emerald-400" />
-                  {t("org_ext.policy_meta_code")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
-                  <Calendar className="h-4 w-4 text-teal-400" />
-                  {t("org_ext.policy_meta_effective")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 font-medium">
-                  <UserCheck className="h-4 w-4 text-cyan-400" />
-                  {t("org_ext.policy_meta_approved")}
-                </span>
-              </div>
-            </div>
-            {/* Background decoration */}
-            <div className="absolute -right-10 -bottom-10 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Cột 1: 5 Cam Kết Chính Sách ATTP (Clause 5.2) */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                      <Shield className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                        {t("org_ext.policy_card_title")}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        {t("org_ext.policy_card_sub")}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handlePrintPolicy}
-                    className="gap-1.5 text-xs font-semibold"
-                  >
-                    <FileDown className="h-3.5 w-3.5" /> {t("org_ext.policy_btn_export")}
-                  </Button>
-                </div>
-
-                <div className="space-y-3.5">
-                  {[
-                    {
-                      num: "01",
-                      title: t("org_ext.policy_c1_title"),
-                      desc: t("org_ext.policy_c1_desc"),
-                      tag: t("org_ext.policy_c1_tag"),
-                    },
-                    {
-                      num: "02",
-                      title: t("org_ext.policy_c2_title"),
-                      desc: t("org_ext.policy_c2_desc"),
-                      tag: t("org_ext.policy_c2_tag"),
-                    },
-                    {
-                      num: "03",
-                      title: t("org_ext.policy_c3_title"),
-                      desc: t("org_ext.policy_c3_desc"),
-                      tag: t("org_ext.policy_c3_tag"),
-                    },
-                    {
-                      num: "04",
-                      title: t("org_ext.policy_c4_title"),
-                      desc: t("org_ext.policy_c4_desc"),
-                      tag: t("org_ext.policy_c4_tag"),
-                    },
-                    {
-                      num: "05",
-                      title: t("org_ext.policy_c5_title"),
-                      desc: t("org_ext.policy_c5_desc"),
-                      tag: t("org_ext.policy_c5_tag"),
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.num}
-                      className="group flex items-start gap-3.5 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all duration-200"
-                    >
-                      <span className="flex items-center justify-center h-7 w-7 rounded-lg bg-emerald-600 text-white text-xs font-black shrink-0 shadow-sm">
-                        {item.num}
-                      </span>
-                      <div className="space-y-1 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                            {item.title}
-                          </h4>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium shrink-0">
-                            {item.tag}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                          {item.desc}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Scope Section (04- Phạm vi.doc) */}
-                <div className="mt-4 p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 space-y-2">
-                  <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-bold text-xs sm:text-sm">
-                    <Compass className="h-4 w-4" />
-                    {t("org_ext.scope_title")}
-                  </div>
-                  <p className="text-xs text-teal-900/90 dark:text-teal-200/90 leading-relaxed">
-                    {t("org_ext.scope_prefix")}{" "}
-                    <strong>{t("org_ext.scope_highlight")}</strong>{" "}
-                    {t("org_ext.scope_suffix")}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Cột 2: 4 Mục Tiêu Đo Lường Được 2026 (Clause 6.2 & BM03) */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
-                      <Target className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                        {t("org_ext.obj_card_title")}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        {t("org_ext.obj_card_sub")}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                    {t("org_ext.obj_monitoring_badge")}
-                  </span>
-                </div>
-
-                <div className="space-y-4">
-                  {objectives.map((obj) => {
-                    const isPct = obj.unit === "%";
-                    const target = obj.target_value;
-                    const actual = obj.actual_value !== undefined ? obj.actual_value : 0;
-                    // Với chỉ tiêu khiếu nại (càng nhỏ càng tốt: < 2%)
-                    const isInverse = obj.objective_code === "OBJ-2026-02";
-                    const isZeroTarget = obj.objective_code === "OBJ-2026-04";
-                    let pctProgress = 100;
-                    if (isZeroTarget) {
-                      pctProgress = actual === 0 ? 100 : 0;
-                    } else if (isInverse) {
-                      pctProgress =
-                        actual <= target
-                          ? 100
-                          : Math.max(0, Math.round((target / (actual || 1)) * 100));
-                    } else if (isPct) {
-                      pctProgress = Math.min(100, Math.round((actual / (target || 1)) * 100));
-                    }
-
-                    return (
-                      <div
-                        key={obj.id || obj.objective_code}
-                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 space-y-3 shadow-xs hover:border-slate-300 transition-colors"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                                {obj.objective_code}
-                              </span>
-                              <span className="text-[10px] text-slate-500">
-                                {t("org_ext.obj_clause", { clause: obj.clause_reference || "6.2" })}
-                              </span>
-                            </div>
-                            <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                              {obj.metric_name}
-                            </h4>
-                          </div>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                              obj.status === "ACHIEVED"
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                : obj.status === "ON_TRACK"
-                                  ? "bg-blue-100 text-blue-800 border border-blue-300"
-                                  : "bg-amber-100 text-amber-800 border border-amber-300"
-                            }`}
-                          >
-                            {obj.status === "ACHIEVED"
-                              ? t("org_ext.obj_status_achieved")
-                              : t("org_ext.obj_status_on_track")}
-                          </span>
-                        </div>
-
-                        {/* Progress Bar & Values */}
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="text-slate-500">
-                              {t("org_ext.obj_target")}{" "}
-                              <strong className="text-slate-700 dark:text-slate-300">
-                                {isInverse ? "< " : ""}
-                                {target}
-                                {obj.unit ? " " + obj.unit : ""}
-                              </strong>
-                            </span>
-                            <span className="text-slate-500">
-                              {t("org_ext.obj_actual")}{" "}
-                              <strong
-                                className={
-                                  obj.status === "ACHIEVED"
-                                    ? "text-emerald-600 font-bold"
-                                    : "text-blue-600 font-bold"
-                                }
-                              >
-                                {actual}
-                                {obj.unit ? " " + obj.unit : ""}
-                              </strong>
-                            </span>
-                          </div>
-                          <div className="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full transition-all duration-500 ${
-                                pctProgress >= 100
-                                  ? "bg-emerald-500"
-                                  : pctProgress >= 80
-                                    ? "bg-blue-500"
-                                    : "bg-amber-500"
-                              }`}
-                              style={{ width: `${pctProgress}%` }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Phân công & Phương pháp tính */}
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 text-[11px] space-y-1 text-slate-600 dark:text-slate-400">
-                          <div className="flex justify-between">
-                            <span>
-                              {t("org_ext.obj_dept")} <strong>{obj.department}</strong>
-                            </span>
-                            <span>
-                              {t("org_ext.obj_owner")} <strong>{obj.responsible_person}</strong>
-                            </span>
-                          </div>
-                          <div className="text-[10.5px] text-slate-500 italic bg-slate-50 dark:bg-slate-800 p-2 rounded border border-slate-100 dark:border-slate-700">
-                            <strong>{t("org_ext.obj_action")}</strong> {obj.action_plan}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Biểu Mẫu BM 03 Chi Tiết: Kế Hoạch Thực Hiện Mục Tiêu ATTP */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                    {t("org_ext.bm03_title")}
-                  </h3>
-                </div>
-                <p className="text-xs text-slate-500">
-                  {t("org_ext.bm03_sub")}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handlePrintPolicy}
-                className="gap-1.5 text-xs font-semibold"
-              >
-                <FileDown className="h-3.5 w-3.5" /> {t("org_ext.bm03_export")}
-              </Button>
-            </div>
-
-            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-bold uppercase border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="px-3 py-2.5 text-center w-12">{t("org_ext.bm03_col_no")}</th>
-                    <th className="px-3 py-2.5 w-24">{t("org_ext.bm03_col_code")}</th>
-                    <th className="px-4 py-2.5">{t("org_ext.bm03_col_metric")}</th>
-                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_target")}</th>
-                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_actual")}</th>
-                    <th className="px-3 py-2.5">{t("org_ext.bm03_col_dept")}</th>
-                    <th className="px-3 py-2.5">{t("org_ext.bm03_col_owner")}</th>
-                    <th className="px-4 py-2.5">{t("org_ext.bm03_col_plan")}</th>
-                    <th className="px-3 py-2.5 text-center">{t("org_ext.bm03_col_eval")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {objectives.map((obj, idx) => (
-                    <tr
-                      key={obj.id || obj.objective_code}
-                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
-                    >
-                      <td className="px-3 py-3 text-center font-bold text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                        {obj.objective_code}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block">
-                          {obj.metric_name}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          {t("org_ext.bm03_iso_clause", { clause: obj.clause_reference || "6.2" })}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-center font-bold text-slate-700 dark:text-slate-300">
-                        {obj.objective_code === "OBJ-2026-02" ? "< " : ""}
-                        {obj.target_value}
-                        {obj.unit ? " " + obj.unit : ""}
-                      </td>
-                      <td className="px-3 py-3 text-center font-bold text-emerald-600">
-                        {obj.actual_value !== undefined ? obj.actual_value : "-"}
-                        {obj.unit ? " " + obj.unit : ""}
-                      </td>
-                      <td className="px-3 py-3 text-slate-700 dark:text-slate-300">
-                        {obj.department}
-                      </td>
-                      <td className="px-3 py-3 text-slate-700 dark:text-slate-300 font-medium">
-                        {obj.responsible_person}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-                        {obj.action_plan}
-                      </td>
-                      <td className="px-3 py-3 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                          {obj.status === "ACHIEVED"
-                            ? t("org_ext.bm03_eval_achieved")
-                            : t("org_ext.bm03_eval_on_time")}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* TAB KẾT NỐI API / CẢM BIẾN (AG-04) */}
       {activeTab === "connectors" && <ApiConnectorsPanel canEdit={canEdit} />}
 
@@ -2416,6 +2052,46 @@ function Org() {
                     ))}
                   </select>
                 </div>
+                {(() => {
+                  const assignedAdmins = users.filter(
+                    (u) =>
+                      u.tenant_id === assignAdminTenant.tenant_id &&
+                      (u.role_code === "tenant_admin" || u.role_code === "ADMIN"),
+                  );
+                  return (
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        Tài khoản đã gán Admin DN ({assignedAdmins.length})
+                      </div>
+                      {assignedAdmins.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Chưa có tài khoản nào được gán làm Admin cho doanh nghiệp này.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                          {assignedAdmins.map((ad) => (
+                            <div
+                              key={ad.id}
+                              className="flex items-center justify-between gap-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  {ad.name}
+                                </span>{" "}
+                                <span className="font-mono text-[11px] text-slate-500">
+                                  @{ad.username}
+                                </span>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
+                                {ad.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div className="flex justify-end gap-2 pt-2">
                   <Button variant="outline" size="sm" onClick={() => setAssignAdminTenant(null)}>
                     {t("org_ext.tenants_btn_cancel")}
@@ -2485,16 +2161,90 @@ function Org() {
             onCreate={handleCreateUser}
             onUpdate={handleUpdateUser}
             onDelete={handleDeleteUser}
+            onView={(row) => setViewingUser(row)}
             addLabel={t("org_ext.users_add_label")}
             canEdit={canEdit}
           />
 
+          {/* Modal Xem chi tiết tài khoản (Eye icon) */}
+          {viewingUser && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl max-w-lg w-full p-5 space-y-4 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-foreground">{viewingUser.name}</h3>
+                    <p className="text-xs font-mono text-muted-foreground">@{viewingUser.username}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingUser(null)}
+                    className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-muted-foreground block">Vai trò (Role)</span>
+                    <span className="font-semibold text-foreground">{viewingUser.role} ({viewingUser.role_code})</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Trạng thái</span>
+                    <span className="font-semibold text-foreground">{viewingUser.status}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Phòng ban</span>
+                    <span className="font-semibold text-foreground">{viewingUser.dept || "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Doanh nghiệp</span>
+                    <span className="font-semibold text-foreground">
+                      {viewingUser.tenant_code ? `${viewingUser.tenant_code} — ${viewingUser.tenant_name}` : "Quản trị Nền tảng"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Email</span>
+                    <span className="font-semibold text-foreground">{viewingUser.email || "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Số điện thoại</span>
+                    <span className="font-semibold text-foreground">{viewingUser.phone || "—"}</span>
+                  </div>
+                  <div className="col-span-2 pt-1 border-t">
+                    <span className="text-muted-foreground block mb-1.5">Phân hệ được phép sử dụng (Module Licensing)</span>
+                    {Array.isArray(viewingUser.allowed_modules) && viewingUser.allowed_modules.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {viewingUser.allowed_modules.map((m: string) => (
+                          <span
+                            key={m}
+                            className="inline-flex items-center rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold"
+                          >
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="inline-flex items-center rounded-md bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold">
+                        Toàn quyền theo vai trò mặc định
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-end pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setViewingUser(null)}>
+                    Đóng
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Phân trang */}
           <div className="flex flex-col items-center justify-between gap-4 rounded-xl border bg-card p-3 sm:flex-row">
             <div className="text-xs text-slate-700 font-medium">
-              {t("org_ext.pagination_showing")} <b>{(currentPage - 1) * pageSize + 1}</b> -{" "}
-              <b>{Math.min(currentPage * pageSize, users.length)}</b> {t("org_ext.pagination_of")}{" "}
-              <b>{users.length}</b> {t("org_ext.pagination_accounts")}
+              {t("org_ext.pagination_showing")} <b>{filteredUsers.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</b> -{" "}
+              <b>{Math.min(currentPage * pageSize, filteredUsers.length)}</b> {t("org_ext.pagination_of")}{" "}
+              <b>{filteredUsers.length}</b> {t("org_ext.pagination_accounts")}
             </div>
 
             <div className="flex items-center gap-2">

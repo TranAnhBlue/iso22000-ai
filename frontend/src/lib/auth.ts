@@ -96,6 +96,7 @@ export interface Session {
   memberships?: MembershipSummary[];
   assignments?: AssignmentSummary[];
   isPlatformAdmin?: boolean;
+  allowedModules?: string[] | null;
   name: string;
   loggedAt: string;
   userId?: string;
@@ -310,12 +311,28 @@ export function accessFor(role: string | undefined, module: ModuleKey): Access {
 
 export function canView(role: string | undefined, module: ModuleKey): boolean {
   const session = getSession();
+  if (
+    !session?.isPlatformAdmin &&
+    Array.isArray(session?.allowedModules) &&
+    session.allowedModules.length > 0 &&
+    !session.allowedModules.includes(module)
+  ) {
+    return false;
+  }
   const roles = session?.roles?.length ? session.roles : role ? [role] : [];
   return roles.some((r) => accessFor(r, module) !== "none");
 }
 
 export function canEdit(role: string | undefined, module: ModuleKey): boolean {
   const session = getSession();
+  if (
+    !session?.isPlatformAdmin &&
+    Array.isArray(session?.allowedModules) &&
+    session.allowedModules.length > 0 &&
+    !session.allowedModules.includes(module)
+  ) {
+    return false;
+  }
   const roles = session?.roles?.length ? session.roles : role ? [role] : [];
   return roles.some((r) => accessFor(r, module) === "edit");
 }

@@ -221,6 +221,7 @@ def format_user_profile(
         assignments=assignments_out,
         is_platform_admin=is_platform_admin,
         must_change_password=bool(getattr(user, "must_change_password", False)),
+        allowed_modules=getattr(user, "allowed_modules", None),
         department=user.department,
         phone=user.phone,
         email=user.email,

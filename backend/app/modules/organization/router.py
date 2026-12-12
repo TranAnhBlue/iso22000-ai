@@ -98,6 +98,7 @@ def format_user_out(
         ),
         must_change_password=bool(getattr(user, "must_change_password", False)),
         temporary_password=temporary_password,
+        allowed_modules=getattr(user, "allowed_modules", None),
         tenant_id=tenant_info[0] if tenant_info else None,
         tenant_code=tenant_info[1] if tenant_info else None,
         tenant_name=tenant_info[2] if tenant_info else None,
@@ -122,7 +123,7 @@ def get_users(
     ctx: AuthContext = Depends(get_auth_context),
 ):
     """Lấy danh sách người dùng theo phạm vi quyền (Admin tổng: toàn hệ thống hoặc lọc theo tenant; Admin doanh nghiệp: theo tenant)."""
-    effective_tenant = tenant_id or ctx.tenant_id
+    effective_tenant = None if (tenant_id and tenant_id.upper() == "ALL") else (tenant_id or ctx.tenant_id)
     if ctx.is_platform_admin:
         if effective_tenant:
             users = (
@@ -193,6 +194,7 @@ def create_user(
         is_active=(payload.status == "Hoạt động"),
         must_change_password=must_change,
         approval_status="PENDING" if payload.status == "Chờ duyệt" else "APPROVED",
+        allowed_modules=payload.allowed_modules if payload.allowed_modules else None,
     )
     new_user.roles.append(role)
 
@@ -241,6 +243,8 @@ def update_user(
         user.email = payload.email
     if payload.phone is not None:
         user.phone = payload.phone
+    if "allowed_modules" in payload.model_fields_set:
+        user.allowed_modules = payload.allowed_modules if payload.allowed_modules else None
     previous_status = str(getattr(user, "approval_status", "APPROVED"))
     if payload.status is not None:
         if payload.status == "Hoạt động":
@@ -301,7 +305,8 @@ def update_user(
         )
         db.commit()
 
-    return format_user_out(user)
+    tenant_map = _build_user_tenant_map(db)
+    return format_user_out(user, tenant_info=tenant_map.get(user.user_id))
 
 @router.delete("/users/{user_id}")
 def delete_user(

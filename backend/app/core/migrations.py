@@ -39,6 +39,7 @@ MIGRATION_STATEMENTS = [
     # Public registrations are requests only; an admin must activate and assign roles.
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS allowed_modules JSONB;",
     # Documents columns & approvals migration
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS department VARCHAR(100);",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS standard VARCHAR(100);",

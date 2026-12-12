@@ -295,6 +295,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           const updatedSession: Session = {
             ...latest,
             role: data.role,
+            roles: data.roles ?? latest.roles,
+            permissions: data.permissions ?? latest.permissions,
+            allowedModules: data.allowed_modules ?? null,
             name: data.full_name,
             department: data.department,
             username: data.username,

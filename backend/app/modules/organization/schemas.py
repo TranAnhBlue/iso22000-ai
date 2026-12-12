@@ -19,6 +19,7 @@ class UserOut(BaseModel):
     status: str
     must_change_password: bool = False
     temporary_password: Optional[str] = None
+    allowed_modules: Optional[List[str]] = None
     tenant_id: Optional[str] = None
     tenant_code: Optional[str] = None
     tenant_name: Optional[str] = None
@@ -33,6 +34,7 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     status: str = "Hoạt động"
     tenant_id: Optional[str] = None
+    allowed_modules: Optional[List[str]] = None
 
     @field_validator("username")
     @classmethod
@@ -69,6 +71,7 @@ class UserUpdate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     status: Optional[str] = None
+    allowed_modules: Optional[List[str]] = None
 
 # Schema Phòng ban
 class DepartmentOut(BaseModel):

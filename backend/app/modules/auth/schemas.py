@@ -53,6 +53,7 @@ class TokenResponse(BaseModel):
     assignments: List[AssignmentSummary] = Field(default_factory=list)
     is_platform_admin: bool = False
     must_change_password: bool = False
+    allowed_modules: Optional[List[str]] = None
     department: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None

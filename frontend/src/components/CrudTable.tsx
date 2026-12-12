@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Search, Plus, Pencil, Trash2, CheckCircle2, XCircle } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Eye, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,8 +10,10 @@ import { useTranslation } from "react-i18next";
 export interface CrudField {
   key: string;
   label: string;
-  type?: "text" | "number" | "select" | "date" | "textarea" | "password";
+  type?: "text" | "number" | "select" | "multiselect" | "date" | "textarea" | "password";
   options?: string[];
+  optionLabels?: Record<string, string>;
+  helperText?: string;
   required?: boolean;
   placeholder?: string;
   mono?: boolean;
@@ -54,6 +56,7 @@ interface CrudTableProps {
   idLabel?: string;
   addLabel?: string;
   canEdit?: boolean;
+  onView?: (row: any) => void;
 }
 
 export function CrudTable({
@@ -65,6 +68,7 @@ export function CrudTable({
   onDelete,
   addLabel,
   canEdit = true,
+  onView,
 }: CrudTableProps) {
   const { t } = useTranslation();
   const resolvedAddLabel = addLabel || t("shell_ext.add_record");
@@ -199,22 +203,39 @@ export function CrudTable({
                       {f.render ? f.render(r[f.key], r) : (r[f.key] ?? "—")}
                     </td>
                   ))}
-                  {canEdit && (
+                  {(canEdit || onView) && (
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
-                          onClick={() => handleOpenEdit(r)}
-                          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeletingId(r.id)}
-                          className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          title={t("shell_ext.delete_record")}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {onView && (
+                          <button
+                            type="button"
+                            onClick={() => onView(r)}
+                            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary"
+                            title="Xem chi tiết"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canEdit && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(r)}
+                              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                              title="Chỉnh sửa"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingId(r.id)}
+                              className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              title={t("shell_ext.delete_record")}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   )}
@@ -268,13 +289,45 @@ export function CrudTable({
                   return (
                     <div
                       key={f.key}
-                      className={`space-y-1.5 ${f.key === "name" || f.passwordChecklist ? "sm:col-span-2" : ""}`}
+                      className={`space-y-1.5 ${f.key === "name" || f.passwordChecklist || f.type === "multiselect" ? "sm:col-span-2" : ""}`}
                     >
                       <Label className="text-xs">
                         {f.label} {f.required && <span className="text-destructive">*</span>}
                       </Label>
 
-                      {f.type === "select" ? (
+                      {f.type === "multiselect" ? (
+                        <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            {f.options?.map((opt) => {
+                              const currentArr: string[] = Array.isArray(formData[f.key]) ? formData[f.key] : [];
+                              const checked = currentArr.includes(opt);
+                              return (
+                                <label
+                                  key={opt}
+                                  className="flex cursor-pointer items-center gap-2 rounded-md border border-border/50 bg-background px-2.5 py-1.5 text-xs hover:bg-muted/50"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    className="h-3.5 w-3.5 rounded accent-primary"
+                                    checked={checked}
+                                    onChange={(e) => {
+                                      const next = e.target.checked
+                                        ? [...currentArr, opt]
+                                        : currentArr.filter((x) => x !== opt);
+                                      setTouched((prev) => ({ ...prev, [f.key]: true }));
+                                      setFormData({ ...formData, [f.key]: next });
+                                    }}
+                                  />
+                                  <span className="truncate">{f.optionLabels?.[opt] || opt}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          {f.helperText && (
+                            <p className="text-[11px] text-muted-foreground">{f.helperText}</p>
+                          )}
+                        </div>
+                      ) : f.type === "select" ? (
                         <select
                           disabled={f.readonly}
                           className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Cpu, Plus, RefreshCw, Trash2, CheckCircle2, Code2 } from "lucide-react";
+import { Cpu, Lock, CheckCircle2, Trash2, Code2 } from "lucide-react";
 
 interface ConnectorItem {
   connector_id: string;
@@ -91,18 +91,35 @@ export function ApiConnectorsPanel({ canEdit = true }: { canEdit?: boolean }) {
               {isEn
                 ? "Enterprise API / Sensor & ERP Connectors (AG-04)"
                 : "Kết nối API / Cảm biến & Phần mềm Doanh nghiệp (AG-04)"}
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold">
+                <Lock className="h-3 w-3" /> Coming Soon
+              </span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {isEn
-                ? "Manage automated idempotent CCP measurement feeds from ERP, SCADA, or temperature sensors."
-                : "Quản lý nguồn đẩy số liệu đo đạc CCP tự động từ ERP, SCADA hoặc cảm biến nhiệt độ theo chuẩn idempotent."}
+                ? "Automated idempotent CCP measurement ingestion from ERP, SCADA, or IoT temperature/humidity sensors. Currently locked until factory hardware/ERP gateway integration is enabled."
+                : "Kết nối đồng bộ số liệu đo đạc CCP tự động từ phần mềm ERP, SCADA hoặc cảm biến nhiệt độ/độ ẩm nhà xưởng. Tính năng đang tạm khóa (Coming Soon) cho đến khi doanh nghiệp triển khai kết nối thiết bị thực tế."}
             </p>
           </div>
-          <Button size="sm" variant="outline" onClick={loadConnectors} disabled={loading} className="gap-1.5 text-xs">
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> {isEn ? "Reload" : "Tải lại"}
-          </Button>
         </div>
 
+        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 flex items-start gap-3 text-xs text-amber-900">
+          <Lock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-bold">
+              {isEn
+                ? "Integration Module Locked (Phase 2 — Hardware & ERP Gateway)"
+                : "Phân hệ Kết nối Tự động đang tạm khóa (Giai đoạn 2 — Tích hợp Thiết bị & ERP)"}
+            </div>
+            <p className="text-amber-800/90 leading-relaxed">
+              {isEn
+                ? "During Phase 1, all CCP/OPRP monitoring logs are recorded directly via Dynamic Forms and the HACCP module. Live sensor webhook & SCADA gateway configuration will be unlocked in Phase 2."
+                : "Trong giai đoạn hiện tại, toàn bộ số liệu giám sát CCP/OPRP được ghi nhận trực tiếp qua Biểu mẫu động (Form Builder) và phân hệ HACCP. Cấu hình kết nối Gateway cảm biến / SCADA sẽ được mở khóa khi triển khai tích hợp phần cứng tại nhà máy."}
+            </p>
+          </div>
+        </div>
+
+        <fieldset disabled className="opacity-50 pointer-events-none select-none space-y-4">
         {canEdit && (
           <form
             onSubmit={handleSave}
@@ -136,12 +153,13 @@ export function ApiConnectorsPanel({ canEdit = true }: { canEdit?: boolean }) {
               />
             </div>
             <div>
-              <Button type="submit" disabled={saving} className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5">
-                <Plus className="h-3.5 w-3.5" /> {saving ? "Đang lưu..." : "Thêm / Cập nhật"}
+              <Button type="submit" disabled className="w-full bg-slate-400 text-white text-xs gap-1.5">
+                <Lock className="h-3.5 w-3.5" /> Coming Soon
               </Button>
             </div>
           </form>
         )}
+        </fieldset>
 
         <div className="space-y-2">
           {connectors.length === 0 ? (

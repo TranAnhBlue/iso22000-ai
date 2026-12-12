@@ -44,6 +44,7 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # PENDING → APPROVED | REJECTED | SUSPENDED. Registration must not create an operable account.
     approval_status: Mapped[str] = mapped_column(String(20), default="APPROVED", nullable=False)
+    allowed_modules: Mapped[Optional[list[str]]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     roles: Mapped[List[Role]] = relationship("Role", secondary=user_roles, lazy="joined")
