@@ -60,8 +60,7 @@ Hệ thống phân tách chặt chẽ dữ liệu theo từng doanh nghiệp (`t
 | Nhóm | Hạng mục | Trạng thái hiện tại |
 |---|---|---|
 | **Nhóm B — Pha AI** | **AG-03 (OCR tự động từ ảnh):** AI đọc trực tiếp chữ viết tay trên ảnh sổ giấy | **~40% (`Coming Soon` phần AI đọc ảnh):** Mới có khung tải ảnh & QC nhập/duyệt; chưa gắn engine Vision/PaddleOCR. |
-| **Nhóm B — Pha AI** | **AG-09 (ML Dự báo xu hướng CCP):** Train `LightGBM`/`scikit-learn` dự báo vượt ngưỡng trước 15–60 phút | **~15% (`Coming Soon`):** Hiển thị `Coming Soon` ở tab Trợ lý AI HACCP; backend mới có baseline OLS `predict-replay`. |
-| **Nhóm B — Pha AI** | **Tab phụ trợ AI HACCP & AI 5-Why** *(Trợ lý Chat `AG-13 & AG-14` đã hoàn chỉnh 100%)* | Chatbot `gemini-3.8-flash` + Vector RAG theo `tenant_id`, auto-index SOP, đủ 3 nút duyệt `ACCEPT/EDIT/REJECT` và xem nhật ký `AG-14` đã chạy thật; các tab phụ *AI HACCP* & *AI 5-Why* giữ `Coming Soon`. |
+| **Nhóm B — Pha AI** | **AG-09 (ML Dự báo xu hướng CCP):** Train `LightGBM`/`scikit-learn` dự báo vượt ngưỡng trước 15–60 phút | **~15% (`Coming Soon`):** Backend mới có baseline OLS `predict-replay`; chờ thu thập dữ liệu đo thực tế tại 4 DN để train mô hình ML. |
 | **Nhóm C — Pha Mobile** | **AG-05 & AG-10 (App Mobile Native):** Nhận Push Notification nền (APNs/FCM) khi nhân sự tắt ứng dụng | Đang dùng bản Web Responsive + Offline Queue trên trình duyệt; app iOS/Android native làm sau. |
 | **Nghiệm thu 4 DN** | **AG-16 & AG-17:** Vận hành thử 1–2 tháng dữ liệu thật, UAT 4 nhà máy, diễn tập sao lưu/phục hồi & bàn giao | Thực hiện sau khi hoàn thành bộ tài liệu User Guide & triển khai tại 4 DN. |
 
@@ -185,7 +184,6 @@ Quản lý toàn bộ thông tin dạng văn bản theo quy trình **QT-KSTL & Q
 5. **Giám sát Vận hành & Số hóa Nhật ký Giấy (`AG-03`):**
    - Bấm **Ghi Nhận Đo Đạc CCP** để nhập số đo theo lô/mẻ. Nếu vượt giới hạn tới hạn, hệ thống tự đánh dấu `CRITICAL`, phát cảnh báo và tạo phiếu NC/giữ lô.
    - Bấm **Số hóa Nhật ký Giấy** (`OcrPaperLogModal`) để chụp/tải ảnh sổ ghi tay, kiểm tra lại Số lô / Giá trị đo / Đơn vị và bấm **Xác nhận & Ghi sổ CCP**.
-6. **Tab Trợ lý AI HACCP:** Hiện ở trạng thái **Coming Soon (Pha AI)**.
 
 ---
 
@@ -195,7 +193,6 @@ Quản lý toàn bộ thông tin dạng văn bản theo quy trình **QT-KSTL & Q
 3. **Tab Thẩm tra Hiệu lực & Phân tích Trước–Sau (`AG-12`):**
    - Xem 3 thẻ tổng hợp: **So sánh NC 30 ngày Trước–Sau**, **Tín hiệu tái diễn theo nguồn** (cảnh báo khi nguồn có `≥ 2` sự cố), và **Số CAPA chưa đạt hiệu lực**.
    - QA Lead / Ban Giám đốc đánh giá kết quả thẩm tra (`EFFECTIVE` / `INEFFECTIVE`) để đóng hồ sơ CAPA hoặc mở lại xử lý.
-4. **Tab AI 5-Why & Fishbone Studio:** Hiện ở trạng thái **Coming Soon (Pha AI)**.
 
 ---
 

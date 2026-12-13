@@ -173,7 +173,7 @@ interface CAPAStats {
 function CAPAManagementPage() {
   const { t } = useTranslation();
   const { departments, users, userNames } = useOrgData();
-  const [activeTab, setActiveTab] = useState<"ncs" | "capas" | "ai_studio" | "verification">("ncs");
+  const [activeTab, setActiveTab] = useState<"ncs" | "capas" | "verification">("ncs");
   const [stats, setStats] = useState<CAPAStats>(() =>
     initCached("/capa/stats", {
       total_ncs: 0,
@@ -917,21 +917,6 @@ function CAPAManagementPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab("ai_studio")}
-          className={`px-5 py-3.5 text-sm border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === "ai_studio"
-              ? "border-emerald-600 text-emerald-800 bg-emerald-50/80 rounded-t-lg font-black"
-              : "border-transparent text-slate-700 font-bold hover:text-slate-900 hover:border-slate-300"
-          }`}
-        >
-          <BrainCircuit className="h-4 w-4 text-purple-600" />
-          <span>{t("capa_ext.tabs.aiStudio")}</span>
-          <span className="px-2 py-0.5 text-[10px] font-extrabold bg-amber-100 text-amber-800 rounded-full">
-            Coming Soon
-          </span>
-        </button>
-
-        <button
           onClick={() => setActiveTab("verification")}
           className={`px-5 py-3.5 text-sm border-b-2 transition-all flex items-center gap-2 ${
             activeTab === "verification"
@@ -1133,20 +1118,6 @@ function CAPAManagementPage() {
                           >
                             <Plus className="h-3.5 w-3.5" />
                             <span>{t("capa_ext.ncTab.createCapaBtn")}</span>
-                          </Button>
-
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setAiSelectedNCId(nc.nc_id);
-                              setActiveTab("ai_studio");
-                            }}
-                            className="h-8 text-xs px-2.5 text-purple-700 hover:bg-purple-100 font-bold flex items-center gap-1"
-                            title={t("capa_ext.ncTab.aiAnalyzeTitle")}
-                          >
-                            <BrainCircuit className="h-3.5 w-3.5" />
-                            <span>{t("capa_ext.ncTab.aiAnalyzeBtn")}</span>
                           </Button>
 
                           <Button
@@ -1396,24 +1367,6 @@ function CAPAManagementPage() {
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* ==================== TAB 3: AI 5-WHY & FISHBONE STUDIO (COMING SOON) ==================== */}
-      {activeTab === "ai_studio" && (
-        <div className="bg-white rounded-b-2xl border border-amber-200 border-t-0 p-8 text-center space-y-3">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
-            <BrainCircuit className="w-6 h-6" />
-          </div>
-          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
-            Coming Soon — Pha AI (AG-11 & AG-14)
-          </span>
-          <h3 className="text-lg font-bold text-slate-900">
-            Trợ lý AI Gợi ý Nguyên nhân 5-Why / Fishbone & Đối chiếu Lịch sử
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-            Tính năng AI nối lịch sử sai lệch để gợi ý nguyên nhân gốc rễ và hành động khắc phục (có phê duyệt của QA) sẽ được kích hoạt ở Giai đoạn 2. Hiện tại bạn vẫn có thể lập và duyệt CAPA / 5-Why thủ công ở tab Kế hoạch CAPA.
-          </p>
         </div>
       )}
 

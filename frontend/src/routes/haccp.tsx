@@ -2909,24 +2909,6 @@ function HACCPModule() {
             </span>
           </button>
 
-          {/* Nhóm 4: Trợ Lý AI Chuyên Gia HACCP */}
-          <button
-            onClick={() => setActiveTab("ai")}
-            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-              activeTab === "ai"
-                ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-sm font-black"
-                : "text-purple-700 dark:text-purple-400 hover:bg-purple-100/60 dark:hover:bg-purple-950/40"
-            }`}
-          >
-            <Sparkles className="h-4 w-4 shrink-0" />
-            <span>{t("haccp_ext.tab_ai")}</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] uppercase font-extrabold ${activeTab === "ai" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300"}`}
-            >
-              Coming Soon
-            </span>
-          </button>
-
           {/* Nhóm 5: Thư viện Lưu đồ (Workflow Builder) */}
           <button
             onClick={() => {
@@ -4566,24 +4548,6 @@ function HACCPModule() {
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* ==================== TAB 5: AI ASSISTANT (COMING SOON) ==================== */}
-      {activeTab === "ai" && (
-        <div className="bg-white border border-amber-200 rounded-2xl p-8 text-center space-y-3 shadow-sm">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
-            Coming Soon — Pha AI (AG-09 & AG-13)
-          </span>
-          <h3 className="text-lg font-bold text-slate-900">
-            Trợ lý AI Dự báo Xu hướng CCP & Gợi ý Mối nguy HACCP
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-            Tính năng học máy dự báo sớm vượt ngưỡng CCP theo chuỗi thời gian (AG-09) và SLM + RAG gợi ý mối nguy từ SOP hiệu lực (AG-13) sẽ được kích hoạt ở Giai đoạn 2 sau khi hoàn tất thu thập dữ liệu vận hành tại doanh nghiệp.
-          </p>
         </div>
       )}
 
