@@ -86,6 +86,7 @@ class ApprovedDocumentChunk(Base):
     version: Mapped[str] = mapped_column(String(20), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     chunk_text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding_json: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

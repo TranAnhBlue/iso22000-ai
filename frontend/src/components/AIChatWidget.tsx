@@ -18,17 +18,43 @@ import {
   AlertTriangle,
   ClipboardList,
   Pin,
+  ThumbsUp,
+  ThumbsDown,
+  Pencil,
+  History,
+  BookOpen,
 } from "lucide-react";
 import logoImg from "@/assets/logo.png";
 import api, { extractApiError } from "@/lib/api";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
+
+interface CitationItem {
+  doc_code: string;
+  doc_title?: string;
+  version: string;
+  excerpt?: string;
+}
 
 interface Msg {
   id: string;
   role: "user" | "ai";
   text: string;
   timestamp: string;
+  suggestionId?: string;
+  citations?: CitationItem[];
+  hasSufficientEvidence?: boolean;
+  modelVersion?: string;
+  decision?: "ACCEPT" | "EDIT" | "REJECT" | null;
 }
+
+const TASK_MODES = [
+  { id: "SOP_QA", vi: "Tra cứu SOP hiệu lực", en: "SOP Lookup" },
+  { id: "SOP_DRAFT_EDIT", vi: "Soạn / Sửa SOP", en: "Draft / Edit SOP" },
+  { id: "PRP_HACCP_CHECK", vi: "Checklist PRP / HACCP", en: "PRP / HACCP Check" },
+  { id: "TRAINING_QA", vi: "Đào tạo & Tiêu chuẩn", en: "Training & ISO" },
+  { id: "SHOPFLOOR_SUPPORT", vi: "Hỗ trợ hiện trường", en: "Shop-floor Support" },
+];
 
 type WidgetState = "closed" | "minimized" | "open" | "expanded" | "hidden";
 
@@ -56,6 +82,8 @@ const SUGGESTIONS = [
 ];
 
 export function AIChatWidget() {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const [widgetState, setWidgetState] = useState<WidgetState>("closed");
   const [isDocked, setIsDocked] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -75,6 +103,13 @@ export function AIChatWidget() {
   const isDraggingRef = useRef(false);
 
   const [input, setInput] = useState("");
+  const [taskType, setTaskType] = useState("SOP_QA");
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyItems, setHistoryItems] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editReason, setEditReason] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -83,10 +118,27 @@ export function AIChatWidget() {
     {
       id: "msg-welcome",
       role: "ai",
-      text: "Trợ lý AI (SLM + RAG tra cứu SOP hiệu lực & hỗ trợ hiện trường) đang ở trạng thái Coming Soon — sẽ được kích hoạt ở Giai đoạn 2 (Pha AI).",
+      text: isEn
+        ? "Hello! I am WCERT AI Expert (Gemini + RAG over your active SOPs). Ask me about ISO 22000:2018, HACCP/CCP, PRP/SSOP, or NC/CAPA."
+        : "Xin chào! Tôi là Trợ lý AI WCERT (Gemini + RAG tra cứu SOP hiệu lực). Hãy đặt câu hỏi về ISO 22000:2018, HACCP/CCP, PRP/SSOP hoặc NC/CAPA.",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
+
+  useEffect(() => {
+    setMsgs((prev) =>
+      prev.map((m) =>
+        m.id === "msg-welcome"
+          ? {
+              ...m,
+              text: isEn
+                ? "Hello! I am WCERT AI Expert (Gemini + RAG over your active SOPs). Ask me about ISO 22000:2018, HACCP/CCP, PRP/SSOP, or NC/CAPA."
+                : "Xin chào! Tôi là Trợ lý AI WCERT (Gemini + RAG tra cứu SOP hiệu lực). Hãy đặt câu hỏi về ISO 22000:2018, HACCP/CCP, PRP/SSOP hoặc NC/CAPA.",
+            }
+          : m,
+      ),
+    );
+  }, [isEn]);
 
   // Lắng nghe sự kiện mở chat từ thanh điều hướng / header
   useEffect(() => {
@@ -183,16 +235,10 @@ export function AIChatWidget() {
     try {
       const res = await api.post("/ai/suggestions", {
         prompt: text,
-        task_type: "SOP_QA",
+        task_type: taskType,
       });
       const data = res.data;
-      let answerText = data?.answer || "Chưa có kết quả từ trợ lý AI.";
-      if (Array.isArray(data?.citations) && data.citations.length > 0) {
-        const refs = data.citations
-          .map((c: any) => `• ${c.doc_code} (v${c.version})`)
-          .join("\n");
-        answerText += `\n\nNguồn tham chiếu:\n${refs}`;
-      }
+      const answerText = data?.answer || (isEn ? "No response from AI." : "Chưa có kết quả từ trợ lý AI.");
       setMsgs((m) => [
         ...m,
         {
@@ -200,6 +246,11 @@ export function AIChatWidget() {
           role: "ai",
           text: answerText,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          suggestionId: data?.suggestion_id,
+          citations: Array.isArray(data?.citations) ? data.citations : [],
+          hasSufficientEvidence: Boolean(data?.has_sufficient_evidence),
+          modelVersion: data?.model_version,
+          decision: null,
         },
       ]);
     } catch (err: any) {
@@ -214,6 +265,65 @@ export function AIChatWidget() {
       ]);
     } finally {
       setIsTyping(false);
+    }
+  };
+
+  const handleDecision = async (
+    msgId: string,
+    suggestionId: string,
+    decision: "ACCEPT" | "EDIT" | "REJECT",
+    editedText?: string,
+    reason?: string,
+  ) => {
+    try {
+      await api.post(`/ai/suggestions/${suggestionId}/decision`, {
+        decision,
+        edited_text: decision === "EDIT" ? editedText : undefined,
+        reason:
+          reason ||
+          (decision === "ACCEPT"
+            ? "Xác nhận gợi ý phù hợp"
+            : decision === "EDIT"
+              ? "Chỉnh sửa nội dung gợi ý theo thực tế doanh nghiệp"
+              : "Từ chối gợi ý"),
+      });
+      setMsgs((prev) =>
+        prev.map((m) =>
+          m.id === msgId
+            ? {
+                ...m,
+                decision,
+                text: decision === "EDIT" && editedText ? editedText : m.text,
+              }
+            : m,
+        ),
+      );
+      if (decision === "EDIT") {
+        setEditingMsgId(null);
+        setEditDraft("");
+        setEditReason("");
+      }
+      toast.success(
+        decision === "ACCEPT"
+          ? isEn ? "Recorded ACCEPT decision." : "Đã ghi nhận: Chấp nhận gợi ý AI."
+          : decision === "EDIT"
+            ? isEn ? "Saved edited suggestion (EDIT)." : "Đã lưu bản chỉnh sửa gợi ý AI."
+            : isEn ? "Recorded REJECT decision." : "Đã ghi nhận: Từ chối gợi ý AI.",
+      );
+    } catch (err: any) {
+      toast.error(extractApiError(err, isEn ? "Permission denied to record AI decision." : "Tài khoản không có quyền duyệt gợi ý AI (chỉ QA Lead / Quản lý / Admin)."));
+    }
+  };
+
+  const loadHistory = async () => {
+    setLoadingHistory(true);
+    try {
+      const res = await api.get("/ai/suggestions?limit=20");
+      setHistoryItems(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setHistoryItems([]);
+    } finally {
+      setLoadingHistory(false);
     }
   };
 
@@ -406,8 +516,8 @@ export function AIChatWidget() {
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] opacity-85">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                    <span>Coming Soon (Pha AI)</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                    <span>{isEn ? "Online · Gemini RAG" : "Trực tuyến · Gemini RAG"}</span>
                   </div>
                 </div>
               </div>
@@ -426,6 +536,18 @@ export function AIChatWidget() {
                   <Pin
                     className={`h-3.5 w-3.5 ${isDocked ? "text-emerald-300 fill-emerald-300" : ""}`}
                   />
+                </button>
+
+                <button
+                  onClick={() => {
+                    const next = !showHistory;
+                    setShowHistory(next);
+                    if (next) void loadHistory();
+                  }}
+                  title={isEn ? "AI Interaction & Decision Log" : "Nhật ký tương tác & duyệt AI"}
+                  className={`rounded-lg p-1.5 transition ${showHistory ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/20 hover:text-white"}`}
+                >
+                  <History className="h-3.5 w-3.5" />
                 </button>
 
                 <button
@@ -466,7 +588,86 @@ export function AIChatWidget() {
               </div>
             </div>
 
-            {/* Vùng Tin nhắn Cuộn */}
+            {/* Thanh chọn chế độ nghiệp vụ AG-13 */}
+            <div className="border-b bg-background/90 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+              {TASK_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => {
+                    setTaskType(mode.id);
+                    setShowHistory(false);
+                  }}
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                    taskType === mode.id && !showHistory
+                      ? "bg-emerald-600 text-white"
+                      : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  }`}
+                >
+                  {isEn ? mode.en : mode.vi}
+                </button>
+              ))}
+            </div>
+
+            {/* Vùng Tin nhắn Cuộn hoặc Nhật ký AG-14 */}
+            {showHistory ? (
+              <div className="flex-1 space-y-2.5 overflow-y-auto bg-muted/20 p-3.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">
+                    {isEn ? "AI Interaction & Decision Log (AG-14)" : "Nhật ký Tương tác & Duyệt AI"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHistory(false)}
+                    className="text-[11px] text-primary hover:underline font-medium"
+                  >
+                    {isEn ? "Back to chat" : "Quay lại chat"}
+                  </button>
+                </div>
+                {loadingHistory ? (
+                  <p className="text-muted-foreground text-center py-6">
+                    {isEn ? "Loading..." : "Đang tải nhật ký..."}
+                  </p>
+                ) : historyItems.length === 0 ? (
+                  <p className="text-muted-foreground text-center py-6">
+                    {isEn ? "No AI interaction logs yet." : "Chưa có nhật ký tương tác AI nào."}
+                  </p>
+                ) : (
+                  historyItems.map((h) => (
+                    <div key={h.suggestion_id} className="rounded-xl border bg-card p-3 space-y-1.5 shadow-2xs">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+                        <span className="font-mono font-semibold text-emerald-700">{h.task_type}</span>
+                        <span>{h.model_version}</span>
+                      </div>
+                      <div className="font-semibold text-slate-900 line-clamp-2">{h.prompt}</div>
+                      <div className="text-[11px] text-slate-600 line-clamp-3 whitespace-pre-wrap">{h.answer}</div>
+                      <div className="flex items-center justify-between pt-1 border-t text-[10px]">
+                        <span className="text-muted-foreground">
+                          {Array.isArray(h.citations) && h.citations.length > 0
+                            ? `${h.citations.length} SOP`
+                            : isEn ? "General ISO" : "Chuẩn ISO chung"}
+                        </span>
+                        {h.decision ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-bold ${
+                              h.decision.decision === "ACCEPT"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-rose-100 text-rose-800"
+                            }`}
+                          >
+                            {h.decision.decision}
+                          </span>
+                        ) : (
+                          <span className="text-amber-700 font-medium">
+                            {isEn ? "Pending review" : "Chờ duyệt"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : (
             <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-3.5 text-xs sm:p-4">
               {msgs.map((m) => (
                 <div
@@ -486,7 +687,124 @@ export function AIChatWidget() {
                         : "bg-card border border-border/80 text-foreground rounded-tl-sm"
                     }`}
                   >
+                    {m.role === "ai" && m.suggestionId && (
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          {isEn ? "AI Suggestion" : "Gợi ý AI"}
+                        </span>
+                        {m.modelVersion && (
+                          <span className="text-[10px] font-mono text-muted-foreground">{m.modelVersion}</span>
+                        )}
+                      </div>
+                    )}
                     <div className="whitespace-pre-wrap">{m.text}</div>
+                    {m.role === "ai" && Array.isArray(m.citations) && m.citations.length > 0 && (
+                      <div className="mt-2 pt-1.5 border-t border-border/60 space-y-1">
+                        <div className="text-[10px] font-bold text-emerald-700 flex items-center gap-1">
+                          <BookOpen className="h-3 w-3" />
+                          {isEn ? "Effective SOP Citations:" : "Trích dẫn SOP hiệu lực:"}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {m.citations.map((c, idx) => (
+                            <span
+                              key={`${c.doc_code}-${idx}`}
+                              className="inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-mono text-emerald-800"
+                              title={c.excerpt || c.doc_title}
+                            >
+                              {c.doc_code} v{c.version}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {m.role === "ai" && m.suggestionId && (
+                      <div className="mt-2 pt-1.5 border-t border-border/50 space-y-2">
+                        {editingMsgId === m.id ? (
+                          <div className="space-y-1.5">
+                            <textarea
+                              rows={4}
+                              value={editDraft}
+                              onChange={(e) => setEditDraft(e.target.value)}
+                              className="w-full rounded-lg border border-input bg-background p-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <input
+                              type="text"
+                              value={editReason}
+                              onChange={(e) => setEditReason(e.target.value)}
+                              placeholder={isEn ? "Reason for edit (optional)" : "Lý do chỉnh sửa (tùy chọn)"}
+                              className="w-full rounded-lg border border-input bg-background px-2 py-1 text-[11px]"
+                            />
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!editDraft.trim()) return;
+                                  void handleDecision(m.id, m.suggestionId!, "EDIT", editDraft.trim(), editReason.trim() || undefined);
+                                }}
+                                className="rounded-md bg-blue-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-blue-700"
+                              >
+                                {isEn ? "Save Edit" : "Lưu chỉnh sửa"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingMsgId(null)}
+                                className="rounded-md border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted"
+                              >
+                                {isEn ? "Cancel" : "Hủy"}
+                              </button>
+                            </div>
+                          </div>
+                        ) : m.decision ? (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              m.decision === "ACCEPT"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : m.decision === "EDIT"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-rose-100 text-rose-800"
+                            }`}
+                          >
+                            {m.decision === "ACCEPT"
+                              ? isEn ? "Accepted" : "Đã chấp nhận"
+                              : m.decision === "EDIT"
+                                ? isEn ? "Edited & Saved" : "Đã chỉnh sửa"
+                                : isEn ? "Rejected" : "Đã từ chối"}
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDecision(m.id, m.suggestionId!, "ACCEPT")}
+                              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <ThumbsUp className="h-2.5 w-2.5" />
+                              {isEn ? "Accept" : "Chấp nhận"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMsgId(m.id);
+                                setEditDraft(m.text);
+                                setEditReason("");
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 hover:bg-blue-100"
+                            >
+                              <Pencil className="h-2.5 w-2.5" />
+                              {isEn ? "Edit" : "Chỉnh sửa"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDecision(m.id, m.suggestionId!, "REJECT")}
+                              className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                              <ThumbsDown className="h-2.5 w-2.5" />
+                              {isEn ? "Reject" : "Từ chối"}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div
                       className={`mt-1 flex items-center justify-between text-[10px] ${
                         m.role === "user" ? "text-primary-foreground/75" : "text-muted-foreground"
@@ -528,7 +846,7 @@ export function AIChatWidget() {
                       <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary" />
                       <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:0.2s]" />
                       <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:0.4s]" />
-                      <span className="ml-1 text-[11px]">AI đang phân tích...</span>
+                      <span className="ml-1 text-[11px]">{isEn ? "AI is analyzing..." : "AI đang phân tích..."}</span>
                     </div>
                   </div>
                 </div>
@@ -536,13 +854,58 @@ export function AIChatWidget() {
 
               <div ref={messagesEndRef} />
             </div>
+            )}
 
-            <div className="border-t bg-amber-50/80 px-4 py-3 text-center text-xs text-amber-900">
-              <span className="inline-flex items-center gap-1.5 font-bold">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                Coming Soon — Trợ lý AI SLM + RAG sẽ được kích hoạt ở Pha AI
-              </span>
-            </div>
+            {/* Gợi ý nhanh */}
+            {msgs.length <= 2 && (
+              <div className="border-t bg-muted/10 px-3 py-2 flex flex-wrap gap-1.5">
+                {SUGGESTIONS.map((s) => {
+                  const Icon = s.icon;
+                  return (
+                    <button
+                      key={s.label}
+                      type="button"
+                      onClick={() => send(s.query)}
+                      disabled={isTyping}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 transition disabled:opacity-50"
+                    >
+                      <Icon className="h-3 w-3 shrink-0" />
+                      <span className="truncate max-w-[180px]">{s.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Khung nhập câu hỏi */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(input);
+              }}
+              className="border-t bg-background p-2.5 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={isTyping}
+                placeholder={
+                  isEn
+                    ? "Ask about ISO 22000, SOP, CCP, CAPA..."
+                    : "Nhập câu hỏi về ISO 22000, SOP, CCP, CAPA..."
+                }
+                className="flex-1 rounded-xl border border-input bg-muted/30 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+              <button
+                type="submit"
+                disabled={isTyping || !input.trim()}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-40 transition"
+                title={isEn ? "Send" : "Gửi"}
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </form>
           </div>
         </div>
       )}

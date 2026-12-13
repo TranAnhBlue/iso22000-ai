@@ -11,6 +11,7 @@ import {
   type Session,
 } from "@/lib/auth";
 import { ModuleAccessProvider } from "@/lib/rbac";
+import { AutoText } from "@/lib/autoTranslate";
 import logoImg from "@/assets/logo.png";
 import api from "@/lib/api";
 import { clearApiCache, warmFSMSCache } from "@/lib/apiCache";
@@ -649,12 +650,14 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                   {getAvatarInitials(session.name, session.role)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-foreground truncate">{session.name}</div>
+                  <div className="text-sm font-bold text-foreground truncate">
+                    <AutoText text={session.name} />
+                  </div>
                   <div className="text-xs font-semibold text-emerald-700 truncate">
                     {t(`roles.${session.role}`, { defaultValue: roleLabel(session.role) })}
                   </div>
                   <div className="text-[11px] text-muted-foreground truncate">
-                    {session.department || t("shell_ext.default_dept")}
+                    {session.department ? <AutoText text={session.department} /> : t("shell_ext.default_dept")}
                   </div>
                   <div className="text-[11px] text-emerald-700 font-mono font-medium flex items-center gap-1 mt-0.5">
                     <Phone className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
@@ -1092,7 +1095,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
 
                   <div className="hidden sm:flex flex-col text-left">
                     <div className="text-xs font-bold text-slate-800 leading-tight whitespace-nowrap">
-                      {session.name}
+                      <AutoText text={session.name} />
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded whitespace-nowrap">
@@ -1115,7 +1118,9 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                       {getAvatarInitials(session.name, session.role)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-white break-words">{session.name}</div>
+                      <div className="text-sm font-bold text-white break-words">
+                        <AutoText text={session.name} />
+                      </div>
                       <div className="text-xs text-slate-300 font-mono break-all">
                         @{session.username || "—"}
                       </div>
@@ -1130,7 +1135,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-200 font-medium shrink-0">{t("shell.dept_label")}:</span>
                       <span className="font-bold text-white text-right">
-                        {session.department || t("shell.not_updated")}
+                        {session.department ? <AutoText text={session.department} /> : t("shell.not_updated")}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-0.5">

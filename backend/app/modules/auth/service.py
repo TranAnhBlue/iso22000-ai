@@ -77,6 +77,27 @@ def register_user(db: Session, payload: UserRegisterRequest) -> RegistrationRequ
     )
     new_user.roles.append(role)
     db.add(new_user)
+    db.flush()
+
+    if payload.tenant_id:
+        from app.modules.organization.models import Membership, MembershipRole, Tenant
+        try:
+            t_uuid = uuid.UUID(str(payload.tenant_id))
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="Mã doanh nghiệp không hợp lệ.")
+        tenant = db.query(Tenant).filter(Tenant.tenant_id == t_uuid, Tenant.status == "ACTIVE").first()
+        if not tenant:
+            raise HTTPException(status_code=400, detail="Doanh nghiệp được chọn không tồn tại hoặc đang bị khóa.")
+        mem = Membership(
+            user_id=new_user.user_id,
+            tenant_id=t_uuid,
+            status="PENDING_ASSIGNMENT",
+            is_default=True,
+        )
+        db.add(mem)
+        db.flush()
+        db.add(MembershipRole(membership_id=mem.membership_id, role_code="user"))
+
     db.commit()
     db.refresh(new_user)
 

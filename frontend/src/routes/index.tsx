@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
+  XCircle,
   QrCode,
   Flame,
   FileText,
@@ -51,7 +52,8 @@ interface DepartmentOption {
 }
 
 function LoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const { departments } = useDepartments();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -73,8 +75,27 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [department, setDepartment] = useState("");
+  const [tenantId, setTenantId] = useState("");
+  const [tenants, setTenants] = useState<Array<{ tenant_id: string; tenant_code: string; tenant_name: string }>>([]);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    api
+      .get("/auth/tenants")
+      .then((res) => {
+        if (Array.isArray(res.data)) setTenants(res.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const passwordRules = [
+    { key: "len", label: t("shell_ext.pw_min_length", { defaultValue: "Tối thiểu 10 ký tự" }), ok: password.length >= 10 },
+    { key: "lower", label: t("shell_ext.pw_lowercase", { defaultValue: "Ít nhất 1 chữ thường (a-z)" }), ok: /[a-z]/.test(password) },
+    { key: "upper", label: t("shell_ext.pw_uppercase", { defaultValue: "Ít nhất 1 chữ hoa (A-Z)" }), ok: /[A-Z]/.test(password) },
+    { key: "digit", label: t("shell_ext.pw_digit", { defaultValue: "Ít nhất 1 chữ số (0-9)" }), ok: /[0-9]/.test(password) },
+    { key: "special", label: t("shell_ext.pw_special", { defaultValue: "Ít nhất 1 ký tự đặc biệt (!@#$...)" }), ok: /[^a-zA-Z0-9]/.test(password) },
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,6 +139,7 @@ function LoginPage() {
           password,
           full_name: fullName.trim(),
           department: department || (departments[0] ?? "Ban QLCL & ATTP"),
+          tenant_id: tenantId || undefined,
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
         });
@@ -271,6 +293,8 @@ function LoginPage() {
                     onClick={() => {
                       setIsLogin(false);
                       setErrorMsg("");
+                      setUsername("");
+                      setPassword("");
                     }}
                     className={`py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                       !isLogin
@@ -345,6 +369,7 @@ function LoginPage() {
                           <Phone className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                           <Input
                             id="phone"
+                            autoComplete="off"
                             placeholder={t("auth.phone_placeholder")}
                             className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                             value={phone}
@@ -353,6 +378,30 @@ function LoginPage() {
                         </div>
                       </div>
                     </div>
+
+                    {tenants.length > 0 && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="tenantId" className="text-xs font-semibold text-slate-700">
+                          {isEn ? "Enterprise" : "Doanh nghiệp trực thuộc"}
+                        </Label>
+                        <div className="relative">
+                          <Building className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                          <select
+                            id="tenantId"
+                            className="flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-1 pl-10 text-xs sm:text-sm font-medium shadow-xs transition-colors focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            value={tenantId}
+                            onChange={(e) => setTenantId(e.target.value)}
+                          >
+                            <option value="">{isEn ? "-- Select enterprise --" : "-- Chọn doanh nghiệp --"}</option>
+                            {tenants.map((tn) => (
+                              <option key={tn.tenant_id} value={tn.tenant_id}>
+                                {tn.tenant_code} — {tn.tenant_name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="space-y-1.5">
                       <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
@@ -363,6 +412,7 @@ function LoginPage() {
                         <Input
                           id="email"
                           type="email"
+                          autoComplete="off"
                           placeholder={t("auth.email_placeholder")}
                           className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                           value={email}
@@ -382,6 +432,7 @@ function LoginPage() {
                     <Input
                       id="username"
                       required
+                      autoComplete={isLogin ? "username" : "off"}
                       placeholder={t("auth.username_placeholder")}
                       className="pl-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                       value={username}
@@ -400,6 +451,7 @@ function LoginPage() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       required
+                      autoComplete={isLogin ? "current-password" : "new-password"}
                       placeholder={t("auth.password_placeholder")}
                       className="pl-10 pr-10 h-11 text-xs sm:text-sm rounded-xl border-slate-300 focus:border-emerald-500"
                       value={password}
@@ -413,6 +465,29 @@ function LoginPage() {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {!isLogin && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-[11px]">
+                      {passwordRules.map((rule) => (
+                        <div
+                          key={rule.key}
+                          className={`flex items-center gap-1.5 ${
+                            password.length === 0
+                              ? "text-slate-500"
+                              : rule.ok
+                                ? "text-emerald-600 font-medium"
+                                : "text-rose-600"
+                          }`}
+                        >
+                          {rule.ok ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                          )}
+                          <span>{rule.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <Button

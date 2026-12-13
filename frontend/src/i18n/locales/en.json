@@ -32,7 +32,7 @@
   },
   "roles": {
     "platform_admin": "Platform Admin (Super Admin)",
-    "tenant_admin": "Enterprise Admin (Tenant Admin)",
+    "tenant_admin": "Enterprise Admin",
     "management": "Executive Management",
     "qa_lead": "Food Safety Team Leader (QA Lead)",
     "qc": "QA/QC Inspector",
@@ -45,7 +45,7 @@
     "brand_subtitle": "ISO 22000:2018 Food Safety Management System",
     "badge_iso": "ISO 22000:2018",
     "badge_haccp": "HACCP & CCP",
-    "badge_ai": "Multi-Tenant",
+    "badge_ai": "Multi-Enterprise",
     "hero_pill": "DIGITAL FOOD SAFETY MANAGEMENT SYSTEM",
     "hero_title_1": "Digital",
     "hero_title_highlight": "Food Safety",

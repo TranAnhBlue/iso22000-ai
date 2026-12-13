@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useTranslation } from "react-i18next";
+import { AutoText } from "@/lib/autoTranslate";
 
 export interface CrudField {
   key: string;
@@ -200,7 +201,13 @@ export function CrudTable({
                   </td>
                   {tableFields.map((f) => (
                     <td key={f.key} className="px-4 py-3">
-                      {f.render ? f.render(r[f.key], r) : (r[f.key] ?? "—")}
+                      {f.render ? (
+                        f.render(r[f.key], r)
+                      ) : typeof r[f.key] === "string" && r[f.key] && !f.mono && f.key !== "username" ? (
+                        <AutoText text={r[f.key]} />
+                      ) : (
+                        r[f.key] ?? "—"
+                      )}
                     </td>
                   ))}
                   {(canEdit || onView) && (
@@ -211,7 +218,7 @@ export function CrudTable({
                             type="button"
                             onClick={() => onView(r)}
                             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary"
-                            title="Xem chi tiết"
+                            title={t("common.view_detail", { defaultValue: "Xem chi tiết" })}
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </button>
@@ -222,7 +229,7 @@ export function CrudTable({
                               type="button"
                               onClick={() => handleOpenEdit(r)}
                               className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                              title="Chỉnh sửa"
+                              title={t("shell_ext.edit_record_title")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -270,7 +277,7 @@ export function CrudTable({
           setEditingRow(null);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg">
               {editingRow ? t("shell_ext.edit_record_title") : resolvedAddLabel}
@@ -346,6 +353,7 @@ export function CrudTable({
                       ) : (
                         <Input
                           type={f.type || "text"}
+                          autoComplete={f.type === "password" ? "new-password" : "off"}
                           disabled={f.readonly}
                           placeholder={f.placeholder || f.label}
                           className={`h-9 text-xs disabled:opacity-50 ${showErr ? "border-rose-500 focus-visible:ring-rose-500" : ""}`}
@@ -361,29 +369,36 @@ export function CrudTable({
                       {showErr && <p className="text-[11px] font-medium text-rose-600">{err}</p>}
 
                       {f.passwordChecklist && (
-                        <div className="space-y-1 rounded-lg border bg-muted/30 p-2.5 text-[11px]">
-                          {strVal.length === 0 ? (
+                        <div className="space-y-1.5 rounded-lg border bg-muted/30 p-2.5 text-[11px]">
+                          {strVal.length === 0 && (
                             <p className="text-muted-foreground">
                               {t("shell_ext.pw_blank_hint")}
                             </p>
-                          ) : (
-                            PASSWORD_RULES.map((rule) => {
-                              const ok = rule.test(strVal);
+                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                            {PASSWORD_RULES.map((rule) => {
+                              const ok = strVal.length > 0 && rule.test(strVal);
                               return (
                                 <div
                                   key={rule.labelKey}
-                                  className={`flex items-center gap-1.5 ${ok ? "text-emerald-600" : "text-rose-600"}`}
+                                  className={`flex items-center gap-1.5 ${
+                                    strVal.length === 0
+                                      ? "text-muted-foreground"
+                                      : ok
+                                        ? "text-emerald-600"
+                                        : "text-rose-600"
+                                  }`}
                                 >
                                   {ok ? (
                                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                   ) : (
-                                    <XCircle className="h-3.5 w-3.5 shrink-0" />
+                                    <XCircle className="h-3.5 w-3.5 shrink-0 opacity-70" />
                                   )}
                                   <span>{t(rule.labelKey)}</span>
                                 </div>
                               );
-                            })
-                          )}
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>

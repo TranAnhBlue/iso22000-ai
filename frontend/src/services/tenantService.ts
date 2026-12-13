@@ -4,6 +4,8 @@ export interface TenantModuleStat {
   tenant_id: string;
   tenant_code: string;
   tenant_name: string;
+  sector_id?: string | null;
+  sector_name?: string | null;
   status: string;
   users_count: number;
   documents_count: number;

@@ -1,6 +1,6 @@
 # TÀI LIỆU HƯỚNG DẪN SỬ DỤNG HỆ THỐNG WCERT FSMS (ISO 22000:2018)
-**Phiên bản:** Giai đoạn 1 — Bản Web hoàn chỉnh (Chưa kích hoạt AI)  
-**Cập nhật:** 10/12/2026  
+**Phiên bản:** Giai đoạn 1 — Bản Web hoàn chỉnh + Trợ lý AI (`AG-13 & AG-14` Gemini Vector RAG)  
+**Cập nhật:** 13/12/2026  
 **Đối tượng áp dụng:** Sở KH&CN, Ban Quản trị Nền tảng, Ban Giám đốc, Đội ATTP, QA/QC, Vận hành, Đánh giá viên nội bộ và Phụ trách Đào tạo tại 4 Doanh nghiệp thí điểm An Giang.
 
 ---
@@ -53,14 +53,15 @@ Hệ thống phân tách chặt chẽ dữ liệu theo từng doanh nghiệp (`t
 | **AG-07 & AG-08** | Chuẩn hóa dữ liệu (`PRODUCTION`/`SIMULATED`), đánh giá giới hạn hai phía & ngưỡng âm, tự lập NC | Hoàn chỉnh hàm quy đổi đơn vị (`°C/°F`, `g/kg`, `s/min`), sửa chuẩn công thức ngưỡng âm kho lạnh (ví dụ `-18 °C`), tự động sinh NC và giữ lô khi vượt giới hạn. |
 | **AG-10** *(bản Web)* | Cảnh báo 3 cấp (Mức 1/2/3), ACK/Resolve, leo thang SLA & tái diễn | Hoàn chỉnh tab **Cảnh báo 3 Cấp** trong Dashboard với bộ lọc mức/trạng thái, nút ACK, Resolve, kiểm tra leo thang SLA, gửi lại Outbox và đăng ký kênh nhận thông báo. |
 | **AG-11 & AG-12** | Số liệu Dashboard thực tế, phân tích cải tiến CAPA trước–sau & tái diễn | Thay toàn bộ chuỗi giả lập trên Dashboard bằng truy vấn CSDL thật theo `tenant_id`; bổ sung khối **So sánh NC 30 ngày Trước–Sau & Tín hiệu tái diễn** trên màn hình CAPA. |
+| **AG-13 & AG-14** *(Hoàn chỉnh 100%)* | Trợ lý AI (Gemini + Vector RAG) tra cứu SOP hiệu lực & Nhật ký duyệt AI | Đã đồng bộ **DB → BE → FE**: tự động lập chỉ mục + **Vector Embedding (`text-embedding-004` + hybrid cosine)** trên `approved_document_chunks` khi duyệt/hủy tài liệu, hỗ trợ 5 chế độ nghiệp vụ, gắn nhãn `Gợi ý AI`, trích dẫn `doc_code vX.Y`, đủ 3 nút duyệt **Chấp nhận (`ACCEPT`) / Chỉnh sửa (`EDIT`) / Từ chối (`REJECT`)** và xem **Nhật ký tương tác (`GET /ai/suggestions`)**. |
 | **AG-15** | Báo cáo thí điểm trước–sau & xuất PDF/Snapshot cho 4 DN | Hoàn chỉnh tab **Báo cáo Thí điểm** tính `digitization_rate`, `deviation_handling_reduction`, `early_warning_rate`, lưu Snapshot và In PDF. |
 
-### 2.2. Những phần CHƯA LÀM (Để `Coming Soon` — triển khai ở Pha AI & Pha Mobile)
+### 2.2. Những phần CHƯA LÀM (Để `Coming Soon` — triển khai ở Pha AI còn lại & Pha Mobile)
 | Nhóm | Hạng mục | Trạng thái hiện tại |
 |---|---|---|
-| **Nhóm B — Pha AI** | **AG-03 (OCR tự động từ ảnh):** AI đọc trực tiếp chữ viết tay trên ảnh sổ giấy | Mới có khung tải ảnh & QC nhập/duyệt; chưa gắn engine Vision/PaddleOCR. |
-| **Nhóm B — Pha AI** | **AG-09 (ML Dự báo xu hướng CCP):** Train `LightGBM`/`scikit-learn` dự báo vượt ngưỡng trước 15–60 phút | Hiển thị `Coming Soon` ở tab Trợ lý AI HACCP; backend mới có baseline OLS `predict-replay`. |
-| **Nhóm B — Pha AI** | **AG-13 & AG-14 (SLM + RAG & Nhật ký duyệt AI):** Chat tra cứu SOP `EFFECTIVE` và gợi ý 5-Why/CAPA kèm `AIDecision` | Hiển thị `Coming Soon` ở nút nổi Trợ lý AI & tab AI 5-Why; đã có sẵn bảng CSDL `approved_document_chunks`, `ai_suggestions`, `ai_decisions`. |
+| **Nhóm B — Pha AI** | **AG-03 (OCR tự động từ ảnh):** AI đọc trực tiếp chữ viết tay trên ảnh sổ giấy | **~40% (`Coming Soon` phần AI đọc ảnh):** Mới có khung tải ảnh & QC nhập/duyệt; chưa gắn engine Vision/PaddleOCR. |
+| **Nhóm B — Pha AI** | **AG-09 (ML Dự báo xu hướng CCP):** Train `LightGBM`/`scikit-learn` dự báo vượt ngưỡng trước 15–60 phút | **~15% (`Coming Soon`):** Hiển thị `Coming Soon` ở tab Trợ lý AI HACCP; backend mới có baseline OLS `predict-replay`. |
+| **Nhóm B — Pha AI** | **Tab phụ trợ AI HACCP & AI 5-Why** *(Trợ lý Chat `AG-13 & AG-14` đã hoàn chỉnh 100%)* | Chatbot `gemini-3.8-flash` + Vector RAG theo `tenant_id`, auto-index SOP, đủ 3 nút duyệt `ACCEPT/EDIT/REJECT` và xem nhật ký `AG-14` đã chạy thật; các tab phụ *AI HACCP* & *AI 5-Why* giữ `Coming Soon`. |
 | **Nhóm C — Pha Mobile** | **AG-05 & AG-10 (App Mobile Native):** Nhận Push Notification nền (APNs/FCM) khi nhân sự tắt ứng dụng | Đang dùng bản Web Responsive + Offline Queue trên trình duyệt; app iOS/Android native làm sau. |
 | **Nghiệm thu 4 DN** | **AG-16 & AG-17:** Vận hành thử 1–2 tháng dữ liệu thật, UAT 4 nhà máy, diễn tập sao lưu/phục hồi & bàn giao | Thực hiện sau khi hoàn thành bộ tài liệu User Guide & triển khai tại 4 DN. |
 
@@ -68,50 +69,50 @@ Hệ thống phân tách chặt chẽ dữ liệu theo từng doanh nghiệp (`t
 
 ## PHẦN 3. TÀI KHOẢN & MẬT KHẨU TEST THEO TỪNG VAI TRÒ
 
-> **Mật khẩu mặc định chung cho tất cả tài khoản test (seed):** `AnGiang@2026!`  
-> *(Lưu ý bảo mật: Khi triển khai thật cho doanh nghiệp, bắt buộc đổi mật khẩu ngay ở lần đăng nhập đầu tiên theo chính sách tối thiểu 10 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt).*
+> **Nguyên tắc bảo mật mật khẩu:** Mỗi doanh nghiệp và tài khoản quản trị nền tảng sử dụng **mật khẩu riêng biệt, tuyệt đối không trùng nhau**, đáp ứng chuẩn ISO 27000 / chính sách mật khẩu mạnh (tối thiểu 10 ký tự gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt).
 
-### 3.1. Bộ tài khoản test đủ 8 vai trò (trên DN mẫu `DN-AG-01` & Platform)
+### 3.1. Bộ tài khoản test đủ 8 vai trò (trên Platform & DN mẫu `DN-AG-01` / `DN-AG-02`)
 | STT | Tên đăng nhập (`username`) | Mật khẩu | Vai trò (`role`) | Phạm vi DN |
 |---:|---|---|---|---|
-| 1 | `superadmin` | `AnGiang@2026!` | `platform_admin` (Admin Tổng) | Toàn hệ thống |
-| 2 | `admin_dn1` | `AnGiang@2026!` | `tenant_admin` (Admin DN) | `DN-AG-01` |
-| 3 | `giamdoc_dn1` | `AnGiang@2026!` | `management` (Ban Giám đốc) | `DN-AG-01` |
-| 4 | `qalead_dn1` | `AnGiang@2026!` | `qa_lead` (Trưởng đội ATTP) | `DN-AG-01` |
-| 5 | `qc_dn1` | `AnGiang@2026!` | `qc` (Cán bộ QA/QC) | `DN-AG-01` |
-| 6 | `operator_dn1` | `AnGiang@2026!` | `operator` (Người vận hành) | `DN-AG-01` |
-| 7 | `auditor_dn1` | `AnGiang@2026!` | `internal_auditor` (Đánh giá viên NB) | `DN-AG-01` |
-| 8 | `trainer_dn1` | `AnGiang@2026!` | `trainer` (Phụ trách đào tạo) | `DN-AG-01` |
-| 9 | `admin_dn2` | `AnGiang@2026!` | `tenant_admin` (Admin DN 2 — kiểm thử cô lập dữ liệu) | `DN-AG-02` |
+| 1 | `superadmin` | `Wcert@Platform26!` | `platform_admin` (Admin Tổng) | Toàn hệ thống |
+| 2 | `admin_dn1` | `AnGiang01@2026!` | `tenant_admin` (Admin DN) | `DN-AG-01` |
+| 3 | `giamdoc_dn1` | `AnGiang01@2026!` | `management` (Ban Giám đốc) | `DN-AG-01` |
+| 4 | `qalead_dn1` | `AnGiang01@2026!` | `qa_lead` (Trưởng đội ATTP) | `DN-AG-01` |
+| 5 | `qc_dn1` | `AnGiang01@2026!` | `qc` (Cán bộ QA/QC) | `DN-AG-01` |
+| 6 | `operator_dn1` | `AnGiang01@2026!` | `operator` (Người vận hành) | `DN-AG-01` |
+| 7 | `auditor_dn1` | `AnGiang01@2026!` | `internal_auditor` (Đánh giá viên NB) | `DN-AG-01` |
+| 8 | `trainer_dn1` | `AnGiang01@2026!` | `trainer` (Phụ trách đào tạo) | `DN-AG-01` |
+| 9 | `admin_dn2` | `AnGiang02#2026!` | `tenant_admin` (Admin DN 2 — kiểm thử cô lập dữ liệu) | `DN-AG-02` |
 
-### 3.2. Tài khoản Admin của 4 Doanh nghiệp thí điểm An Giang
+### 3.2. Tài khoản Admin của 4 Doanh nghiệp thí điểm An Giang (Mật khẩu riêng từng DN)
 | STT | Mã DN | Tên Doanh nghiệp | Tài khoản Admin DN | Mật khẩu |
 |---:|---|---|---|---|
-| 1 | `DN-AG-YSBN` | Công ty TNHH Yến Sào Bảy Núi | `admin_ysbn` | `AnGiang@2026!` |
-| 2 | `DN-AG-NGOCTAM` | Công ty TNHH Sản xuất TM & DV Ngọc Tâm | `admin_ngoctam` | `AnGiang@2026!` |
-| 3 | `DN-AG-THAITHUY` | Công ty TNHH Thủy sản Thái Thủy | `admin_thaithuy` | `AnGiang@2026!` |
-| 4 | `DN-AG-THANHXUAN` | Công ty CP XNK & Vận tải Thanh Xuân | `admin_thanhxuan` | `AnGiang@2026!` |
+| 1 | `DN-AG-YSBN` | Công ty TNHH Yến Sào Bảy Núi | `admin_ysbn` | `YenSao@BN2026#` |
+| 2 | `DN-AG-NGOCTAM` | Công ty TNHH Sản xuất TM & DV Ngọc Tâm | `admin_ngoctam` | `NgocTam@AG2026$` |
+| 3 | `DN-AG-THAITHUY` | Công ty TNHH Thủy sản Thái Thủy | `admin_thaithuy` | `ThaiThuy@FS2026%` |
+| 4 | `DN-AG-THANHXUAN` | Công ty CP XNK & Vận tải Thanh Xuân | `admin_thanhxuan` | `ThanhXuan@2026&` |
 
 ---
 
 ## PHẦN 4. HƯỚNG DẪN SỬ DỤNG CHI TIẾT TỪNG MODULE
 
 ### 4.0. Thao tác chung trên toàn hệ thống (AppShell)
-1. **Đăng nhập:** Truy cập trang chủ `/`, nhập `username` và `password`. Nếu tài khoản mới được Admin cấp mật khẩu tạm, hệ thống sẽ yêu cầu đổi mật khẩu trước khi vào làm việc.
+1. **Đăng nhập & Đăng ký mới:** Truy cập trang chủ `/`, nhập `username` và `password`. Khi tự đăng ký mới, người dùng chọn **Phòng ban**, **Doanh nghiệp trực thuộc** và nhập mật khẩu đạt đủ **5 điều kiện bảo mật** hiển thị trực tiếp trên form; tài khoản mới ở trạng thái `Chờ duyệt` cho đến khi Admin kích hoạt.
 2. **Chọn Doanh nghiệp làm việc:**
    - **Tài khoản thuộc 1 DN:** Hệ thống tự gắn đúng tên DN trên thanh tiêu đề (Header).
    - **Admin Tổng (`superadmin`):** Khi vào từng phân hệ sẽ thấy bảng thống kê số liệu các doanh nghiệp; bấm **"Vào chỉnh sửa"** ở dòng doanh nghiệp nào để xem/sửa dữ liệu của doanh nghiệp đó (có thể bấm **"Quay lại bảng thống kê"** bất cứ lúc nào).
-3. **Chuyển đổi ngôn ngữ (`VI / EN`):** Bấm nút **VI / EN** trên góc phải Header để chuyển toàn bộ giao diện sang Tiếng Việt hoặc Tiếng Anh.
+3. **Chuyển đổi ngôn ngữ (`VI / EN`) & Tự động dịch nội dung nhập:** Bấm nút **VI / EN** trên góc phải Header để chuyển toàn bộ giao diện (kể cả tên doanh nghiệp, phạm vi ISO, phòng ban, dữ liệu người dùng nhập mới) sang Tiếng Việt hoặc Tiếng Anh.
 4. **Theo dõi kết nối & Đồng bộ Ngoại tuyến (`Online / Offline`):**
    - Khi mạng bình thường: Badge hiển thị **Online** màu xanh.
    - Khi mất mạng hoặc mạng chập chờn tại xưởng: Các phiếu Form Builder nộp lúc mất mạng sẽ tự lưu vào trình duyệt; badge chuyển sang **Offline (N)** hoặc **Chờ đồng bộ (N)**.
    - Bấm vào badge này để mở **Popover Hàng đợi Ngoại tuyến**, xem từng phiếu chờ/lỗi và bấm **Thử lại**, **Xóa**, hoặc **Đồng bộ tất cả** khi có mạng lại.
 5. **Hướng dẫn nghiệp vụ nhanh:** Tại mỗi trang đều có nút **"Hướng Dẫn Nghiệp Vụ"** ở góc trên để mở tóm tắt quy trình ISO, biểu mẫu liên quan và lưu ý khi đánh giá (Audit Tips).
+6. **Trợ lý AI WCERT (`AG-13 & AG-14` — Gemini + Vector RAG):** Bấm nút **Trợ lý AI** trên Header hoặc góc dưới phải để chọn 1 trong 5 chế độ nghiệp vụ, hỏi đáp theo SOP hiệu lực của đúng doanh nghiệp, xem trích dẫn `doc_code vX.Y`, bấm **Chấp nhận / Chỉnh sửa / Từ chối** và tra cứu **Nhật ký tương tác AI**.
 
 ---
 
 ### 4.1. Module 1 — Dashboard & Cảnh báo (`/dashboard`)
-Dành cho **Ban Giám đốc, Trưởng đội ATTP, QC** theo dõi sức khỏe toàn hệ thống:
+Dành cho **Admin Tổng** (xem tổng quan 4 thẻ KPI toàn nền tảng + bảng thống kê từng doanh nghiệp) và **Ban Giám đốc, Trưởng đội ATTP, QC** (xem chi tiết trong từng doanh nghiệp):
 1. **Tab Tổng quan Điều hành & Ma trận ATTP:**
    - Xem 5 thẻ KPI chính (Chỉ số tuân thủ FSMS, Kiểm soát CCP, Hiệu lực CAPA, Vệ sinh PRP, Hồ sơ/Đánh giá) và biểu đồ Radar **7 trụ cột ISO 22000:2018**.
    - Xem danh sách cảnh báo nhanh bên phải; bấm vào nút cảnh báo để chuyển thẳng sang tab xử lý.
@@ -123,8 +124,8 @@ Dành cho **Ban Giám đốc, Trưởng đội ATTP, QC** theo dõi sức khỏe
 4. **Tab Cảnh báo 3 Cấp (`AG-10`):**
    - Lọc sự kiện theo **Mức độ** (`Mức 1 — Cảnh báo sớm`, `Mức 2 — Vượt ngưỡng CCP`, `Mức 3 — Khẩn cấp / Leo thang`) và **Trạng thái** (`OPEN`, `ACKED`, `RESOLVED`).
    - Bấm **Tiếp nhận (ACK)** để xác nhận người phụ trách đã nhận ca; sau khi xử lý xong nhập biện pháp khắc phục và bấm **Đóng xử lý**.
-   - Bấm **Rà soát leo thang SLA** để hệ thống kiểm tra các sự kiện quá hạn hoặc tái diễn nâng lên Mức 3.
-   - Bấm **Kênh nhận thông báo** để đăng ký Webhook / Endpoint nhận cảnh báo cho nhóm QA.
+   - Bấm **Rà soát leo thang SLA** để hệ thống kiểm tra các sự kiện quá hạn hoặc tái diễn nâng lên Mức 3, và bấm **Gửi lại Outbox** để đẩy bản tin tới các Webhook đang hoạt động.
+   - Bấm **Kênh nhận thông báo** (cả Admin và User đều tự đăng ký được) để thêm/xem/xóa Webhook hoặc Push Endpoint cho doanh nghiệp.
 5. **Tab Báo cáo Thí điểm (`AG-15`):**
    - Chọn khoảng ngày **Baseline (Trước)** và **Pilot (Sau)**, chọn tập dữ liệu (`PRODUCTION` hoặc `ALL`), bấm **Tính toán KPI** để xem: Tỷ lệ số hóa hồ sơ, Mức giảm thời gian xử lý sai lệch CCP, Tỷ lệ cảnh báo sớm.
    - Bấm **Lưu Snapshot** để chốt số liệu lưu trữ hoặc **In PDF** để xuất báo cáo.
@@ -132,13 +133,15 @@ Dành cho **Ban Giám đốc, Trưởng đội ATTP, QC** theo dõi sức khỏe
 ---
 
 ### 4.2. Module 2 — Tổ chức, Nhân sự & Đội ATTP (`/organization`)
-1. **Tab Doanh nghiệp (Chỉ Admin Tổng):** Tạo mới, cập nhật phạm vi ISO hoặc khóa/mở khóa doanh nghiệp.
-2. **Tab Nhân sự & Phân quyền RBAC:** Admin DN tạo tài khoản nhân sự mới, chọn phòng ban và gán 1 trong 8 vai trò (mật khẩu phải đạt chuẩn ≥10 ký tự có hoa, thường, số, ký tự đặc biệt; có thể để trống để hệ thống tự sinh mật khẩu tạm).
-3. **Tab Đội ATTP & Trao đổi thông tin (Điều 5.3 & 7.4):** Lưu quyết định bổ nhiệm Đội trưởng/Đội phó/Thành viên Đội ATTP kèm chứng chỉ năng lực; ghi nhật ký trao đổi thông tin nội bộ & bên ngoài.
-4. **Tab Bối cảnh, Bên quan tâm & Rủi ro (Điều 4 & 6.1):** Khai báo các bên liên quan, yêu cầu luật định và chấm điểm rủi ro (`Xác suất × Mức độ`).
-5. **Tab Kết nối API / Cảm biến (`AG-04`):**
-   - Khai báo `source_code` (VD: `SCADA_KHO_LANH_01`), tên thiết bị/ERP và Endpoint URL.
-   - Xem hướng dẫn cấu trúc JSON chuẩn để thiết bị/SCADA gửi số liệu tự động về `POST /api/v1/ingestion/measurements`.
+1. **Tab Doanh nghiệp & Lĩnh vực Sản xuất (Chỉ Admin Tổng):**
+   - Quản lý **Danh mục Lĩnh vực Sản xuất** (Thêm/Sửa/Xóa các ngành như Thủy sản, Lương thực, Rau củ quả, Thực phẩm ăn liền hoặc ngành mới không fix cứng).
+   - Tạo mới doanh nghiệp gắn với lĩnh vực sản xuất, cập nhật phạm vi ISO, khóa/mở khóa và xem danh sách Admin đã gán ngay trong modal **Gán Admin DN**.
+2. **Tab Nhân sự & Cơ cấu:**
+   - Bảng hiển thị gọn các cột chính; bấm **icon Mắt (Xem chi tiết)** để mở modal xem đầy đủ thông tin tài khoản.
+   - Admin Tổng / Admin DN tạo mới hoặc chỉnh sửa nhân sự, tích chọn **Phân hệ được phép sử dụng** (`allowed_modules`) theo gói phân hệ của từng tài khoản (mật khẩu phải đạt chuẩn ≥10 ký tự có hoa, thường, số, ký tự đặc biệt; có thể để trống để tự sinh mật khẩu tạm).
+3. **Tab Đội ATTP & Truyền thông:** Lưu quyết định bổ nhiệm Đội trưởng/Đội phó/Thành viên Đội ATTP kèm chứng chỉ năng lực; ghi nhật ký trao đổi thông tin nội bộ & bên ngoài.
+4. **Tab Bối cảnh & Rủi ro FSMS:** Khai báo các bên liên quan, yêu cầu luật định và chấm điểm rủi ro (`Xác suất × Mức độ`).
+5. **Tab Kết nối API / Cảm biến (`Coming Soon`):** Tạm khóa giao diện cấu hình phần cứng SCADA/cảm biến cho đến khi doanh nghiệp triển khai kết nối thiết bị tại nhà máy.
 
 ---
 

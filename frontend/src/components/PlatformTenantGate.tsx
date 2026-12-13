@@ -8,6 +8,7 @@ import { useModuleAccess } from "@/lib/rbac";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { tenantService, type TenantModuleStat } from "@/services/tenantService";
 import { Button } from "@/components/ui/button";
+import { AutoText } from "@/lib/autoTranslate";
 
 export type { TenantModuleStat };
 
@@ -50,7 +51,8 @@ export function PlatformTenantGate({
   moduleKey: ModuleStatKey;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const { isPlatformAdmin } = useModuleAccess();
   const [switchNonce, setSwitchNonce] = useState(0);
   const [activeTenant, setActiveTenant] = useState<{
@@ -162,7 +164,12 @@ export function PlatformTenantGate({
               {t("shell_ext.managing_tenant_data")}{" "}
               <strong className="text-emerald-800">
                 {activeTenant.tenant_code || activeTenant.tenant_id}
-                {activeTenant.tenant_name ? ` — ${activeTenant.tenant_name}` : ""}
+                {activeTenant.tenant_name ? (
+                  <>
+                    {" — "}
+                    <AutoText text={activeTenant.tenant_name} />
+                  </>
+                ) : null}
               </strong>
             </span>
           </div>
@@ -198,6 +205,56 @@ export function PlatformTenantGate({
         </div>
       </div>
 
+      {moduleKey === "dashboard" && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-[11px] font-semibold uppercase text-slate-500">
+              {isEn ? "Total Enterprises" : "Tổng Doanh nghiệp"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{stats.length}</div>
+            <div className="mt-1 text-xs text-emerald-600 font-medium">
+              {stats.filter((s) => s.status === "ACTIVE").length}{" "}
+              {isEn ? "active" : "đang hoạt động"}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-[11px] font-semibold uppercase text-slate-500">
+              {isEn ? "Total Staff" : "Tổng Nhân sự"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-slate-900">
+              {stats.reduce((sum, s) => sum + (s.users_count || 0), 0)}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {isEn ? "Accounts across all enterprises" : "Tài khoản thuộc các doanh nghiệp"}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-[11px] font-semibold uppercase text-slate-500">
+              {isEn ? "HACCP & PRP Plans" : "Kế hoạch HACCP & PRP"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-emerald-700">
+              {stats.reduce((sum, s) => sum + (s.haccp_plans_count || 0), 0)}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {stats.reduce((sum, s) => sum + (s.prp_count || 0), 0)}{" "}
+              {isEn ? "PRP programs" : "chương trình PRP"}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-[11px] font-semibold uppercase text-slate-500">
+              {isEn ? "System-wide NC & CAPA" : "NC & CAPA toàn hệ thống"}
+            </div>
+            <div className="mt-1 text-2xl font-bold text-rose-600">
+              {stats.reduce((sum, s) => sum + (s.ncs_count || 0), 0)}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {stats.reduce((sum, s) => sum + (s.capas_count || 0), 0)}{" "}
+              {isEn ? "CAPA records" : "phiếu CAPA"}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs font-semibold uppercase text-slate-500">
@@ -221,7 +278,16 @@ export function PlatformTenantGate({
               stats.map((row) => (
                 <tr key={row.tenant_id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-3 font-mono font-bold text-emerald-700">{row.tenant_code}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{row.tenant_name}</td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">
+                    <div>
+                      <AutoText text={row.tenant_name} />
+                    </div>
+                    {row.sector_name && (
+                      <div className="mt-0.5 text-[11px] font-medium text-emerald-700">
+                        <AutoText text={row.sector_name} />
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-slate-700 font-medium">{renderMetricCell(row)}</td>
                   <td className="px-4 py-3 text-slate-600">
                     {t("shell_ext.accounts_count", { count: row.users_count })}

@@ -240,3 +240,21 @@ def test_tc_ag_08_rag_tenant_isolation_and_superseded_removal(wave3_client: Test
     )
     s1_after = wave3_client.post("/api/v1/ai/suggestions", json={"prompt": "Nhiệt độ kho lạnh là bao nhiêu?"}, headers=h1).json()
     assert s1_after["has_sufficient_evidence"] is False
+
+    # EDIT decision & GET /ai/suggestions audit log (AG-14)
+    s1_edit = wave3_client.post(
+        f"/api/v1/ai/suggestions/{s1['suggestion_id']}/decision",
+        json={"decision": "EDIT", "edited_text": "Nhiệt độ kho lạnh phải <= -18°C, kiểm tra mỗi 2 giờ.", "reason": "Bổ sung tần suất"},
+        headers=h1,
+    )
+    assert s1_edit.status_code == 200
+    assert s1_edit.json()["decision"] == "EDIT"
+
+    logs_t1 = wave3_client.get("/api/v1/ai/suggestions", headers=h1)
+    assert logs_t1.status_code == 200
+    assert any(item["suggestion_id"] == s1["suggestion_id"] and item["decision"]["decision"] == "EDIT" for item in logs_t1.json())
+
+    # Tenant 2 cannot see Tenant 1's AI logs
+    logs_t2 = wave3_client.get("/api/v1/ai/suggestions", headers=h2)
+    assert logs_t2.status_code == 200
+    assert all(item["suggestion_id"] != s1["suggestion_id"] for item in logs_t2.json())

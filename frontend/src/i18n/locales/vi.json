@@ -96,7 +96,7 @@
     "dashboard": "Dashboard & Cảnh báo",
     "organization": "Tổ chức & Đội ATTP",
     "documents": "Tài liệu & Hồ sơ",
-    "forms": "Biểu mẫu (Form Builder)",
+    "forms": "Biểu mẫu",
     "prp": "PRP / GMP / SSOP",
     "haccp": "HACCP & Giám sát CCP",
     "capa": "NC & CAPA",
@@ -196,19 +196,19 @@
     },
     "organization": {
       "title": "Tổ chức, Bối cảnh & Đội An Toàn Thực Phẩm",
-      "description": "Quản lý chính sách, mục tiêu chất lượng, bối cảnh tổ chức (Điều 4), Đội ATTP (Điều 5.3), nhân sự & doanh nghiệp."
+      "description": "Quản lý bối cảnh tổ chức, Đội ATTP, nhân sự & doanh nghiệp."
     },
     "documents": {
-      "title": "Kiểm Soát Tài Liệu & Hồ Sơ (Điều 7.5)",
+      "title": "Kiểm Soát Tài Liệu & Hồ Sơ",
       "description": "Soạn thảo, rà soát, phê duyệt, ban hành SOP/biểu mẫu và kiểm soát phiên bản hiệu lực."
     },
     "forms": {
-      "title": "Quản Lý Biểu Mẫu Động (Form Builder)",
+      "title": "Quản Lý Biểu Mẫu Động",
       "description": "Phân loại theo từng nhóm nghiệp vụ, tạo mới, chỉnh sửa, điền phiếu và xuất PDF chuẩn ISO 22000."
     },
     "prp": {
       "title": "Chương Trình Tiên Quyết (PRP / GMP / SSOP)",
-      "description": "Thiết lập và ghi nhận checklist vệ sinh nhà xưởng, thiết bị, nhân sự hằng ngày theo Điều 8.2."
+      "description": "Thiết lập và ghi nhận checklist vệ sinh nhà xưởng, thiết bị, nhân sự hằng ngày."
     },
     "haccp": {
       "title": "Quản Lý Kế Hoạch HACCP, Mối Nguy & Giám Sát CCP",
@@ -220,7 +220,7 @@
     },
     "audits": {
       "title": "Đánh Giá Nội Bộ & Quản Lý Đào Tạo",
-      "description": "Lập kế hoạch đánh giá nội bộ (Điều 9.2), ghi nhận phát hiện và quản lý năng lực đào tạo (Điều 7.2)."
+      "description": "Lập kế hoạch đánh giá nội bộ, ghi nhận phát hiện và quản lý năng lực đào tạo."
     }
   }
 }

@@ -18,6 +18,7 @@ import {
   Printer,
   Clock,
   ShieldAlert,
+  Trash2,
 } from "lucide-react";
 
 interface SafetyEventItem {
@@ -50,6 +51,23 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
   const [subEndpoint, setSubEndpoint] = useState("");
   const [subLabel, setSubLabel] = useState("Web / Webhook QA");
   const [submittingSub, setSubmittingSub] = useState(false);
+  const [subscriptions, setSubscriptions] = useState<
+    Array<{
+      subscription_id: string;
+      device_label?: string | null;
+      endpoint: string;
+      created_at?: string | null;
+    }>
+  >([]);
+
+  const loadSubscriptions = async () => {
+    try {
+      const res = await api.get("/notifications/subscriptions");
+      setSubscriptions(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      // keep silent if unauthorized
+    }
+  };
 
   const loadAlerts = async () => {
     setLoading(true);
@@ -69,6 +87,12 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
   useEffect(() => {
     void loadAlerts();
   }, [severityFilter, statusFilter]);
+
+  useEffect(() => {
+    if (showSubPanel) {
+      void loadSubscriptions();
+    }
+  }, [showSubPanel]);
 
   const handleAck = async (eventId: string) => {
     try {
@@ -110,8 +134,14 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
 
   const handleRetryOutbox = async () => {
     try {
-      const res = await api.post<{ retried?: number; sent?: number }>("/alerts/outbox/retry");
-      toast.success(`Đã thử gửi lại Outbox (${res.data?.sent ?? res.data?.retried ?? 0} bản tin).`);
+      const res = await api.post<{ retried_count?: number; sent_count?: number; failed_count?: number }>("/alerts/outbox/retry");
+      const sent = res.data?.sent_count ?? res.data?.retried_count ?? 0;
+      const failed = res.data?.failed_count ?? 0;
+      if (failed > 0) {
+        toast.warning(`Outbox: đã gửi ${sent} bản tin, thất bại ${failed} bản tin (kiểm tra lại Webhook URL).`);
+      } else {
+        toast.success(`Đã xử lý hàng đợi Outbox (${sent} bản tin đã gửi).`);
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || "Không thể thử lại hàng đợi thông báo.");
     }
@@ -131,11 +161,21 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
       });
       toast.success("Đã đăng ký kênh nhận cảnh báo 3 cấp.");
       setSubEndpoint("");
-      setShowSubPanel(false);
+      await loadSubscriptions();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || "Không thể đăng ký kênh thông báo.");
     } finally {
       setSubmittingSub(false);
+    }
+  };
+
+  const handleDeleteSubscription = async (id: string) => {
+    try {
+      await api.delete(`/notifications/subscriptions/${id}`);
+      toast.success("Đã xóa kênh nhận thông báo.");
+      await loadSubscriptions();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Không thể xóa kênh nhận thông báo.");
     }
   };
 
@@ -205,37 +245,95 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
         </div>
 
         {showSubPanel && (
-          <form
-            onSubmit={handleSaveSubscription}
-            className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
-          >
-            <div>
-              <Label className="text-xs font-bold text-slate-800">Nhãn thiết bị / Kênh</Label>
-              <Input
-                value={subLabel}
-                onChange={(e) => setSubLabel(e.target.value)}
-                placeholder="VD: Webhook Zalo OA / QA Browser"
-                className="mt-1 bg-white text-xs"
-              />
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-3">
+            <div className="text-xs text-blue-900">
+              {isEn ? (
+                <>
+                  <strong>Quick Guide:</strong> Any account (Admin or Staff) can register an enterprise alert channel (Telegram/Zalo/n8n/Teams Webhook or Push Endpoint). Clicking <strong>Retry Outbox</strong> dispatches JSON alerts to active <code>https://...</code> endpoints.
+                </>
+              ) : (
+                <>
+                  <strong>Hướng dẫn nhanh:</strong> Mọi tài khoản (Admin hoặc Nhân sự) đều có thể tự đăng ký kênh nhận cảnh báo 3 cấp của doanh nghiệp (Webhook Telegram/Zalo/n8n/Teams hoặc Push Endpoint). Khi bấm <strong>Gửi lại Outbox</strong>, hệ thống sẽ đẩy JSON cảnh báo tới các đường dẫn <code>https://...</code> đang hoạt động.
+                </>
+              )}
             </div>
-            <div>
-              <Label className="text-xs font-bold text-slate-800">Endpoint URL (Webhook / Push)</Label>
-              <Input
-                value={subEndpoint}
-                onChange={(e) => setSubEndpoint(e.target.value)}
-                placeholder="https://..."
-                className="mt-1 bg-white text-xs"
-              />
+            <form
+              onSubmit={handleSaveSubscription}
+              className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
+            >
+              <div>
+                <Label className="text-xs font-bold text-slate-800">
+                  {isEn ? "Device / Channel Label" : "Nhãn thiết bị / Kênh"}
+                </Label>
+                <Input
+                  value={subLabel}
+                  onChange={(e) => setSubLabel(e.target.value)}
+                  placeholder={isEn ? "e.g. QA Webhook / Browser" : "VD: Webhook Zalo OA / QA Browser"}
+                  className="mt-1 bg-white text-xs"
+                />
+              </div>
+              <div>
+                <Label className="text-xs font-bold text-slate-800">Endpoint URL (Webhook / Push)</Label>
+                <Input
+                  value={subEndpoint}
+                  onChange={(e) => setSubEndpoint(e.target.value)}
+                  placeholder="https://..."
+                  className="mt-1 bg-white text-xs"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={submittingSub} className="bg-blue-600 hover:bg-blue-700 text-white text-xs">
+                  {submittingSub
+                    ? isEn ? "Saving..." : "Đang lưu..."
+                    : isEn ? "Register Channel" : "Đăng ký kênh"}
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setShowSubPanel(false)} className="text-xs">
+                  {isEn ? "Close" : "Đóng"}
+                </Button>
+              </div>
+            </form>
+
+            <div className="space-y-1.5 pt-2 border-t border-blue-200/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+                {isEn
+                  ? `Registered Channels (${subscriptions.length})`
+                  : `Kênh đã đăng ký (${subscriptions.length})`}
+              </div>
+              {subscriptions.length === 0 ? (
+                <p className="text-xs text-slate-600">
+                  {isEn
+                    ? "No notification channels registered yet."
+                    : "Chưa có kênh nhận thông báo nào được đăng ký."}
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {subscriptions.map((sub) => (
+                    <div
+                      key={sub.subscription_id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-900 truncate">
+                          {sub.device_label || (isEn ? "Notification Channel" : "Kênh thông báo")}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-500 truncate">{sub.endpoint}</div>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeleteSubscription(sub.subscription_id)}
+                        className="h-7 px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 shrink-0"
+                        title={isEn ? "Remove channel" : "Xóa kênh"}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={submittingSub} className="bg-blue-600 hover:bg-blue-700 text-white text-xs">
-                {submittingSub ? "Đang lưu..." : "Đăng ký kênh"}
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setShowSubPanel(false)} className="text-xs">
-                Đóng
-              </Button>
-            </div>
-          </form>
+          </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -244,10 +342,10 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
             onChange={(e) => setSeverityFilter(e.target.value)}
             className="rounded-lg border bg-background px-3 py-1.5 text-xs font-medium"
           >
-            <option value="ALL">Tất cả mức độ</option>
-            <option value="1">Mức 1 — Cảnh báo sớm</option>
-            <option value="2">Mức 2 — Vượt ngưỡng CCP</option>
-            <option value="3">Mức 3 — Khẩn cấp / Leo thang</option>
+            <option value="ALL">{isEn ? "All levels" : "Tất cả mức độ"}</option>
+            <option value="1">{isEn ? "Level 1 — Early Warning" : "Mức 1 — Cảnh báo sớm"}</option>
+            <option value="2">{isEn ? "Level 2 — CCP Limit Breach" : "Mức 2 — Vượt ngưỡng CCP"}</option>
+            <option value="3">{isEn ? "Level 3 — Critical / Escalated" : "Mức 3 — Khẩn cấp / Leo thang"}</option>
           </select>
           <select
             value={statusFilter}

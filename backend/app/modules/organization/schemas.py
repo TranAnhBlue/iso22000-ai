@@ -279,9 +279,38 @@ class FoodSafetyTeamMemberResponse(FoodSafetyTeamMemberBase):
 
 # ==================== WAVE 1: TENANTS, SITES, LINES, SHIFTS & MEMBERSHIPS ====================
 
+class ProductionSectorCreate(BaseModel):
+    sector_code: str = Field(..., min_length=2, max_length=50)
+    sector_name: str = Field(..., min_length=2, max_length=255)
+    description: Optional[str] = None
+    default_iso_scope: Optional[str] = None
+    is_active: bool = True
+
+
+class ProductionSectorUpdate(BaseModel):
+    sector_name: Optional[str] = None
+    description: Optional[str] = None
+    default_iso_scope: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class ProductionSectorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    sector_id: uuid.UUID
+    sector_code: str
+    sector_name: str
+    description: Optional[str] = None
+    default_iso_scope: Optional[str] = None
+    is_active: bool
+    created_at: Optional[datetime] = None
+
+
 class TenantCreate(BaseModel):
     tenant_code: str = Field(..., min_length=2, max_length=50)
     tenant_name: str = Field(..., min_length=2, max_length=255)
+    sector_id: Optional[uuid.UUID] = None
+    sector_name: Optional[str] = None
     tax_code: Optional[str] = None
     address: Optional[str] = None
     iso_scope: Optional[str] = None
@@ -289,6 +318,8 @@ class TenantCreate(BaseModel):
 
 class TenantUpdate(BaseModel):
     tenant_name: Optional[str] = None
+    sector_id: Optional[uuid.UUID] = None
+    sector_name: Optional[str] = None
     tax_code: Optional[str] = None
     address: Optional[str] = None
     iso_scope: Optional[str] = None
@@ -301,6 +332,8 @@ class TenantOut(BaseModel):
     tenant_id: uuid.UUID
     tenant_code: str
     tenant_name: str
+    sector_id: Optional[uuid.UUID] = None
+    sector_name: Optional[str] = None
     tax_code: Optional[str] = None
     address: Optional[str] = None
     iso_scope: Optional[str] = None

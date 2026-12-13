@@ -231,7 +231,11 @@ def update_user(
     ctx: AuthContext = Depends(require_permissions("user:manage", "tenant:manage")),
 ):
     """Cập nhật thông tin và phân quyền người dùng."""
-    user = db.query(User).filter(User.user_id == user_id).first()
+    try:
+        u_uuid = uuid.UUID(str(user_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Mã người dùng không hợp lệ")
+    user = db.query(User).filter(User.user_id == u_uuid).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
 

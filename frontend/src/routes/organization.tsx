@@ -6,6 +6,7 @@ import { ApiConnectorsPanel } from "@/components/organization/ApiConnectorsPanel
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CrudTable, Pill, type CrudField } from "@/components/CrudTable";
+import { AutoText } from "@/lib/autoTranslate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -194,7 +195,8 @@ function getContextRiskBadge(score: number, t: TFunction) {
 }
 
 function Org() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.toLowerCase().startsWith("en");
   const { canEdit, isPlatformAdmin, isTenantAdmin } = useModuleAccess();
   const [activeTab, setActiveTab] = useState<
     | "users"
@@ -207,10 +209,20 @@ function Org() {
     | "connectors"
   >(isPlatformAdmin ? "tenants" : isTenantAdmin ? "users" : "food_safety_team");
   const [tenants, setTenants] = useState<any[]>([]);
+  const [sectors, setSectors] = useState<any[]>([]);
+  const [sectorModalOpen, setSectorModalOpen] = useState(false);
+  const [editingSector, setEditingSector] = useState<any | null>(null);
+  const [sectorForm, setSectorForm] = useState({
+    sector_code: "",
+    sector_name: "",
+    description: "",
+    default_iso_scope: "",
+  });
   const [tenantModalOpen, setTenantModalOpen] = useState(false);
   const [tenantForm, setTenantForm] = useState({
     tenant_code: "",
     tenant_name: "",
+    sector_id: "",
     tax_code: "",
     address: "",
     iso_scope: "",
@@ -397,10 +409,15 @@ function Org() {
 
       if (isPlatformAdmin) {
         try {
-          const tenantsRes = await api.get("/organization/tenants");
+          const [tenantsRes, sectorsRes] = await Promise.all([
+            api.get("/organization/tenants"),
+            api.get("/organization/sectors?include_inactive=true"),
+          ]);
           setTenants(tenantsRes.data || []);
+          setSectors(Array.isArray(sectorsRes.data) ? sectorsRes.data : []);
         } catch {
           setTenants([]);
+          setSectors([]);
         }
       }
     } catch (err) {
@@ -464,7 +481,45 @@ function Org() {
       passwordChecklist: true,
     },
     { key: "dept", label: t("org_ext.user_dept"), type: "select", options: deptNames, hideInTable: true },
-    { key: "role", label: t("org_ext.user_role"), type: "select", options: STANDARD_ROLES },
+    {
+      key: "role",
+      label: t("org_ext.user_role"),
+      type: "select",
+      options: STANDARD_ROLES,
+      render: (v: string, row: any) => {
+        const code = String(row?.role_code || v || "").toLowerCase().trim();
+        const roleLabels: Record<string, string> = isEn
+          ? {
+              platform_admin: "Platform Admin",
+              tenant_admin: "Enterprise Admin",
+              admin: "Enterprise Admin",
+              management: "Executive Management",
+              qa_lead: "QA / FSMS Team Lead",
+              qc: "QC Inspector",
+              operator: "Line Operator",
+              internal_auditor: "Internal Auditor",
+              trainer: "Training Coordinator",
+              user: "Staff",
+            }
+          : {
+              platform_admin: "Admin Tổng",
+              tenant_admin: "Admin Doanh nghiệp",
+              admin: "Admin Doanh nghiệp",
+              management: "Ban Giám Đốc",
+              qa_lead: "Trưởng nhóm ATTP / QA",
+              qc: "Nhân viên QC",
+              operator: "Nhân viên vận hành",
+              internal_auditor: "Đánh giá viên nội bộ",
+              trainer: "Phụ trách đào tạo",
+              user: "Nhân viên",
+            };
+        return (
+          <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+            {roleLabels[code] || v || "—"}
+          </span>
+        );
+      },
+    },
     {
       key: "tenant_code",
       label: t("org_ext.user_tenant"),
@@ -472,7 +527,7 @@ function Org() {
       render: (_v: any, row: any) =>
         row.tenant_code ? (
           <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-200 whitespace-nowrap">
-            {row.tenant_code} — {row.tenant_name}
+            {row.tenant_code} — <AutoText text={row.tenant_name} />
           </span>
         ) : (
           <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700 border border-purple-200 whitespace-nowrap">
@@ -525,21 +580,34 @@ function Org() {
     },
     {
       key: "allowed_modules",
-      label: "Phân hệ được phép sử dụng (Module Licensing)",
+      label: isEn ? "Allowed Modules" : "Phân hệ được phép sử dụng",
       type: "multiselect",
       hideInTable: true,
       options: ["dashboard", "organization", "documents", "forms", "prp", "haccp", "capa", "audits"],
-      optionLabels: {
-        dashboard: "Dashboard & Cảnh báo",
-        organization: "Tổ chức & Đội ATTP",
-        documents: "Tài liệu & Hồ sơ",
-        forms: "Biểu mẫu (Form Builder)",
-        prp: "PRP / GMP / SSOP",
-        haccp: "HACCP & Giám sát CCP",
-        capa: "NC & CAPA",
-        audits: "Đánh giá & Đào tạo",
-      },
-      helperText: "Bỏ trống tất cả = Toàn quyền theo vai trò mặc định. Chọn cụ thể các phân hệ để giới hạn gói sử dụng cho tài khoản này.",
+      optionLabels: isEn
+        ? {
+            dashboard: "Dashboard & Alerts",
+            organization: "Organization & FS Team",
+            documents: "Documents & Records",
+            forms: "Dynamic Forms",
+            prp: "PRP / GMP / SSOP",
+            haccp: "HACCP & CCP Monitoring",
+            capa: "NC & CAPA",
+            audits: "Audits & Training",
+          }
+        : {
+            dashboard: "Dashboard & Cảnh báo",
+            organization: "Tổ chức & Đội ATTP",
+            documents: "Tài liệu & Hồ sơ",
+            forms: "Biểu mẫu",
+            prp: "PRP / GMP / SSOP",
+            haccp: "HACCP & Giám sát CCP",
+            capa: "NC & CAPA",
+            audits: "Đánh giá & Đào tạo",
+          },
+      helperText: isEn
+        ? "Leave all unchecked = full access per default role. Check specific modules to restrict this account."
+        : "Bỏ trống tất cả = Toàn quyền theo vai trò mặc định. Chọn cụ thể các phân hệ để giới hạn gói sử dụng cho tài khoản này.",
     },
   ];
 
@@ -1656,9 +1724,6 @@ function Org() {
           >
             <Users className="h-4 w-4 text-purple-600 shrink-0" />
             <span>{t("org.tab_hr")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-mono font-medium">
-              {t("org_ext.tab_hr_badge")}
-            </span>
           </button>
 
           <button
@@ -1676,9 +1741,6 @@ function Org() {
           >
             <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0" />
             <span>{t("org.tab_fst")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-mono font-medium">
-              {t("org_ext.tab_fst_badge")}
-            </span>
           </button>
 
           <button
@@ -1696,9 +1758,6 @@ function Org() {
           >
             <Compass className="h-4 w-4 text-teal-600 shrink-0" />
             <span>{t("org_ext.tab_context_risks")}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-mono font-medium">
-              {t("org_ext.tab_context_risks_badge")}
-            </span>
           </button>
 
           <button
@@ -1872,14 +1931,25 @@ function Org() {
                         {tn.tenant_code}
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                        <div>{tn.tenant_name}</div>
-                        {tn.address && <div className="text-xs text-slate-500">{tn.address}</div>}
+                        <div>
+                          <AutoText text={tn.tenant_name} />
+                        </div>
+                        {tn.sector_name && (
+                          <span className="mt-1 inline-flex items-center rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <AutoText text={tn.sector_name} />
+                          </span>
+                        )}
+                        {tn.address && (
+                          <div className="text-xs text-slate-500 mt-0.5">
+                            <AutoText text={tn.address} />
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                         {tn.tax_code || "—"}
                       </td>
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-sm whitespace-normal break-words">
-                        {tn.iso_scope || "—"}
+                        {tn.iso_scope ? <AutoText text={tn.iso_scope} /> : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <Pill
@@ -1966,6 +2036,36 @@ function Org() {
                     />
                   </div>
                   <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {isEn ? "Production Sector" : "Lĩnh vực sản xuất"}
+                    </label>
+                    <select
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm"
+                      value={tenantForm.sector_id}
+                      onChange={(e) => {
+                        const secId = e.target.value;
+                        const matched = sectors.find((s) => s.sector_id === secId);
+                        setTenantForm({
+                          ...tenantForm,
+                          sector_id: secId,
+                          iso_scope:
+                            !tenantForm.iso_scope && matched?.default_iso_scope
+                              ? matched.default_iso_scope
+                              : tenantForm.iso_scope,
+                        });
+                      }}
+                    >
+                      <option value="">
+                        {isEn ? "-- Select production sector --" : "-- Chọn lĩnh vực sản xuất --"}
+                      </option>
+                      {sectors.map((s) => (
+                        <option key={s.sector_id} value={s.sector_id}>
+                          {s.sector_name} ({s.sector_code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
                     <label className="block text-xs font-medium mb-1">{t("org_ext.tenants_label_tax")}</label>
                     <Input
                       placeholder={t("org_ext.tenants_ph_tax")}
@@ -2003,12 +2103,16 @@ function Org() {
                         return;
                       }
                       try {
-                        await api.post("/organization/tenants", tenantForm);
+                        await api.post("/organization/tenants", {
+                          ...tenantForm,
+                          sector_id: tenantForm.sector_id || null,
+                        });
                         toast.success(t("org_ext.tenants_toast_created"));
                         setTenantModalOpen(false);
                         setTenantForm({
                           tenant_code: "",
                           tenant_name: "",
+                          sector_id: "",
                           tax_code: "",
                           address: "",
                           iso_scope: "",
@@ -2061,11 +2165,15 @@ function Org() {
                   return (
                     <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3 space-y-2">
                       <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        Tài khoản đã gán Admin DN ({assignedAdmins.length})
+                        {isEn
+                          ? `Assigned Enterprise Admins (${assignedAdmins.length})`
+                          : `Tài khoản đã gán Admin DN (${assignedAdmins.length})`}
                       </div>
                       {assignedAdmins.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                          Chưa có tài khoản nào được gán làm Admin cho doanh nghiệp này.
+                          {isEn
+                            ? "No accounts assigned as Enterprise Admin for this enterprise yet."
+                            : "Chưa có tài khoản nào được gán làm Admin cho doanh nghiệp này."}
                         </p>
                       ) : (
                         <div className="space-y-1.5 max-h-36 overflow-y-auto">
@@ -2119,6 +2227,204 @@ function Org() {
                     }}
                   >
                     {t("org_ext.tenants_btn_confirm_assign")}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+          {/* Quản lý Danh mục Lĩnh vực sản xuất (Admin Tổng) */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {isEn ? "Production Sectors Catalog (Platform Admin)" : "Danh mục Lĩnh vực Sản xuất (Admin Tổng)"}
+                </h4>
+                <p className="text-xs text-slate-500">
+                  {isEn
+                    ? "Manage food production sectors & default ISO 22000 scopes without hardcoding."
+                    : "Quản lý danh mục lĩnh vực sản xuất và phạm vi ISO 22000 mặc định để tái sử dụng khi tạo doanh nghiệp mới."}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setEditingSector(null);
+                  setSectorForm({
+                    sector_code: "",
+                    sector_name: "",
+                    description: "",
+                    default_iso_scope: "",
+                  });
+                  setSectorModalOpen(true);
+                }}
+                className="gap-1.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {isEn ? "Add Sector" : "Thêm lĩnh vực"}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {sectors.map((sec) => (
+                <div
+                  key={sec.sector_id}
+                  className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                        {sec.sector_code}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                        <AutoText text={sec.sector_name} />
+                      </span>
+                    </div>
+                    {sec.description && (
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                        <AutoText text={sec.description} />
+                      </p>
+                    )}
+                    {sec.default_iso_scope && (
+                      <p className="text-[11px] text-slate-500 italic">
+                        {isEn ? "Default scope:" : "Phạm vi mẫu:"} <AutoText text={sec.default_iso_scope} />
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSector(sec);
+                        setSectorForm({
+                          sector_code: sec.sector_code,
+                          sector_name: sec.sector_name,
+                          description: sec.description || "",
+                          default_iso_scope: sec.default_iso_scope || "",
+                        });
+                        setSectorModalOpen(true);
+                      }}
+                      className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                      title={isEn ? "Edit" : "Sửa"}
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(isEn ? `Delete sector ${sec.sector_name}?` : `Xóa lĩnh vực ${sec.sector_name}?`)) return;
+                        try {
+                          await api.delete(`/organization/sectors/${sec.sector_id}`);
+                          toast.success(isEn ? "Sector deleted" : "Đã xóa lĩnh vực sản xuất");
+                          fetchData();
+                        } catch (err: any) {
+                          toast.error(extractApiError(err, isEn ? "Failed to delete sector" : "Không thể xóa lĩnh vực"));
+                        }
+                      }}
+                      className="rounded p-1 text-slate-500 hover:bg-rose-100 hover:text-rose-700"
+                      title={isEn ? "Delete" : "Xóa"}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {sectorModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-base">
+                    {editingSector
+                      ? isEn ? "Edit Production Sector" : "Chỉnh sửa Lĩnh vực Sản xuất"
+                      : isEn ? "Create Production Sector" : "Thêm Lĩnh vực Sản xuất Mới"}
+                  </h4>
+                  <button onClick={() => setSectorModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {isEn ? "Sector Code *" : "Mã lĩnh vực *"}
+                    </label>
+                    <Input
+                      disabled={!!editingSector}
+                      placeholder="VD: SECTOR-DAIRY"
+                      value={sectorForm.sector_code}
+                      onChange={(e) => setSectorForm({ ...sectorForm, sector_code: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {isEn ? "Sector Name *" : "Tên lĩnh vực *"}
+                    </label>
+                    <Input
+                      placeholder="VD: Sữa & Đồ uống"
+                      value={sectorForm.sector_name}
+                      onChange={(e) => setSectorForm({ ...sectorForm, sector_name: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {isEn ? "Description" : "Mô tả ngắn"}
+                    </label>
+                    <Input
+                      placeholder="VD: Chế biến sữa thanh trùng, tiệt trùng..."
+                      value={sectorForm.description}
+                      onChange={(e) => setSectorForm({ ...sectorForm, description: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      {isEn ? "Default ISO 22000 Scope" : "Phạm vi ISO 22000 mặc định"}
+                    </label>
+                    <Input
+                      placeholder="VD: Sản xuất & đóng gói sản phẩm từ sữa"
+                      value={sectorForm.default_iso_scope}
+                      onChange={(e) => setSectorForm({ ...sectorForm, default_iso_scope: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setSectorModalOpen(false)}>
+                    {isEn ? "Cancel" : "Hủy"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={async () => {
+                      if (!sectorForm.sector_code.trim() || !sectorForm.sector_name.trim()) {
+                        toast.error(isEn ? "Sector code and name are required." : "Vui lòng nhập mã và tên lĩnh vực.");
+                        return;
+                      }
+                      try {
+                        if (editingSector) {
+                          await api.put(`/organization/sectors/${editingSector.sector_id}`, {
+                            sector_name: sectorForm.sector_name.trim(),
+                            description: sectorForm.description.trim() || null,
+                            default_iso_scope: sectorForm.default_iso_scope.trim() || null,
+                          });
+                          toast.success(isEn ? "Sector updated" : "Đã cập nhật lĩnh vực sản xuất");
+                        } else {
+                          await api.post("/organization/sectors", {
+                            sector_code: sectorForm.sector_code.trim(),
+                            sector_name: sectorForm.sector_name.trim(),
+                            description: sectorForm.description.trim() || null,
+                            default_iso_scope: sectorForm.default_iso_scope.trim() || null,
+                          });
+                          toast.success(isEn ? "Sector created" : "Đã thêm lĩnh vực sản xuất mới");
+                        }
+                        setSectorModalOpen(false);
+                        fetchData();
+                      } catch (err: any) {
+                        toast.error(extractApiError(err, isEn ? "Failed to save sector" : "Không thể lưu lĩnh vực"));
+                      }
+                    }}
+                  >
+                    {isEn ? "Save" : "Lưu"}
                   </Button>
                 </div>
               </div>
@@ -2185,21 +2491,54 @@ function Org() {
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-muted-foreground block">Vai trò (Role)</span>
-                    <span className="font-semibold text-foreground">{viewingUser.role} ({viewingUser.role_code})</span>
+                    <span className="text-muted-foreground block">{isEn ? "Role" : "Vai trò"}</span>
+                    <span className="font-semibold text-foreground">
+                      {(isEn
+                        ? ({
+                            platform_admin: "Platform Admin",
+                            tenant_admin: "Enterprise Admin",
+                            admin: "Enterprise Admin",
+                            management: "Executive Management",
+                            qa_lead: "QA / FSMS Team Lead",
+                            qc: "QC Inspector",
+                            operator: "Line Operator",
+                            internal_auditor: "Internal Auditor",
+                            trainer: "Training Coordinator",
+                          } as Record<string, string>)
+                        : ({
+                            platform_admin: "Admin Tổng",
+                            tenant_admin: "Admin Doanh nghiệp",
+                            admin: "Admin Doanh nghiệp",
+                            management: "Ban Giám Đốc",
+                            qa_lead: "Trưởng nhóm ATTP / QA",
+                            qc: "Nhân viên QC",
+                            operator: "Nhân viên vận hành",
+                            internal_auditor: "Đánh giá viên nội bộ",
+                            trainer: "Phụ trách đào tạo",
+                          } as Record<string, string>)
+                      )[String(viewingUser.role_code || "").toLowerCase()] || viewingUser.role}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block">Trạng thái</span>
+                    <span className="text-muted-foreground block">{isEn ? "Status" : "Trạng thái"}</span>
                     <span className="font-semibold text-foreground">{viewingUser.status}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block">Phòng ban</span>
-                    <span className="font-semibold text-foreground">{viewingUser.dept || "—"}</span>
+                    <span className="text-muted-foreground block">{isEn ? "Department" : "Phòng ban"}</span>
+                    <span className="font-semibold text-foreground">
+                      {viewingUser.dept ? <AutoText text={viewingUser.dept} /> : "—"}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block">Doanh nghiệp</span>
+                    <span className="text-muted-foreground block">{isEn ? "Enterprise" : "Doanh nghiệp"}</span>
                     <span className="font-semibold text-foreground">
-                      {viewingUser.tenant_code ? `${viewingUser.tenant_code} — ${viewingUser.tenant_name}` : "Quản trị Nền tảng"}
+                      {viewingUser.tenant_code ? (
+                        <>
+                          {viewingUser.tenant_code} — <AutoText text={viewingUser.tenant_name} />
+                        </>
+                      ) : (
+                        isEn ? "Platform Administration" : "Quản trị Nền tảng"
+                      )}
                     </span>
                   </div>
                   <div>
@@ -2207,11 +2546,13 @@ function Org() {
                     <span className="font-semibold text-foreground">{viewingUser.email || "—"}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block">Số điện thoại</span>
+                    <span className="text-muted-foreground block">{isEn ? "Phone" : "Số điện thoại"}</span>
                     <span className="font-semibold text-foreground">{viewingUser.phone || "—"}</span>
                   </div>
                   <div className="col-span-2 pt-1 border-t">
-                    <span className="text-muted-foreground block mb-1.5">Phân hệ được phép sử dụng (Module Licensing)</span>
+                    <span className="text-muted-foreground block mb-1.5">
+                      {isEn ? "Allowed Modules" : "Phân hệ được phép sử dụng"}
+                    </span>
                     {Array.isArray(viewingUser.allowed_modules) && viewingUser.allowed_modules.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {viewingUser.allowed_modules.map((m: string) => (
@@ -2225,14 +2566,14 @@ function Org() {
                       </div>
                     ) : (
                       <span className="inline-flex items-center rounded-md bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold">
-                        Toàn quyền theo vai trò mặc định
+                        {isEn ? "Full access per default role" : "Toàn quyền theo vai trò mặc định"}
                       </span>
                     )}
                   </div>
                 </div>
                 <div className="flex justify-end pt-2">
                   <Button variant="outline" size="sm" onClick={() => setViewingUser(null)}>
-                    Đóng
+                    {isEn ? "Close" : "Đóng"}
                   </Button>
                 </div>
               </div>

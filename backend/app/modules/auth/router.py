@@ -28,6 +28,20 @@ def get_departments_from_roles(db: Session = Depends(get_db)):
     """Lấy danh sách các phòng ban chuẩn hóa từ bảng departments trong CSDL"""
     return service.get_department_options(db)
 
+@router.get("/tenants")
+def get_public_tenants(db: Session = Depends(get_db)):
+    """Lấy danh sách doanh nghiệp đang hoạt động để chọn khi đăng ký tài khoản."""
+    from app.modules.organization.models import Tenant
+    rows = db.query(Tenant).filter(Tenant.status == "ACTIVE").order_by(Tenant.tenant_code.asc()).all()
+    return [
+        {
+            "tenant_id": str(t.tenant_id),
+            "tenant_code": t.tenant_code,
+            "tenant_name": t.tenant_name,
+        }
+        for t in rows
+    ]
+
 @router.post("/register", response_model=RegistrationRequestResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
     return service.register_user(db, payload)

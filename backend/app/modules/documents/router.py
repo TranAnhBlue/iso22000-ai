@@ -1587,6 +1587,20 @@ def update_document(
     db.add(approval_rec)
     db.commit()
     db.refresh(doc)
+    try:
+        from app.modules.ingestion.rag_service import index_document_chunks
+        index_document_chunks(
+            db,
+            tenant_id=doc.tenant_id,
+            document_id=doc.document_id,
+            doc_code=doc.doc_code,
+            doc_title=doc.doc_title,
+            version=doc.current_version or "1.0",
+            content=doc.content or doc.doc_title,
+            is_effective=(doc.status in {"APPROVED", "EFFECTIVE"}),
+        )
+    except Exception:
+        pass
 
     return DocumentResponse.model_validate(doc)
 
@@ -1623,6 +1637,20 @@ def approve_document(
     db.add(approval_rec)
     db.commit()
     db.refresh(doc)
+    try:
+        from app.modules.ingestion.rag_service import index_document_chunks
+        index_document_chunks(
+            db,
+            tenant_id=doc.tenant_id,
+            document_id=doc.document_id,
+            doc_code=doc.doc_code,
+            doc_title=doc.doc_title,
+            version=doc.current_version or "1.0",
+            content=doc.content or doc.doc_title,
+            is_effective=True,
+        )
+    except Exception:
+        pass
     return DocumentResponse.model_validate(doc)
 
 @router.get("/{document_id}/history", response_model=List[DocumentApprovalResponse])
@@ -2064,6 +2092,20 @@ def approve_document_revision(
 
     db.commit()
     db.refresh(rev)
+    try:
+        from app.modules.ingestion.rag_service import index_document_chunks
+        index_document_chunks(
+            db,
+            tenant_id=doc.tenant_id,
+            document_id=doc.document_id,
+            doc_code=doc.doc_code,
+            doc_title=doc.doc_title,
+            version=rev.version or doc.current_version or "1.0",
+            content=doc.content or doc.doc_title,
+            is_effective=True,
+        )
+    except Exception:
+        pass
     return DocumentRevisionResponse.model_validate(rev)
 
 

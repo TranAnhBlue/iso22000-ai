@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
@@ -47,6 +48,18 @@ class PushSubscriptionRequest(BaseModel):
     p256dh: Optional[str] = None
     auth_key: Optional[str] = None
     device_label: Optional[str] = None
+
+
+class NotificationSubscriptionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    subscription_id: uuid.UUID
+    tenant_id: Optional[uuid.UUID] = None
+    user_id: uuid.UUID
+    endpoint: str
+    device_label: Optional[str] = None
+    is_active: bool
+    created_at: Optional[datetime] = None
 
 
 @alerts_router.get("/alerts", response_model=List[SafetyEventOut])
@@ -166,6 +179,20 @@ def run_escalation_check(
     return {"escalated_count": len(escalated_ids), "escalated_event_ids": escalated_ids}
 
 
+@alerts_router.get("/notifications/subscriptions", response_model=List[NotificationSubscriptionOut])
+def list_push_subscriptions(
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Lấy danh sách kênh nhận thông báo đã đăng ký trong phạm vi doanh nghiệp hiện tại."""
+    q = db.query(NotificationSubscription).filter(NotificationSubscription.is_active.is_(True))
+    if ctx.tenant_id:
+        q = q.filter(NotificationSubscription.tenant_id == uuid.UUID(ctx.tenant_id))
+    elif not ctx.is_platform_admin:
+        q = q.filter(NotificationSubscription.user_id == uuid.UUID(ctx.user_id))
+    return q.order_by(NotificationSubscription.created_at.desc()).all()
+
+
 @alerts_router.post("/notifications/subscriptions", status_code=status.HTTP_201_CREATED)
 def register_push_subscription(
     payload: PushSubscriptionRequest,
@@ -189,6 +216,27 @@ def register_push_subscription(
     return {"subscription_id": str(sub.subscription_id), "status": "ACTIVE"}
 
 
+@alerts_router.delete("/notifications/subscriptions/{subscription_id}")
+def delete_push_subscription(
+    subscription_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Xóa kênh nhận thông báo (chủ sở hữu hoặc Admin doanh nghiệp/Admin tổng)."""
+    sub = db.get(NotificationSubscription, subscription_id)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Không tìm thấy kênh nhận thông báo.")
+    if not ctx.is_platform_admin and ctx.tenant_id and sub.tenant_id and str(sub.tenant_id) != ctx.tenant_id:
+        raise HTTPException(status_code=403, detail="Không có quyền xóa kênh của doanh nghiệp khác.")
+    is_owner = str(sub.user_id) == ctx.user_id
+    is_admin = ctx.is_platform_admin or "user:manage" in ctx.permissions or "tenant:manage" in ctx.permissions
+    if not is_owner and not is_admin:
+        raise HTTPException(status_code=403, detail="Chỉ chủ sở hữu hoặc quản trị viên mới được xóa kênh này.")
+    db.delete(sub)
+    db.commit()
+    return {"deleted": True, "subscription_id": str(subscription_id)}
+
+
 @alerts_router.post("/alerts/outbox/retry")
 def retry_failed_outbox(
     db: Session = Depends(get_db),
@@ -199,10 +247,58 @@ def retry_failed_outbox(
         q = q.filter(AlertOutbox.tenant_id == uuid.UUID(ctx.tenant_id))
     items = q.all()
     now = datetime.now(timezone.utc)
+    sent_count = 0
+    failed_count = 0
+
     for item in items:
         item.retry_count += 1
-        item.status = "SENT"
-        item.sent_at = now
-        item.last_error = None
+        subs_q = db.query(NotificationSubscription).filter(NotificationSubscription.is_active.is_(True))
+        if item.tenant_id:
+            subs_q = subs_q.filter(NotificationSubscription.tenant_id == item.tenant_id)
+        http_subs = [
+            s for s in subs_q.all()
+            if s.endpoint and (s.endpoint.startswith("http://") or s.endpoint.startswith("https://"))
+        ]
+
+        if not http_subs:
+            item.status = "SENT"
+            item.sent_at = now
+            item.last_error = None
+            sent_count += 1
+            continue
+
+        ev = db.get(SafetyEvent, item.event_id)
+        payload = {
+            "event_id": str(item.event_id),
+            "severity_level": ev.severity_level if ev else None,
+            "title": ev.title if ev else "Cảnh báo CCP",
+            "description": ev.description if ev else None,
+            "batch_number": ev.batch_number if ev else None,
+            "status": ev.status if ev else "OPEN",
+            "sla_due_at": ev.sla_due_at.isoformat() if ev and ev.sla_due_at else None,
+        }
+        errors: List[str] = []
+        for sub in http_subs:
+            try:
+                resp = httpx.post(sub.endpoint, json=payload, timeout=3.0)
+                if resp.status_code >= 400:
+                    errors.append(f"{sub.device_label or sub.endpoint}: HTTP {resp.status_code}")
+            except Exception as exc:
+                errors.append(f"{sub.device_label or sub.endpoint}: {exc}")
+
+        if errors:
+            item.status = "FAILED"
+            item.last_error = "; ".join(errors)[:500]
+            failed_count += 1
+        else:
+            item.status = "SENT"
+            item.sent_at = now
+            item.last_error = None
+            sent_count += 1
+
     db.commit()
-    return {"retried_count": len(items)}
+    return {
+        "retried_count": len(items),
+        "sent_count": sent_count,
+        "failed_count": failed_count,
+    }

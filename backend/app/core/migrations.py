@@ -40,6 +40,20 @@ MIGRATION_STATEMENTS = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS allowed_modules JSONB;",
+    "ALTER TABLE approved_document_chunks ADD COLUMN IF NOT EXISTS embedding_json JSONB;",
+    """
+    CREATE TABLE IF NOT EXISTS production_sectors (
+        sector_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        sector_code VARCHAR(50) UNIQUE NOT NULL,
+        sector_name VARCHAR(255) NOT NULL,
+        description TEXT,
+        default_iso_scope TEXT,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sector_id UUID;",
+    "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sector_name VARCHAR(255);",
     # Documents columns & approvals migration
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS department VARCHAR(100);",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS standard VARCHAR(100);",

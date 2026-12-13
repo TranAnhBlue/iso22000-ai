@@ -30,6 +30,7 @@ class UserRegisterRequest(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     department: Optional[str] = None
+    tenant_id: Optional[str] = None
 
 class UserLoginRequest(BaseModel):
     username: str = Field(..., min_length=2)

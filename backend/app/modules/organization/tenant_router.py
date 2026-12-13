@@ -15,6 +15,7 @@ from app.modules.organization.models import (
     Membership,
     MembershipRole,
     ProductionLine,
+    ProductionSector,
     Shift,
     Site,
     Tenant,
@@ -25,6 +26,9 @@ from app.modules.organization.schemas import (
     MembershipUpdate,
     ProductionLineCreate,
     ProductionLineOut,
+    ProductionSectorCreate,
+    ProductionSectorOut,
+    ProductionSectorUpdate,
     RoleMigrationReportItem,
     ShiftCreate,
     ShiftOut,
@@ -65,6 +69,102 @@ def _format_membership(m: Membership, user: User) -> MembershipOut:
 
 
 # ==================== PLATFORM ADMIN: TENANTS ====================
+
+
+DEFAULT_SECTORS = [
+    ("SECTOR-SEAFOOD", "Thủy sản", "Chế biến, bảo quản thủy sản và các sản phẩm từ thủy sản", "Chế biến & đóng gói thủy sản đông lạnh"),
+    ("SECTOR-GRAIN", "Lương thực", "Xay xát, chế biến và đóng gói gạo, ngũ cốc, lương thực", "Chế biến & đóng gói lương thực, ngũ cốc"),
+    ("SECTOR-PRODUCE", "Rau củ quả", "Sơ chế, chế biến rau củ quả, trà thảo mộc, nông sản", "Sơ chế, chế biến nông sản & rau củ quả"),
+    ("SECTOR-RTE", "Thực phẩm ăn liền / Đồ hộp", "Chế biến thực phẩm ăn liền, nước yến, đồ hộp, gia vị", "Sản xuất & đóng gói thực phẩm ăn liền"),
+]
+
+
+def _ensure_default_sectors(db: Session) -> None:
+    if db.query(ProductionSector).count() == 0:
+        for code, name, desc, scope in DEFAULT_SECTORS:
+            db.add(
+                ProductionSector(
+                    sector_code=code,
+                    sector_name=name,
+                    description=desc,
+                    default_iso_scope=scope,
+                    is_active=True,
+                )
+            )
+        db.commit()
+
+
+@tenant_router.get("/sectors", response_model=List[ProductionSectorOut])
+def list_production_sectors(
+    include_inactive: bool = False,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Danh sách Lĩnh vực sản xuất (Admin Tổng quản lý, mọi tài khoản có thể tra cứu)."""
+    _ensure_default_sectors(db)
+    q = db.query(ProductionSector)
+    if not include_inactive or not ctx.is_platform_admin:
+        q = q.filter(ProductionSector.is_active.is_(True))
+    return q.order_by(ProductionSector.sector_name.asc()).all()
+
+
+@tenant_router.post("/sectors", response_model=ProductionSectorOut, status_code=status.HTTP_201_CREATED)
+def create_production_sector(
+    payload: ProductionSectorCreate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("tenant:create", "tenant:manage")),
+):
+    if not ctx.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Chỉ Admin Tổng mới được thêm lĩnh vực sản xuất mới.")
+    code = payload.sector_code.strip().upper()
+    if db.query(ProductionSector).filter(ProductionSector.sector_code == code).first():
+        raise HTTPException(status_code=409, detail="Mã lĩnh vực sản xuất đã tồn tại.")
+    sector = ProductionSector(
+        sector_code=code,
+        sector_name=payload.sector_name.strip(),
+        description=payload.description,
+        default_iso_scope=payload.default_iso_scope,
+        is_active=payload.is_active,
+    )
+    db.add(sector)
+    db.commit()
+    db.refresh(sector)
+    return sector
+
+
+@tenant_router.put("/sectors/{sector_id}", response_model=ProductionSectorOut)
+def update_production_sector(
+    sector_id: uuid.UUID,
+    payload: ProductionSectorUpdate,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("tenant:manage")),
+):
+    if not ctx.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Chỉ Admin Tổng mới được chỉnh sửa lĩnh vực sản xuất.")
+    sector = db.query(ProductionSector).filter(ProductionSector.sector_id == sector_id).first()
+    if not sector:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lĩnh vực sản xuất.")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(sector, field, value)
+    db.commit()
+    db.refresh(sector)
+    return sector
+
+
+@tenant_router.delete("/sectors/{sector_id}")
+def delete_production_sector(
+    sector_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("tenant:manage")),
+):
+    if not ctx.is_platform_admin:
+        raise HTTPException(status_code=403, detail="Chỉ Admin Tổng mới được xóa lĩnh vực sản xuất.")
+    sector = db.query(ProductionSector).filter(ProductionSector.sector_id == sector_id).first()
+    if not sector:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lĩnh vực sản xuất.")
+    db.delete(sector)
+    db.commit()
+    return {"deleted": True, "sector_id": str(sector_id)}
 
 
 @tenant_router.get("/tenants", response_model=List[TenantOut])
@@ -110,6 +210,8 @@ def get_tenants_module_stats(
             "tenant_id": str(t.tenant_id),
             "tenant_code": t.tenant_code,
             "tenant_name": t.tenant_name,
+            "sector_id": str(t.sector_id) if t.sector_id else None,
+            "sector_name": t.sector_name,
             "status": t.status,
             "users_count": users_map.get(str(t.tenant_id), 0),
             "documents_count": docs_map.get(str(t.tenant_id), 0),
@@ -135,9 +237,17 @@ def create_tenant(
     if existing:
         raise HTTPException(status_code=409, detail="Mã doanh nghiệp đã tồn tại.")
 
+    resolved_sector_name = payload.sector_name
+    if payload.sector_id and not resolved_sector_name:
+        sec = db.query(ProductionSector).filter(ProductionSector.sector_id == payload.sector_id).first()
+        if sec:
+            resolved_sector_name = sec.sector_name
+
     tenant = Tenant(
         tenant_code=payload.tenant_code.strip().upper(),
         tenant_name=payload.tenant_name.strip(),
+        sector_id=payload.sector_id,
+        sector_name=resolved_sector_name,
         tax_code=payload.tax_code,
         address=payload.address,
         iso_scope=payload.iso_scope,
@@ -171,7 +281,12 @@ def update_tenant(
     if not tenant:
         raise HTTPException(status_code=404, detail="Không tìm thấy doanh nghiệp.")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "sector_id" in updates and updates["sector_id"] and not updates.get("sector_name"):
+        sec = db.query(ProductionSector).filter(ProductionSector.sector_id == updates["sector_id"]).first()
+        if sec:
+            updates["sector_name"] = sec.sector_name
+    for field, value in updates.items():
         setattr(tenant, field, value)
     db.commit()
     db.refresh(tenant)

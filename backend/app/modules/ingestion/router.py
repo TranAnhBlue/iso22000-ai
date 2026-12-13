@@ -360,6 +360,60 @@ def index_document_for_rag(
     return {"document_id": str(document_id), "indexed_chunks": count, "is_effective": payload.is_effective}
 
 
+@ai_router.get("/suggestions")
+def list_ai_suggestions(
+    limit: int = 30,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(require_permissions("ai:ask")),
+):
+    """Lấy nhật ký gợi ý AI và quyết định phê duyệt (AG-14) trong phạm vi doanh nghiệp."""
+    q = db.query(AISuggestion)
+    if ctx.tenant_id:
+        q = q.filter(AISuggestion.tenant_id == uuid.UUID(ctx.tenant_id))
+    rows = q.order_by(AISuggestion.created_at.desc()).limit(min(max(limit, 1), 100)).all()
+
+    sug_ids = [r.suggestion_id for r in rows]
+    decisions_map: Dict[uuid.UUID, AIDecision] = {}
+    if sug_ids:
+        decs = (
+            db.query(AIDecision)
+            .filter(AIDecision.suggestion_id.in_(sug_ids))
+            .order_by(AIDecision.decided_at.asc())
+            .all()
+        )
+        for d in decs:
+            decisions_map[d.suggestion_id] = d
+
+    return [
+        {
+            "suggestion_id": str(r.suggestion_id),
+            "task_type": r.task_type,
+            "prompt": r.prompt_text,
+            "answer": r.answer_text,
+            "citations": r.citations or [],
+            "model_version": r.model_version,
+            "has_sufficient_evidence": r.has_sufficient_evidence,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "decision": (
+                {
+                    "decision_id": str(decisions_map[r.suggestion_id].decision_id),
+                    "decision": decisions_map[r.suggestion_id].decision,
+                    "edited_text": decisions_map[r.suggestion_id].edited_text,
+                    "reason": decisions_map[r.suggestion_id].reason,
+                    "decided_at": (
+                        decisions_map[r.suggestion_id].decided_at.isoformat()
+                        if decisions_map[r.suggestion_id].decided_at
+                        else None
+                    ),
+                }
+                if r.suggestion_id in decisions_map
+                else None
+            ),
+        }
+        for r in rows
+    ]
+
+
 @ai_router.post("/suggestions", response_model=AISuggestionOut)
 def create_ai_suggestion(
     payload: AISuggestionRequest,

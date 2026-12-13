@@ -89,8 +89,8 @@ export function ApiConnectorsPanel({ canEdit = true }: { canEdit?: boolean }) {
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <Cpu className="h-5 w-5 text-blue-600" />
               {isEn
-                ? "Enterprise API / Sensor & ERP Connectors (AG-04)"
-                : "Kết nối API / Cảm biến & Phần mềm Doanh nghiệp (AG-04)"}
+                ? "Enterprise API / Sensor & ERP Connectors"
+                : "Kết nối API / Cảm biến & Phần mềm Doanh nghiệp"}
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold">
                 <Lock className="h-3 w-3" /> Coming Soon
               </span>

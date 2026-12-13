@@ -8,6 +8,19 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.core.database import Base
 
 
+class ProductionSector(Base):
+    """Danh mục Lĩnh vực sản xuất (Thủy sản, Lương thực, Rau củ quả, Thực phẩm ăn liền...) do Admin Tổng quản lý."""
+    __tablename__ = "production_sectors"
+
+    sector_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    sector_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
+    sector_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    default_iso_scope: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Tenant(Base):
     """Doanh nghiệp (DN) sử dụng hệ thống — đơn vị cách ly dữ liệu bắt buộc."""
     __tablename__ = "tenants"
@@ -15,6 +28,8 @@ class Tenant(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     tenant_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    sector_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    sector_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     tax_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     iso_scope: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
