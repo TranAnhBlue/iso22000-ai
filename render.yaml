@@ -18,6 +18,16 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: https://iso22000-ai.vercel.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: fsms-documents
 
   - type: web
     name: iso22000-web
