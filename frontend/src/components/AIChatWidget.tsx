@@ -61,13 +61,18 @@ type WidgetState = "closed" | "minimized" | "open" | "expanded" | "hidden";
 const SUGGESTIONS = [
   {
     icon: FileCheck,
-    label: "Dàn ý SOP kiểm soát nguyên vật liệu",
-    query: "Gợi ý dàn ý SOP kiểm soát nguyên liệu theo ISO 22000:2018",
+    label: "Sinh danh mục (checklist) kiểm tra PRP / HACCP",
+    query: "Hãy sinh danh mục (checklist) kiểm tra vệ sinh nhà xưởng PRP và điểm kiểm soát CCP theo SOP hiệu lực của doanh nghiệp",
   },
   {
     icon: ShieldAlert,
-    label: "Phân tích mối nguy CCP gia nhiệt",
-    query: "Phân tích mối nguy CCP cho công đoạn gia nhiệt tiệt trùng",
+    label: "Diễn giải mối nguy & giới hạn CCP",
+    query: "Diễn giải chi tiết các mối nguy (Sinh học, Hóa học, Vật lý) và giới hạn tới hạn CCP tại công đoạn chế biến chính",
+  },
+  {
+    icon: FileCheck,
+    label: "Dàn ý SOP kiểm soát nguyên vật liệu",
+    query: "Gợi ý dàn ý SOP kiểm soát nguyên liệu theo ISO 22000:2018",
   },
   {
     icon: AlertTriangle,

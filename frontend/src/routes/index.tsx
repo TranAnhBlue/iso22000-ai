@@ -90,11 +90,7 @@ function LoginPage() {
   }, []);
 
   const passwordRules = [
-    { key: "len", label: t("shell_ext.pw_min_length", { defaultValue: "Tối thiểu 10 ký tự" }), ok: password.length >= 10 },
-    { key: "lower", label: t("shell_ext.pw_lowercase", { defaultValue: "Ít nhất 1 chữ thường (a-z)" }), ok: /[a-z]/.test(password) },
-    { key: "upper", label: t("shell_ext.pw_uppercase", { defaultValue: "Ít nhất 1 chữ hoa (A-Z)" }), ok: /[A-Z]/.test(password) },
-    { key: "digit", label: t("shell_ext.pw_digit", { defaultValue: "Ít nhất 1 chữ số (0-9)" }), ok: /[0-9]/.test(password) },
-    { key: "special", label: t("shell_ext.pw_special", { defaultValue: "Ít nhất 1 ký tự đặc biệt (!@#$...)" }), ok: /[^a-zA-Z0-9]/.test(password) },
+    { key: "len", label: "Tối thiểu 6 ký tự (tài khoản người dùng thường dễ nhớ)", ok: password.length >= 6 },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {

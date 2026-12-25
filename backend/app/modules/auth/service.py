@@ -54,7 +54,7 @@ def register_user(db: Session, payload: UserRegisterRequest) -> RegistrationRequ
     if existing_user:
         raise HTTPException(status_code=400, detail="Tên đăng nhập đã tồn tại trong hệ thống.")
 
-    password_error = validate_password_strength(payload.password)
+    password_error = validate_password_strength(payload.password, role="user")
     if password_error:
         raise HTTPException(status_code=400, detail=password_error)
 

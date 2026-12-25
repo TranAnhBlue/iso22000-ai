@@ -187,7 +187,11 @@ def query_rag_suggestion(
         task_guides = {
             "SOP_QA": "Tra cứu, tóm tắt và giải thích chính xác theo SOP hiệu lực của doanh nghiệp.",
             "SOP_DRAFT_EDIT": "Gợi ý cấu trúc, nội dung soạn thảo hoặc chỉnh sửa SOP chuẩn ISO 22000:2018.",
-            "PRP_HACCP_CHECK": "Hỗ trợ kiểm tra checklist PRP/SSOP, phân tích mối nguy HACCP và giới hạn CCP.",
+            "PRP_HACCP_CHECK": (
+                "Hỗ trợ 2 nhiệm vụ trọng tâm cho PRP và HACCP: "
+                "(1) Sinh danh mục (checklist) kiểm tra cụ thể theo từng hạng mục, tiêu chí Đạt/Không đạt và hướng dẫn thao tác tại hiện trường; "
+                "(2) Diễn giải rõ ràng các mối nguy (Sinh học, Hóa học, Vật lý), mức độ nghiêm trọng, giới hạn tới hạn CCP/oPRP và hành động khắc phục khi sai lệch."
+            ),
             "TRAINING_QA": "Giải thích tiêu chuẩn ISO 22000:2018 và hỗ trợ câu hỏi ôn tập đào tạo nhân sự.",
             "SHOPFLOOR_SUPPORT": "Hướng dẫn xử lý nhanh tại hiện trường khi có sự cố hoặc lệch thông số.",
             "CAPA_5WHY": "Gợi ý phân tích nguyên nhân gốc rễ (5-Why) và hành động khắc phục CAPA.",

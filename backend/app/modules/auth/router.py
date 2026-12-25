@@ -126,7 +126,8 @@ def change_password(
         )
         raise HTTPException(status_code=400, detail="Mật khẩu cũ không chính xác.")
 
-    password_error = validate_password_strength(payload.new_password.strip())
+    current_role = current_user.role.role_code if getattr(current_user, "role", None) else None
+    password_error = validate_password_strength(payload.new_password.strip(), role=current_role)
     if password_error:
         raise HTTPException(status_code=400, detail=password_error)
 
@@ -159,7 +160,8 @@ def reset_password(
     if not target:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy tài khoản '{payload.username}'")
 
-    password_error = validate_password_strength(payload.new_password.strip())
+    target_role = target.role.role_code if getattr(target, "role", None) else None
+    password_error = validate_password_strength(payload.new_password.strip(), role=target_role)
     if password_error:
         raise HTTPException(status_code=400, detail=password_error)
 

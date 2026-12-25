@@ -159,11 +159,12 @@ def create_user(
     if existing:
         raise HTTPException(status_code=400, detail="Tên đăng nhập đã tồn tại")
 
+    canonical_role = _resolve_canonical_role(payload.role_code)
     raw_pwd = (payload.password or "").strip()
     temp_pwd: Optional[str] = None
     must_change = False
     if raw_pwd:
-        password_error = validate_password_strength(raw_pwd)
+        password_error = validate_password_strength(raw_pwd, role=canonical_role)
         if password_error:
             raise HTTPException(status_code=400, detail=password_error)
         final_pwd = raw_pwd
@@ -171,8 +172,6 @@ def create_user(
         temp_pwd = _generate_temp_password()
         final_pwd = temp_pwd
         must_change = True
-
-    canonical_role = _resolve_canonical_role(payload.role_code)
     role = db.query(Role).filter(
         (Role.role_code == payload.role_code.lower()) |
         (Role.role_code == canonical_role) |
