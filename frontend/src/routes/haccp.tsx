@@ -2715,6 +2715,25 @@ function HACCPModule() {
             </Button>
             <Button
               size="sm"
+              variant="outline"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("open-ai-chat", {
+                    detail: {
+                      taskType: "PRP_HACCP_CHECK",
+                      prompt:
+                        "Diễn giải chi tiết các mối nguy (Sinh học, Hóa học, Vật lý), giới hạn tới hạn CCP/oPRP và gợi ý checklist kiểm soát cho kế hoạch HACCP hiện tại.",
+                    },
+                  }),
+                )
+              }
+              className="border border-teal-400/80 bg-teal-50 text-teal-800 hover:bg-teal-600 hover:text-white hover:border-teal-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>AI Diễn giải Mối Nguy</span>
+            </Button>
+            <Button
+              size="sm"
               onClick={() => handleOpenCreateLog()}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
             >

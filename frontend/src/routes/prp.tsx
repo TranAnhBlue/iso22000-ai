@@ -1656,6 +1656,25 @@ function PRPModule() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("open-ai-chat", {
+                  detail: {
+                    taskType: "PRP_HACCP_CHECK",
+                    prompt:
+                      "Hãy sinh danh mục (checklist) kiểm tra vệ sinh nhà xưởng, thiết bị và nhân sự PRP/GMP/SSOP theo SOP hiệu lực của doanh nghiệp.",
+                  },
+                }),
+              )
+            }
+            className="border border-teal-400/80 bg-teal-50 text-teal-800 hover:bg-teal-600 hover:text-white hover:border-teal-600 flex items-center gap-1.5 font-bold text-xs shadow-sm transition-all duration-150"
+          >
+            <ShieldAlert className="h-4 w-4 transition-colors" />
+            <span>AI Gợi ý Checklist</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => handleOpenGmpDynamicForm()}
             className="border border-blue-400/80 bg-blue-50 text-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 flex items-center gap-1.5 font-bold text-xs shadow-sm transition-all duration-150"
           >

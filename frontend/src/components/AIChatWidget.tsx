@@ -145,9 +145,12 @@ export function AIChatWidget() {
     );
   }, [isEn]);
 
-  // Lắng nghe sự kiện mở chat từ thanh điều hướng / header
+  // Lắng nghe sự kiện mở chat từ thanh điều hướng / header / module PRP & HACCP
   useEffect(() => {
-    const handleOpen = () => {
+    const handleOpen = (e: Event) => {
+      const detail = (e as CustomEvent<{ taskType?: string; prompt?: string }>)?.detail;
+      if (detail?.taskType) setTaskType(detail.taskType);
+      if (detail?.prompt) setInput(detail.prompt);
       setWidgetState("open");
     };
     window.addEventListener("open-ai-chat", handleOpen);
@@ -355,108 +358,6 @@ export function AIChatWidget() {
 
   return (
     <>
-      {/* 1A. TRẠNG THÁI NÚT NEO MÉP PHẢI (DOCKED EDGE TAB - KHÔNG BAO GIỜ CHE BUTTON TRONG BẢNG) */}
-      {widgetState === "closed" && isDocked && (
-        <div
-          style={{ bottom: `${posY}px` }}
-          className="fixed right-0 z-40 font-sans select-none group"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-        >
-          <div className="relative flex items-center">
-            {/* Hover Actions: Undock, Hide */}
-            <div className="absolute right-full mr-2 hidden group-hover:flex items-center gap-1 bg-slate-900/90 text-white rounded-lg px-2 py-1 text-[10px] shadow-lg backdrop-blur-sm whitespace-nowrap animate-in fade-in slide-in-from-right-2 z-50">
-              <span className="text-slate-400 pr-1.5 border-r border-slate-700">Kéo để dời</span>
-              <button
-                type="button"
-                onClick={toggleDock}
-                className="hover:text-emerald-300 pr-1.5 border-r border-slate-700 transition"
-                title="Tách nút ra khỏi mép (Chế độ bong bóng nổi)"
-              >
-                Tách mép
-              </button>
-              <button
-                type="button"
-                onClick={handleHideFloating}
-                className="hover:text-rose-300 transition"
-                title="Ẩn nút hoàn toàn"
-              >
-                ✕ Ẩn
-              </button>
-            </div>
-
-            <button
-              onClick={handleButtonClick}
-              title="Trợ lý AI ISO 22000 (Kéo để dời lên/xuống)"
-              className="relative flex items-center gap-1 rounded-l-2xl border-y border-l border-emerald-600/40 bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-700 text-white pl-2.5 pr-2 py-3 shadow-xl hover:pl-3.5 transition-all cursor-grab active:cursor-grabbing group-hover:shadow-emerald-500/25"
-            >
-              <Sparkles className="h-4 w-4 text-emerald-200 animate-pulse shrink-0" />
-              <span className="text-xs font-bold tracking-wide [writing-mode:vertical-rl] rotate-180 py-0.5">
-                Trợ lý AI
-              </span>
-              <span className="absolute -left-1 top-2 flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 1B. TRẠNG THÁI NÚT TRÒN NỔI GÓC MÀN HÌNH (FLOATING BUBBLE - CÓ THỂ KÉO DỜI VỊ TRÍ) */}
-      {widgetState === "closed" && !isDocked && (
-        <div
-          style={{ bottom: `${posY}px` }}
-          className="fixed right-4 sm:right-6 z-40 font-sans select-none group"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-        >
-          <div className="relative flex items-center justify-end">
-            {/* Quick controls on hover: Dock to edge, Hide */}
-            <div className="absolute -top-7 right-0 hidden group-hover:flex items-center gap-1.5 bg-slate-900/90 text-white rounded-lg px-2 py-0.5 text-[10px] shadow-lg backdrop-blur-sm animate-in fade-in slide-in-from-bottom-1 z-50 whitespace-nowrap">
-              <span className="text-slate-400 text-[9px] border-r border-slate-700 pr-1">
-                Kéo để dời
-              </span>
-              <button
-                type="button"
-                onClick={toggleDock}
-                className="hover:text-emerald-300 flex items-center gap-1 transition pr-1.5 border-r border-slate-700"
-                title="Thu gọn và neo sát mép phải màn hình để không che nút"
-              >
-                <Pin className="h-2.5 w-2.5" /> Neo mép
-              </button>
-              <button
-                type="button"
-                onClick={handleHideFloating}
-                className="hover:text-rose-300 transition"
-                title="Ẩn nút nổi (mở lại từ Header hoặc Menu)"
-              >
-                ✕ Ẩn
-              </button>
-            </div>
-
-            {/* Tooltip khi hover */}
-            <div className="pointer-events-none absolute right-14 mr-2 hidden whitespace-nowrap rounded-lg border bg-popover px-3 py-1.5 text-xs font-medium text-popover-foreground shadow-md transition-all duration-200 group-hover:block animate-in fade-in slide-in-from-right-2">
-              ✨ Trợ lý AI (Kéo để dời vị trí)
-            </div>
-
-            <button
-              onClick={handleButtonClick}
-              aria-label="Mở Trợ lý AI"
-              className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-primary via-primary/90 to-accent text-primary-foreground shadow-xl shadow-primary/30 transition-all duration-300 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 cursor-grab active:cursor-grabbing"
-            >
-              <Sparkles className="h-5 w-5 animate-pulse" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* 2. TRẠNG THÁI RÚT GỌN / THU NHỎ DƯỚI GÓC MÀN HÌNH (MINIMIZED) */}
       {widgetState === "minimized" && (
         <div style={{ bottom: `${posY}px` }} className="fixed right-4 sm:right-6 z-40 font-sans">
