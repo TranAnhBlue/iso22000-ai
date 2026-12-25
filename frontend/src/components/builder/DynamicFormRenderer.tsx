@@ -15,6 +15,7 @@ import {
   X,
   Plus,
   Trash2,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ interface DynamicFormRendererProps {
   template: FormTemplateData;
   onSubmit: (values: Record<string, any>) => void;
   onCancel?: () => void;
+  onEditTemplate?: () => void;
   disabled?: boolean;
   initialValues?: Record<string, any>;
 }
@@ -33,6 +35,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   template,
   onSubmit,
   onCancel,
+  onEditTemplate,
   disabled = false,
   initialValues = {},
 }) => {
@@ -274,6 +277,18 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                 <ShieldCheck className="w-5 h-5" />
               </div>
             </div>
+
+            {onEditTemplate && (
+              <button
+                type="button"
+                onClick={onEditTemplate}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-600 hover:text-white hover:border-amber-600 text-xs font-bold shadow-xs transition-colors"
+                title={isEn ? "Edit form structure" : "Chỉnh sửa cấu hình biểu mẫu"}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>{isEn ? "Edit form" : "Sửa biểu mẫu"}</span>
+              </button>
+            )}
 
             {onCancel && (
               <button
@@ -790,7 +805,19 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {onCancel && (
+              {onEditTemplate && (
+              <button
+                type="button"
+                onClick={onEditTemplate}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-600 hover:text-white hover:border-amber-600 text-xs font-bold shadow-xs transition-colors"
+                title={isEn ? "Edit form structure" : "Chỉnh sửa cấu hình biểu mẫu"}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>{isEn ? "Edit form" : "Sửa biểu mẫu"}</span>
+              </button>
+            )}
+
+            {onCancel && (
                 <Button
                   type="button"
                   variant="outline"

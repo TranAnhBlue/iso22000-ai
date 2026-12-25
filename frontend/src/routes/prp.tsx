@@ -59,6 +59,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useOrgData } from "@/lib/departments";
 import logoImg from "@/assets/logo.png";
 import { DynamicFormRenderer } from "@/components/builder/DynamicFormRenderer";
+import { FormBuilderEditor } from "@/components/builder/FormBuilderEditor";
+import { formService } from "@/services/formService";
 import { enqueueOfflineItem, generateIdempotencyKey } from "@/lib/offlineQueue";
 type FormTemplateData = any;
 import { printHtml } from "@/lib/print";
@@ -452,6 +454,7 @@ function PRPModule() {
 
   // Dynamic Form States
   const [showDynamicGmpModal, setShowDynamicGmpModal] = useState(false);
+  const [showEditGmpBuilder, setShowEditGmpBuilder] = useState(false);
   const [gmpFormTemplate, setGmpFormTemplate] = useState<FormTemplateData | null>(null);
   const [selectedProgramForForm, setSelectedProgramForForm] = useState<PRPProgram | null>(null);
 
@@ -1392,6 +1395,32 @@ function PRPModule() {
   // ==================== GMP CHECKLIST HANDLERS (ATOMIC + OFFLINE) ====================
   const handleOpenGmpDynamicForm = async (program?: PRPProgram) => {
     setSelectedProgramForForm(program || null);
+    try {
+      const existingList = await formService.listTemplates({ module_key: "prp" });
+      const matched = existingList.find(
+        (tpl) =>
+          (program?.program_code && tpl.form_code === program.program_code) ||
+          tpl.form_code === "FORM-GMP-01",
+      );
+      if (matched) {
+        setGmpFormTemplate({
+          template_id: matched.template_id,
+          module: "PRP",
+          code: matched.form_code,
+          title: matched.title,
+          description: matched.description || t("prp_ext.dyn_gmp_desc"),
+          version: matched.version,
+          status: matched.status,
+          is_approved: matched.status === "ACTIVE",
+          sections: matched.schema_json?.sections,
+          fields: matched.schema_json?.fields,
+        });
+        setShowDynamicGmpModal(true);
+        return;
+      }
+    } catch {
+      // Fallback to default local template if API offline
+    }
     setGmpFormTemplate({
       template_id: "FORM-GMP-01",
       module: "PRP",
@@ -3132,7 +3161,73 @@ function PRPModule() {
             <DynamicFormRenderer
               template={gmpFormTemplate}
               onSubmit={handleSaveGmpDynamicForm}
+              onEditTemplate={() => {
+                setShowDynamicGmpModal(false);
+                setShowEditGmpBuilder(true);
+              }}
               onCancel={() => setShowDynamicGmpModal(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: EDIT DYNAMIC GMP FORM STRUCTURE ==================== */}
+      {showEditGmpBuilder && gmpFormTemplate && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl">
+            <FormBuilderEditor
+              defaultModuleKey="prp"
+              initial={{
+                template_id: /^[0-9a-f-]{36}$/i.test(String(gmpFormTemplate.template_id || ""))
+                  ? gmpFormTemplate.template_id
+                  : undefined,
+                module_key: "prp",
+                form_code: gmpFormTemplate.code || "FORM-GMP-01",
+                title: gmpFormTemplate.title,
+                description: gmpFormTemplate.description,
+                version: gmpFormTemplate.version || "1.0",
+                bridge_target: "PRP_LOG",
+                status: "ACTIVE",
+                schema_json: {
+                  sections:
+                    gmpFormTemplate.sections && gmpFormTemplate.sections.length > 0
+                      ? gmpFormTemplate.sections
+                      : [
+                          {
+                            id: "sec_1",
+                            title: "1. Nội dung kiểm tra GMP",
+                            fields: gmpFormTemplate.fields || [],
+                          },
+                        ],
+                },
+              }}
+              onSave={async (payload) => {
+                const isPersistedUuid = /^[0-9a-f-]{36}$/i.test(
+                  String(gmpFormTemplate.template_id || ""),
+                );
+                const saved = isPersistedUuid
+                  ? await formService.updateTemplate(gmpFormTemplate.template_id, payload)
+                  : await formService.createTemplate(payload);
+                setGmpFormTemplate({
+                  template_id: saved.template_id,
+                  module: "PRP",
+                  code: saved.form_code,
+                  title: saved.title,
+                  description: saved.description || "",
+                  version: saved.version,
+                  status: saved.status,
+                  is_approved: true,
+                  sections: saved.schema_json?.sections,
+                  fields: saved.schema_json?.fields,
+                });
+                toast.success(`Đã lưu cấu hình biểu mẫu ${saved.form_code}`);
+                setShowEditGmpBuilder(false);
+                setShowDynamicGmpModal(true);
+              }}
+              onCancel={() => {
+                setShowEditGmpBuilder(false);
+                setShowDynamicGmpModal(true);
+              }}
             />
           </div>
         </div>

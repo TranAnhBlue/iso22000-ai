@@ -125,7 +125,7 @@ def list_ccp_definitions_with_latest(
         select(CCPMonitoringLog)
         .where(CCPMonitoringLog.ccp_id.in_(ccp_ids))
         .order_by(CCPMonitoringLog.test_time.desc())
-    ).all()
+    ).unique().all()
     last_log_map: dict[UUID, CCPMonitoringLog] = {}
     for lg in all_logs:
         if lg.ccp_id not in last_log_map:

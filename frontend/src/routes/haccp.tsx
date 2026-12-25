@@ -2733,6 +2733,32 @@ function HACCPModule() {
             >
               <Thermometer className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_record_ccp")}
             </Button>
+            <Button
+              size="sm"
+              onClick={handleOpenCreatePlan}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t("haccp_ext.btn_create_plan")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowWorkflowStudio(true)}
+              className="border border-blue-400/80 bg-blue-50 text-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+            >
+              <Workflow className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
+              {t("haccp_ext.btn_workflow_studio")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowWfGuide(true)}
+              className="border border-indigo-400/80 bg-indigo-50 text-indigo-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-indigo-600 group-hover:text-white transition-colors" />
+              {t("haccp_ext.btn_flowchart_guide")}
+            </Button>
           </div>
         }
       />
@@ -2827,6 +2853,440 @@ function HACCPModule() {
           <p className="mt-1 text-xs text-slate-700 font-medium">{t("haccp_ext.kpi_critical_sub")}</p>
         </div>
       </div>
+
+      {/* Plan Selector & Control Bar */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4 text-emerald-600" />
+              {t("haccp_ext.current_plan_label")}
+            </span>
+            <select
+              value={selectedPlanId}
+              onChange={(e) => setSelectedPlanId(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none min-w-[280px]"
+            >
+              <option value="ALL">{t("haccp_ext.all_plans_opt", { count: plans.length })}</option>
+              {plans.map((p) => (
+                <option key={p.plan_id} value={p.plan_id}>
+                  {p.plan_code} - {p.plan_name} (Ver {p.version})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+
+
+            {currentPlan && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleOpenEditPlan(currentPlan)}
+                  className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
+                  {t("haccp_ext.btn_edit_plan_profile")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDeletingPlan(currentPlan)}
+                  className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-500 group-hover:text-white transition-colors" />
+                  {t("haccp_ext.btn_delete_plan")}
+                </Button>
+              </>
+            )}
+
+
+          </div>
+        </div>
+
+        {/* Khi chọn Tất cả kế hoạch: Hiển thị danh sách đầy đủ tất cả các kế hoạch HACCP */}
+        {selectedPlanId === "ALL" && (
+          <div className="space-y-4 pt-3 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider">
+                <Layers className="w-4 h-4 text-emerald-600" />
+                {t("haccp_ext.plans_directory_title", { filtered: filteredPlans.length, total: plans.length })}
+              </div>
+
+              {/* Search, Filter & View Toggle */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[200px]">
+                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                  <Input
+                    value={planSearch}
+                    onChange={(e) => setPlanSearch(e.target.value)}
+                    placeholder={t("haccp_ext.search_plans_ph")}
+                    className="pl-8 h-8 text-xs bg-white border-slate-300 text-slate-900 placeholder:text-slate-500 font-medium"
+                  />
+                </div>
+
+                <select
+                  value={planStatusFilter}
+                  onChange={(e) => setPlanStatusFilter(e.target.value)}
+                  className="h-8 bg-white border border-slate-300 rounded-lg px-2.5 text-xs font-bold text-slate-800"
+                >
+                  <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
+                  <option value="APPROVED">{t("haccp_ext.opt_approved")}</option>
+                  <option value="ACTIVE">{t("haccp_ext.opt_active")}</option>
+                  <option value="DRAFT">{t("haccp_ext.opt_draft")}</option>
+                </select>
+
+                <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPlanViewMode("grid")}
+                    className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 transition ${
+                      planViewMode === "grid"
+                        ? "bg-white text-emerald-700 shadow-xs font-bold"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    title={t("haccp_ext.view_grid_title")}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{t("haccp_ext.view_grid_label")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanViewMode("table")}
+                    className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 transition ${
+                      planViewMode === "table"
+                        ? "bg-white text-emerald-700 shadow-xs font-bold"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    title={t("haccp_ext.view_table_title")}
+                  >
+                    <Table className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{t("haccp_ext.view_table_label")}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {filteredPlans.length === 0 ? (
+              <div className="p-8 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50">
+                {plans.length === 0
+                  ? t("haccp_ext.no_plans_empty")
+                  : t("haccp_ext.no_plans_match")}
+              </div>
+            ) : planViewMode === "grid" ? (
+              /* DẠNG 1: LƯỚI THẺ (GRID CARDS) */
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredPlans.map((p) => {
+                  const pSteps = steps.filter((s) => s.plan_id === p.plan_id);
+                  const pCcps = pSteps.filter((s) => s.is_ccp_or_oprp);
+                  return (
+                    <div
+                      key={p.plan_id}
+                      className="p-4 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-md transition-all space-y-3 flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-black text-xs px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
+                                {p.plan_code}
+                              </span>
+                              <span className="text-xs font-bold text-slate-700">
+                                Ver {p.version}
+                              </span>
+                              <span
+                                className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                  p.status === "APPROVED"
+                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                    : p.status === "ACTIVE"
+                                      ? "bg-blue-100 text-blue-800 border border-blue-300"
+                                      : "bg-amber-100 text-amber-800 border border-amber-300"
+                                }`}
+                              >
+                                {p.status}
+                              </span>
+                            </div>
+                            <h4 className="font-black text-sm text-slate-900 mt-1.5">
+                              {p.plan_name}
+                            </h4>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleOpenEditPlan(p)}
+                              className="h-7 w-7 p-0 text-slate-700 hover:text-slate-900 hover:bg-slate-200"
+                              title={t("haccp_ext.tooltip_edit_plan")}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setDeletingPlan(p)}
+                              className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
+                              title={t("haccp_ext.tooltip_delete_plan")}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-100/70 p-2.5 rounded-lg border border-slate-200 mt-3">
+                          <div>
+                            <span className="text-slate-700 font-bold block text-[11px]">
+                              {t("haccp_ext.label_line")}
+                            </span>
+                            <span className="font-black text-slate-900 whitespace-normal break-words block">
+                              {p.product_line}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-700 font-bold block text-[11px]">
+                              {t("haccp_ext.label_haccp_lead")}
+                            </span>
+                            <span className="font-black text-slate-900 whitespace-normal break-words block">
+                              {p.team_leader}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-700 font-bold block text-[11px]">
+                              {t("haccp_ext.label_eff_date")}
+                            </span>
+                            <span className="font-bold text-slate-900 block">
+                              {p.effective_date || "15/01/2026"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-700 font-bold block text-[11px]">
+                              {t("haccp_ext.label_ctrl_scale")}
+                            </span>
+                            <span className="font-black text-emerald-800 block">
+                              {t("haccp_ext.plan_scale_summary", { steps: pSteps.length, ccps: pCcps.length })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                        <span className="text-xs text-slate-700 font-medium whitespace-normal break-words">
+                          {p.scope_description || t("haccp_ext.plan_scope_fallback")}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedPrintPlan(p);
+                              setPrintPlanType("SINGLE_PLAN");
+                              setShowPrintPlanModal(true);
+                            }}
+                            className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
+                            title={t("haccp_ext.tooltip_export_plan_bm01")}
+                          >
+                            <FileDown className="w-3 h-3" />
+                            {t("haccp_ext.btn_export_pdf")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenCreateStep(p.plan_id)}
+                            className="h-7 px-2.5 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
+                          >
+                            <Plus className="w-3 h-3 mr-1" />
+                            {t("haccp_ext.btn_add_step")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => setSelectedPlanId(p.plan_id)}
+                            className="h-7 px-3 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                          >
+                            {t("haccp_ext.btn_view_flowchart")}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              /* DẠNG 2: BẢNG DỮ LIỆU CHUẨN ISO (DATA TABLE - TỐI ƯU KHI CÓ NHIỀU KẾ HOẠCH) */
+              <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-xs">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 border-b border-slate-300 text-slate-900 font-black">
+                      <th className="py-2.5 px-3">{t("haccp_ext.th_plan_code")}</th>
+                      <th className="py-2.5 px-3">{t("haccp_ext.th_plan_name_scope")}</th>
+                      <th className="py-2.5 px-3">{t("haccp_ext.th_line")}</th>
+                      <th className="py-2.5 px-3">{t("haccp_ext.th_lead")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_scale")}</th>
+                      <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_status")}</th>
+                      <th className="py-2.5 px-3 text-right">{t("haccp_ext.th_actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-slate-800">
+                    {filteredPlans.map((p) => {
+                      const pSteps = steps.filter((s) => s.plan_id === p.plan_id);
+                      const pCcps = pSteps.filter((s) => s.is_ccp_or_oprp);
+                      return (
+                        <tr key={p.plan_id} className="hover:bg-slate-50/90 transition-colors">
+                          <td className="py-3 px-3">
+                            <div className="font-mono font-black text-emerald-800">
+                              {p.plan_code}
+                            </div>
+                            <div className="text-[11px] text-slate-600 font-bold">
+                              Ver {p.version}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="font-black text-slate-900">{p.plan_name}</div>
+                            <div className="text-[11px] text-slate-700 font-medium whitespace-normal break-words max-w-xs">
+                              {p.scope_description || t("haccp_ext.plan_scope_short")}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 font-bold text-slate-900">
+                            {p.product_line}
+                          </td>
+                          <td className="py-3 px-3 text-slate-800 font-medium">
+                            {p.team_leader}
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <span className="inline-block px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-900 font-black text-[11px] border border-emerald-300">
+                              {t("haccp_ext.plan_scale_steps_short", { steps: pSteps.length, ccps: pCcps.length })}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                p.status === "APPROVED"
+                                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                  : p.status === "ACTIVE"
+                                    ? "bg-blue-100 text-blue-800 border border-blue-300"
+                                    : "bg-amber-100 text-amber-800 border border-amber-300"
+                              }`}
+                            >
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSelectedPrintPlan(p);
+                                  setPrintPlanType("SINGLE_PLAN");
+                                  setShowPrintPlanModal(true);
+                                }}
+                                className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
+                                title={t("haccp_ext.tooltip_export_bm01")}
+                              >
+                                <FileDown className="w-3 h-3 mr-0.5" />
+                                PDF
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenCreateStep(p.plan_id)}
+                                className="h-7 px-2 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
+                                title={t("haccp_ext.tooltip_add_step_for_plan")}
+                              >
+                                <Plus className="w-3 h-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                onClick={() => setSelectedPlanId(p.plan_id)}
+                                className="h-7 px-2.5 text-[11px] bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                              >
+                                {t("haccp_ext.btn_view_flowchart")}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleOpenEditPlan(p)}
+                                className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
+                                title={t("haccp_ext.tooltip_edit_plan")}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setDeletingPlan(p)}
+                                className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
+                                title={t("haccp_ext.tooltip_delete_plan")}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Khi chọn một kế hoạch cụ thể: Hiển thị thẻ thông tin kế hoạch đó */}
+        {currentPlan && (
+          <div className="space-y-3 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                  {t("haccp_ext.viewing_detail_label")}
+                </span>
+                <span className="font-black text-xs text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                  {currentPlan.plan_code} - {currentPlan.plan_name}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedPlanId("ALL")}
+                  className="text-xs text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1 h-7 px-2"
+                >
+                  {t("haccp_ext.btn_back_all_plans")}
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
+              <div>
+                <span className="text-slate-700 font-bold">{t("haccp_ext.detail_plan_code")}</span>
+                <div className="font-mono font-black text-emerald-800 mt-0.5">
+                  {currentPlan.plan_code}
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-700 font-bold">{t("haccp_ext.detail_line")}</span>
+                <div className="font-black text-slate-900 mt-0.5">
+                  {currentPlan.product_line}
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-700 font-bold">{t("haccp_ext.detail_lead")}</span>
+                <div className="font-black text-slate-900 mt-0.5">
+                  {currentPlan.team_leader}
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-700 font-bold">{t("haccp_ext.detail_eff_ver")}</span>
+                <div className="font-black text-slate-900 mt-0.5">
+                  {currentPlan.effective_date || "15/01/2026"} (Ver {currentPlan.version})
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
 
       {/* MODERN CONSOLIDATED TABS NAVIGATION - NO HORIZONTAL CUT-OFF */}
       <div className="space-y-3">
@@ -3156,464 +3616,6 @@ function HACCPModule() {
       {/* ==================== TAB 1: KẾ HOẠCH HACCP & LƯU ĐỒ CÔNG ĐOẠN ==================== */}
       {activeTab === "flowchart" && (
         <div className="space-y-6">
-          {/* Plan Selector & Control Bar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-emerald-600" />
-                  {t("haccp_ext.current_plan_label")}
-                </span>
-                <select
-                  value={selectedPlanId}
-                  onChange={(e) => setSelectedPlanId(e.target.value)}
-                  className="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none min-w-[280px]"
-                >
-                  <option value="ALL">{t("haccp_ext.all_plans_opt", { count: plans.length })}</option>
-                  {plans.map((p) => (
-                    <option key={p.plan_id} value={p.plan_id}>
-                      {p.plan_code} - {p.plan_name} (Ver {p.version})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  onClick={handleOpenCreatePlan}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  {t("haccp_ext.btn_create_plan")}
-                </Button>
-
-                {currentPlan && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleOpenEditPlan(currentPlan)}
-                      className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
-                    >
-                      <Pencil className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
-                      {t("haccp_ext.btn_edit_plan_profile")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDeletingPlan(currentPlan)}
-                      className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-500 group-hover:text-white transition-colors" />
-                      {t("haccp_ext.btn_delete_plan")}
-                    </Button>
-                  </>
-                )}
-
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowWorkflowStudio(true)}
-                  className="border border-blue-400/80 bg-blue-50 text-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
-                >
-                  <Workflow className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
-                  {t("haccp_ext.btn_workflow_studio")}
-                </Button>
-
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowWfGuide(true)}
-                  className="border border-indigo-400/80 bg-indigo-50 text-indigo-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 group"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-600 group-hover:text-white transition-colors" />
-                  {t("haccp_ext.btn_flowchart_guide")}
-                </Button>
-              </div>
-            </div>
-
-            {/* Khi chọn Tất cả kế hoạch: Hiển thị danh sách đầy đủ tất cả các kế hoạch HACCP */}
-            {selectedPlanId === "ALL" && (
-              <div className="space-y-4 pt-3 border-t border-slate-100">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider">
-                    <Layers className="w-4 h-4 text-emerald-600" />
-                    {t("haccp_ext.plans_directory_title", { filtered: filteredPlans.length, total: plans.length })}
-                  </div>
-
-                  {/* Search, Filter & View Toggle */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative min-w-[200px]">
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
-                      <Input
-                        value={planSearch}
-                        onChange={(e) => setPlanSearch(e.target.value)}
-                        placeholder={t("haccp_ext.search_plans_ph")}
-                        className="pl-8 h-8 text-xs bg-white border-slate-300 text-slate-900 placeholder:text-slate-500 font-medium"
-                      />
-                    </div>
-
-                    <select
-                      value={planStatusFilter}
-                      onChange={(e) => setPlanStatusFilter(e.target.value)}
-                      className="h-8 bg-white border border-slate-300 rounded-lg px-2.5 text-xs font-bold text-slate-800"
-                    >
-                      <option value="ALL">{t("haccp_ext.filter_all_status")}</option>
-                      <option value="APPROVED">{t("haccp_ext.opt_approved")}</option>
-                      <option value="ACTIVE">{t("haccp_ext.opt_active")}</option>
-                      <option value="DRAFT">{t("haccp_ext.opt_draft")}</option>
-                    </select>
-
-                    <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setPlanViewMode("grid")}
-                        className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 transition ${
-                          planViewMode === "grid"
-                            ? "bg-white text-emerald-700 shadow-xs font-bold"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                        title={t("haccp_ext.view_grid_title")}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">{t("haccp_ext.view_grid_label")}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPlanViewMode("table")}
-                        className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 transition ${
-                          planViewMode === "table"
-                            ? "bg-white text-emerald-700 shadow-xs font-bold"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                        title={t("haccp_ext.view_table_title")}
-                      >
-                        <Table className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">{t("haccp_ext.view_table_label")}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {filteredPlans.length === 0 ? (
-                  <div className="p-8 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50">
-                    {plans.length === 0
-                      ? t("haccp_ext.no_plans_empty")
-                      : t("haccp_ext.no_plans_match")}
-                  </div>
-                ) : planViewMode === "grid" ? (
-                  /* DẠNG 1: LƯỚI THẺ (GRID CARDS) */
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {filteredPlans.map((p) => {
-                      const pSteps = steps.filter((s) => s.plan_id === p.plan_id);
-                      const pCcps = pSteps.filter((s) => s.is_ccp_or_oprp);
-                      return (
-                        <div
-                          key={p.plan_id}
-                          className="p-4 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-md transition-all space-y-3 flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-mono font-black text-xs px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
-                                    {p.plan_code}
-                                  </span>
-                                  <span className="text-xs font-bold text-slate-700">
-                                    Ver {p.version}
-                                  </span>
-                                  <span
-                                    className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                      p.status === "APPROVED"
-                                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                        : p.status === "ACTIVE"
-                                          ? "bg-blue-100 text-blue-800 border border-blue-300"
-                                          : "bg-amber-100 text-amber-800 border border-amber-300"
-                                    }`}
-                                  >
-                                    {p.status}
-                                  </span>
-                                </div>
-                                <h4 className="font-black text-sm text-slate-900 mt-1.5">
-                                  {p.plan_name}
-                                </h4>
-                              </div>
-
-                              <div className="flex items-center gap-1 shrink-0">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleOpenEditPlan(p)}
-                                  className="h-7 w-7 p-0 text-slate-700 hover:text-slate-900 hover:bg-slate-200"
-                                  title={t("haccp_ext.tooltip_edit_plan")}
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => setDeletingPlan(p)}
-                                  className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
-                                  title={t("haccp_ext.tooltip_delete_plan")}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-100/70 p-2.5 rounded-lg border border-slate-200 mt-3">
-                              <div>
-                                <span className="text-slate-700 font-bold block text-[11px]">
-                                  {t("haccp_ext.label_line")}
-                                </span>
-                                <span className="font-black text-slate-900 whitespace-normal break-words block">
-                                  {p.product_line}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-slate-700 font-bold block text-[11px]">
-                                  {t("haccp_ext.label_haccp_lead")}
-                                </span>
-                                <span className="font-black text-slate-900 whitespace-normal break-words block">
-                                  {p.team_leader}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-slate-700 font-bold block text-[11px]">
-                                  {t("haccp_ext.label_eff_date")}
-                                </span>
-                                <span className="font-bold text-slate-900 block">
-                                  {p.effective_date || "15/01/2026"}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-slate-700 font-bold block text-[11px]">
-                                  {t("haccp_ext.label_ctrl_scale")}
-                                </span>
-                                <span className="font-black text-emerald-800 block">
-                                  {t("haccp_ext.plan_scale_summary", { steps: pSteps.length, ccps: pCcps.length })}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
-                            <span className="text-xs text-slate-700 font-medium whitespace-normal break-words">
-                              {p.scope_description || t("haccp_ext.plan_scope_fallback")}
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setSelectedPrintPlan(p);
-                                  setPrintPlanType("SINGLE_PLAN");
-                                  setShowPrintPlanModal(true);
-                                }}
-                                className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
-                                title={t("haccp_ext.tooltip_export_plan_bm01")}
-                              >
-                                <FileDown className="w-3 h-3" />
-                                {t("haccp_ext.btn_export_pdf")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenCreateStep(p.plan_id)}
-                                className="h-7 px-2.5 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
-                              >
-                                <Plus className="w-3 h-3 mr-1" />
-                                {t("haccp_ext.btn_add_step")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => setSelectedPlanId(p.plan_id)}
-                                className="h-7 px-3 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                              >
-                                {t("haccp_ext.btn_view_flowchart")}
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* DẠNG 2: BẢNG DỮ LIỆU CHUẨN ISO (DATA TABLE - TỐI ƯU KHI CÓ NHIỀU KẾ HOẠCH) */
-                  <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-xs">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-900 font-black">
-                          <th className="py-2.5 px-3">{t("haccp_ext.th_plan_code")}</th>
-                          <th className="py-2.5 px-3">{t("haccp_ext.th_plan_name_scope")}</th>
-                          <th className="py-2.5 px-3">{t("haccp_ext.th_line")}</th>
-                          <th className="py-2.5 px-3">{t("haccp_ext.th_lead")}</th>
-                          <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_scale")}</th>
-                          <th className="py-2.5 px-3 text-center">{t("haccp_ext.th_status")}</th>
-                          <th className="py-2.5 px-3 text-right">{t("haccp_ext.th_actions")}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 text-slate-800">
-                        {filteredPlans.map((p) => {
-                          const pSteps = steps.filter((s) => s.plan_id === p.plan_id);
-                          const pCcps = pSteps.filter((s) => s.is_ccp_or_oprp);
-                          return (
-                            <tr key={p.plan_id} className="hover:bg-slate-50/90 transition-colors">
-                              <td className="py-3 px-3">
-                                <div className="font-mono font-black text-emerald-800">
-                                  {p.plan_code}
-                                </div>
-                                <div className="text-[11px] text-slate-600 font-bold">
-                                  Ver {p.version}
-                                </div>
-                              </td>
-                              <td className="py-3 px-3">
-                                <div className="font-black text-slate-900">{p.plan_name}</div>
-                                <div className="text-[11px] text-slate-700 font-medium whitespace-normal break-words max-w-xs">
-                                  {p.scope_description || t("haccp_ext.plan_scope_short")}
-                                </div>
-                              </td>
-                              <td className="py-3 px-3 font-bold text-slate-900">
-                                {p.product_line}
-                              </td>
-                              <td className="py-3 px-3 text-slate-800 font-medium">
-                                {p.team_leader}
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <span className="inline-block px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-900 font-black text-[11px] border border-emerald-300">
-                                  {t("haccp_ext.plan_scale_steps_short", { steps: pSteps.length, ccps: pCcps.length })}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <span
-                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                                    p.status === "APPROVED"
-                                      ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                      : p.status === "ACTIVE"
-                                        ? "bg-blue-100 text-blue-800 border border-blue-300"
-                                        : "bg-amber-100 text-amber-800 border border-amber-300"
-                                  }`}
-                                >
-                                  {p.status}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      setSelectedPrintPlan(p);
-                                      setPrintPlanType("SINGLE_PLAN");
-                                      setShowPrintPlanModal(true);
-                                    }}
-                                    className="h-7 px-2 text-[11px] border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold flex items-center gap-1 shadow-xs transition-colors"
-                                    title={t("haccp_ext.tooltip_export_bm01")}
-                                  >
-                                    <FileDown className="w-3 h-3 mr-0.5" />
-                                    PDF
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleOpenCreateStep(p.plan_id)}
-                                    className="h-7 px-2 text-[11px] border-emerald-400 text-emerald-800 hover:bg-emerald-50 font-bold"
-                                    title={t("haccp_ext.tooltip_add_step_for_plan")}
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    onClick={() => setSelectedPlanId(p.plan_id)}
-                                    className="h-7 px-2.5 text-[11px] bg-slate-900 hover:bg-slate-800 text-white font-bold"
-                                  >
-                                    {t("haccp_ext.btn_view_flowchart")}
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => handleOpenEditPlan(p)}
-                                    className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-                                    title={t("haccp_ext.tooltip_edit_plan")}
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setDeletingPlan(p)}
-                                    className="h-7 w-7 p-0 text-rose-600 hover:text-rose-800 hover:bg-rose-100"
-                                    title={t("haccp_ext.tooltip_delete_plan")}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </Button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Khi chọn một kế hoạch cụ thể: Hiển thị thẻ thông tin kế hoạch đó */}
-            {currentPlan && (
-              <div className="space-y-3 pt-3 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                      {t("haccp_ext.viewing_detail_label")}
-                    </span>
-                    <span className="font-black text-xs text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-                      {currentPlan.plan_code} - {currentPlan.plan_name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setSelectedPlanId("ALL")}
-                      className="text-xs text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1 h-7 px-2"
-                    >
-                      {t("haccp_ext.btn_back_all_plans")}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
-                  <div>
-                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_plan_code")}</span>
-                    <div className="font-mono font-black text-emerald-800 mt-0.5">
-                      {currentPlan.plan_code}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_line")}</span>
-                    <div className="font-black text-slate-900 mt-0.5">
-                      {currentPlan.product_line}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_lead")}</span>
-                    <div className="font-black text-slate-900 mt-0.5">
-                      {currentPlan.team_leader}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-700 font-bold">{t("haccp_ext.detail_eff_ver")}</span>
-                    <div className="font-black text-slate-900 mt-0.5">
-                      {currentPlan.effective_date || "15/01/2026"} (Ver {currentPlan.version})
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Flowchart Diagram Section */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">

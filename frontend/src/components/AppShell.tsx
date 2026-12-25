@@ -593,25 +593,6 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
             );
           })}
         </nav>
-        <div className="border-t p-3">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("open-ai-chat"))}
-            className="w-full text-left rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-emerald-500/10 hover:from-primary/15 hover:to-emerald-500/15 border border-primary/20 p-3 text-xs transition cursor-pointer group shadow-xs hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between font-bold text-emerald-800">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600 animate-pulse" /> {t("shell.ai_assistant")}
-              </span>
-              <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold shadow-xs group-hover:scale-105 transition">
-                {t("shell.open_chat")}
-              </span>
-            </div>
-            <p className="mt-1 text-slate-700 font-medium line-clamp-2 text-[11px]">
-              {t("shell.ai_ready")}
-            </p>
-          </button>
-        </div>
       </aside>
 
       {/* MOBILE DRAWER OVERLAY & SIDEBAR */}
@@ -931,7 +912,6 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 )}
               </PopoverContent>
             </Popover>
-            <LanguageSwitcher compact />
             {/* NOTIFICATION POPOVER */}
             <Popover open={notifPopoverOpen} onOpenChange={setNotifPopoverOpen}>
               <PopoverTrigger asChild>
@@ -1262,6 +1242,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            <LanguageSwitcher compact />
           </div>
         </header>
 

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Plus, Trash2, Save, X, Columns, Layers } from "lucide-react";
+import { Plus, Trash2, Save, X, Columns, Layers, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import type {
   FormField,
   FormFieldType,
@@ -83,11 +84,28 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
     ];
   });
 
+  const focusAndScroll = (domId: string) => {
+    setTimeout(() => {
+      const el = document.getElementById(domId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        const input = el.querySelector("input") as HTMLInputElement | null;
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+    }, 60);
+  };
+
   const addSection = () => {
+    const newId = `sec_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     setSections((prev) => [
       ...prev,
-      { id: `sec_${Date.now()}`, title: `${prev.length + 1}. Phần mới`, fields: [] },
+      { id: newId, title: `${prev.length + 1}. Phần mới`, fields: [] },
     ]);
+    toast.success("Đã thêm Phần (Section) mới — đã cuộn tới vị trí mới.");
+    focusAndScroll(`fb-sec-${newId}`);
   };
 
   const updateSectionTitle = (sIdx: number, nextTitle: string) => {
@@ -99,7 +117,7 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
   };
 
   const addField = (sIdx: number) => {
-    const id = `f_${Date.now()}_${Math.floor(Math.random() * 100)}`;
+    const id = `f_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const newField: FormField = {
       id,
       name: id,
@@ -110,6 +128,8 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
     setSections((prev) =>
       prev.map((s, i) => (i === sIdx ? { ...s, fields: [...s.fields, newField] } : s)),
     );
+    toast.success("Đã thêm trường dữ liệu mới.");
+    focusAndScroll(`fb-field-${id}`);
   };
 
   const updateField = (sIdx: number, fIdx: number, patch: Partial<FormField>) => {
@@ -146,14 +166,26 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
   };
 
   const addTableColumn = (sIdx: number, fIdx: number) => {
+    const unique = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const col: FormTableColumn = {
-      id: `col_${Date.now()}`,
-      name: `col_${Date.now()}`,
+      id: `col_${unique}`,
+      name: `col_${unique}`,
       label: "Cột mới",
       type: "TEXT",
     };
-    const target = sections[sIdx]?.fields[fIdx];
-    updateField(sIdx, fIdx, { columns: [...(target?.columns || []), col] });
+    setSections((prev) =>
+      prev.map((s, si) => {
+        if (si !== sIdx) return s;
+        return {
+          ...s,
+          fields: s.fields.map((f, fi) =>
+            fi === fIdx ? { ...f, columns: [...(f.columns || []), col] } : f,
+          ),
+        };
+      }),
+    );
+    toast.success("Đã thêm cột mới vào bảng.");
+    focusAndScroll(`fb-col-${col.id}`);
   };
 
   const updateTableColumn = (
@@ -162,17 +194,37 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
     cIdx: number,
     patch: Partial<FormTableColumn>,
   ) => {
-    const target = sections[sIdx]?.fields[fIdx];
-    const nextCols = (target?.columns || []).map((c, ci) =>
-      ci === cIdx ? { ...c, ...patch } : c,
+    setSections((prev) =>
+      prev.map((s, si) => {
+        if (si !== sIdx) return s;
+        return {
+          ...s,
+          fields: s.fields.map((f, fi) => {
+            if (fi !== fIdx) return f;
+            const nextCols = (f.columns || []).map((c, ci) =>
+              ci === cIdx ? { ...c, ...patch } : c,
+            );
+            return { ...f, columns: nextCols };
+          }),
+        };
+      }),
     );
-    updateField(sIdx, fIdx, { columns: nextCols });
   };
 
   const removeTableColumn = (sIdx: number, fIdx: number, cIdx: number) => {
-    const target = sections[sIdx]?.fields[fIdx];
-    const nextCols = (target?.columns || []).filter((_, ci) => ci !== cIdx);
-    updateField(sIdx, fIdx, { columns: nextCols });
+    setSections((prev) =>
+      prev.map((s, si) => {
+        if (si !== sIdx) return s;
+        return {
+          ...s,
+          fields: s.fields.map((f, fi) => {
+            if (fi !== fIdx) return f;
+            const nextCols = (f.columns || []).filter((_, ci) => ci !== cIdx);
+            return { ...f, columns: nextCols };
+          }),
+        };
+      }),
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -307,7 +359,7 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
           </div>
 
           {sections.map((sec, sIdx) => (
-            <div key={sec.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+            <div key={sec.id} id={`fb-sec-${sec.id}`} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <input
                   value={sec.title}
@@ -326,7 +378,7 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
 
               <div className="space-y-2.5">
                 {sec.fields.map((field, fIdx) => (
-                  <div key={field.id} className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                  <div key={field.id} id={`fb-field-${field.id}`} className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 space-y-2">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                       <div className="md:col-span-4">
                         <input
@@ -429,7 +481,7 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
                           </Button>
                         </div>
                         {(field.columns || []).map((col, cIdx) => (
-                          <div key={col.id || cIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                          <div key={col.id || cIdx} id={`fb-col-${col.id || cIdx}`} className="grid grid-cols-12 gap-1.5 items-center">
                             <input
                               value={col.label}
                               onChange={(e) => updateTableColumn(sIdx, fIdx, cIdx, { label: e.target.value })}
