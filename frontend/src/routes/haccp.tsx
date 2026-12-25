@@ -2688,52 +2688,6 @@ function HACCPModule() {
               <BookOpen className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_guide")}
             </Button>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (selectedPlanId !== "ALL") {
-                  setSelectedPrintPlan(currentPlan);
-                  setPrintPlanType("SINGLE_PLAN");
-                } else {
-                  setSelectedPrintPlan(plans[0] || null);
-                  setPrintPlanType("MASTER_SUMMARY");
-                }
-                setShowPrintPlanModal(true);
-              }}
-              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
-            >
-              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" />{" "}
-              {selectedPlanId !== "ALL"
-                ? t("haccp_ext.btn_export_plan_pdf_code", { code: currentPlan?.plan_code || "BM-01" })
-                : t("haccp_ext.btn_export_plan_pdf")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setLogFilterPlanId(selectedPlanId !== "ALL" ? selectedPlanId : "ALL");
-                setShowPrintLogModal(true);
-              }}
-              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
-            >
-              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_export_logs_pdf")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShowOcrModal(true)}
-              className="text-xs border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-semibold shadow-sm"
-            >
-              <FileScan className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_ocr_paper_log")}
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => handleOpenCreateLog()}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
-            >
-              <Thermometer className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_record_ccp")}
-            </Button>
-            <Button
               size="sm"
               onClick={handleOpenCreatePlan}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
@@ -2758,6 +2712,13 @@ function HACCPModule() {
             >
               <BookOpen className="w-3.5 h-3.5 text-indigo-600 group-hover:text-white transition-colors" />
               {t("haccp_ext.btn_flowchart_guide")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => handleOpenCreateLog()}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
+            >
+              <Thermometer className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_record_ccp")}
             </Button>
           </div>
         }
@@ -2877,7 +2838,45 @@ function HACCPModule() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (selectedPlanId !== "ALL") {
+                  setSelectedPrintPlan(currentPlan);
+                  setPrintPlanType("SINGLE_PLAN");
+                } else {
+                  setSelectedPrintPlan(plans[0] || null);
+                  setPrintPlanType("MASTER_SUMMARY");
+                }
+                setShowPrintPlanModal(true);
+              }}
+              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
+            >
+              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" />{" "}
+              {selectedPlanId !== "ALL"
+                ? t("haccp_ext.btn_export_plan_pdf_code", { code: currentPlan?.plan_code || "BM-01" })
+                : t("haccp_ext.btn_export_plan_pdf")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLogFilterPlanId(selectedPlanId !== "ALL" ? selectedPlanId : "ALL");
+                setShowPrintLogModal(true);
+              }}
+              className="text-xs border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white font-semibold shadow-sm transition-all duration-150"
+            >
+              <FileDown className="h-3.5 w-3.5 mr-1.5 transition-colors" /> {t("haccp_ext.btn_export_logs_pdf")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowOcrModal(true)}
+              className="text-xs border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-semibold shadow-sm"
+            >
+              <FileScan className="h-3.5 w-3.5 mr-1.5" /> {t("haccp_ext.btn_ocr_paper_log")}
+            </Button>
 
             {currentPlan && (
               <>

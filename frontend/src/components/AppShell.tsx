@@ -779,6 +779,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {(!isOnline || pendingSyncCount > 0 || syncingQueue) && (
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -912,6 +913,7 @@ export function AppShell({ children, module }: { children: ReactNode; module?: M
                 )}
               </PopoverContent>
             </Popover>
+            )}
             {/* NOTIFICATION POPOVER */}
             <Popover open={notifPopoverOpen} onOpenChange={setNotifPopoverOpen}>
               <PopoverTrigger asChild>
