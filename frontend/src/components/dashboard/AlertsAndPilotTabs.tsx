@@ -51,6 +51,7 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
   const [subChannelType, setSubChannelType] = useState<"EMAIL" | "TELEGRAM" | "SMS" | "WEBHOOK">("EMAIL");
   const [subEndpoint, setSubEndpoint] = useState("");
   const [subLabel, setSubLabel] = useState("");
+  const [testingSubId, setTestingSubId] = useState<string | null>(null);
   const [submittingSub, setSubmittingSub] = useState(false);
   const [subscriptions, setSubscriptions] = useState<
     Array<{
@@ -183,6 +184,28 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
       toast.error(err?.response?.data?.detail || "Không thể đăng ký kênh thông báo.");
     } finally {
       setSubmittingSub(false);
+    }
+  };
+
+  const handleTestSubscription = async (sub: {
+    subscription_id: string;
+    device_label?: string | null;
+    endpoint: string;
+  }) => {
+    setTestingSubId(sub.subscription_id);
+    try {
+      const res = await api.post(`/notifications/subscriptions/${sub.subscription_id}/test`);
+      toast.success(
+        res.data?.message ||
+          (isEn ? "Test notification sent!" : "Đã gửi thông báo thử nghiệm thành công!"),
+      );
+    } catch (err: any) {
+      toast.error(
+        err?.response?.data?.detail ||
+          (isEn ? "Failed to send test notification." : "Không thể gửi thông báo thử nghiệm."),
+      );
+    } finally {
+      setTestingSubId(null);
     }
   };
 
@@ -369,16 +392,32 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
                         </div>
                         <div className="font-mono text-[11px] text-slate-500 truncate">{sub.endpoint}</div>
                       </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDeleteSubscription(sub.subscription_id)}
-                        className="h-7 px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 shrink-0"
-                        title={isEn ? "Remove channel" : "Xóa kênh"}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={testingSubId === sub.subscription_id}
+                          onClick={() => handleTestSubscription(sub)}
+                          className="h-7 px-2.5 text-[11px] font-semibold border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white gap-1"
+                          title={isEn ? "Send a test notification to this channel" : "Gửi tin nhắn thử nghiệm tới kênh này"}
+                        >
+                          <Send className="h-3 w-3" />
+                          {testingSubId === sub.subscription_id
+                            ? isEn ? "Sending..." : "Đang gửi..."
+                            : isEn ? "Send Test" : "Gửi thử"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteSubscription(sub.subscription_id)}
+                          className="h-7 px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 shrink-0"
+                          title={isEn ? "Remove channel" : "Xóa kênh"}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>

@@ -11,6 +11,7 @@ from app.core.authorization import AuthContext
 from app.core.database import get_db
 from app.core.dependencies import get_auth_context, require_permissions
 from app.modules.dashboard.alert_dispatcher import (
+    _dispatch_to_endpoint,
     dispatch_outbox_items,
     run_sla_escalation_pass,
 )
@@ -200,6 +201,50 @@ def delete_push_subscription(
     db.delete(sub)
     db.commit()
     return {"deleted": True, "subscription_id": str(subscription_id)}
+
+
+@alerts_router.post("/notifications/subscriptions/{subscription_id}/test")
+def test_push_subscription(
+    subscription_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Gửi một thông báo thử nghiệm tới kênh đã đăng ký để kiểm tra kết nối thực tế."""
+    sub = db.get(NotificationSubscription, subscription_id)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Không tìm thấy kênh nhận thông báo.")
+    if not ctx.is_platform_admin and ctx.tenant_id and sub.tenant_id and str(sub.tenant_id) != ctx.tenant_id:
+        raise HTTPException(status_code=403, detail="Không có quyền kiểm tra kênh của doanh nghiệp khác.")
+
+    now = datetime.now(timezone.utc)
+    payload = {
+        "event_id": "test-notification",
+        "severity_level": 1,
+        "title": "Kiểm tra kết nối kênh cảnh báo WCERT FSMS",
+        "description": "Đây là tin nhắn thử nghiệm từ Trung tâm Cảnh báo 3 Cấp (AG-10).",
+        "batch_number": "TEST-001",
+        "status": "TEST",
+        "sla_due_at": now.isoformat(),
+    }
+    text = (
+        "[WCERT FSMS - THÔNG BÁO THỬ NGHIỆM]\n"
+        "Kênh nhận cảnh báo 3 cấp đã kết nối thành công!\n"
+        f"Nhãn kênh: {sub.device_label or sub.endpoint}\n"
+        f"Thời gian: {now.strftime('%d/%m/%Y %H:%M:%S UTC')}"
+    )
+    subject = "[WCERT FSMS] Kiểm tra kết nối kênh cảnh báo 3 cấp"
+    try:
+        _dispatch_to_endpoint(sub.endpoint, payload, text, subject)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Không thể gửi thử tới {sub.device_label or sub.endpoint}: {exc}",
+        )
+    return {
+        "ok": True,
+        "subscription_id": str(subscription_id),
+        "message": f"Đã gửi thông báo thử nghiệm thành công tới {sub.device_label or sub.endpoint}.",
+    }
 
 
 @alerts_router.post("/alerts/outbox/retry")
