@@ -150,15 +150,17 @@ def list_push_subscriptions(
     db: Session = Depends(get_db),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    """Mỗi người dùng chỉ xem được các kênh nhận thông báo do chính mình đăng ký (tránh lộ SĐT/Email sang user khác)."""
-    q = db.query(NotificationSubscription).filter(
-        NotificationSubscription.is_active.is_(True),
-        NotificationSubscription.user_id == uuid.UUID(ctx.user_id),
-    )
+    """Admin tổng / Admin DN (IT) xem full kênh trong phạm vi DN; user thường chỉ xem kênh của chính mình."""
+    q = db.query(NotificationSubscription).filter(NotificationSubscription.is_active.is_(True))
+    is_admin_viewer = ctx.is_platform_admin or ctx.role == "tenant_admin"
+
+    if not is_admin_viewer:
+        q = q.filter(NotificationSubscription.user_id == uuid.UUID(ctx.user_id))
+
     if ctx.tenant_id:
         q = q.filter(NotificationSubscription.tenant_id == uuid.UUID(ctx.tenant_id))
-    else:
-        q = q.filter(NotificationSubscription.tenant_id.is_(None))
+    elif not ctx.is_platform_admin:
+        q = q.filter(NotificationSubscription.user_id == uuid.UUID(ctx.user_id))
     return q.order_by(NotificationSubscription.created_at.desc()).all()
 
 
