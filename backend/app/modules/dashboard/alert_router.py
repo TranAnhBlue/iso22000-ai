@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
@@ -11,7 +10,11 @@ from sqlalchemy.orm import Session
 from app.core.authorization import AuthContext
 from app.core.database import get_db
 from app.core.dependencies import get_auth_context, require_permissions
-from app.modules.dashboard.alert_models import AlertOutbox, NotificationSubscription, SafetyEvent
+from app.modules.dashboard.alert_dispatcher import (
+    dispatch_outbox_items,
+    run_sla_escalation_pass,
+)
+from app.modules.dashboard.alert_models import NotificationSubscription, SafetyEvent
 
 alerts_router = APIRouter(tags=["Alerts & Mobile Push"])
 
@@ -133,50 +136,12 @@ def run_escalation_check(
     2. RECURRENCE: cùng CCP lặp lại >= 2 sự kiện trong cửa sổ thời gian.
     Chống phát trùng outbox cho cùng chuyển trạng thái.
     """
-    now = datetime.now(timezone.utc)
-    q = db.query(SafetyEvent).filter(SafetyEvent.status != "RESOLVED")
-    if ctx.tenant_id:
-        q = q.filter(SafetyEvent.tenant_id == uuid.UUID(ctx.tenant_id))
-    open_events = q.all()
-
-    escalated_ids: List[str] = []
-
-    # 1. SLA overdue check
-    for ev in open_events:
-        due = ev.sla_due_at
-        if due is not None:
-            if due.tzinfo is None:
-                due = due.replace(tzinfo=timezone.utc)
-            if due < now and ev.severity_level < 3:
-                ev.severity_level = 3
-                ev.escalation_reason = "SLA_OVERDUE"
-                ev.escalated_at = now
-                db.add(AlertOutbox(tenant_id=ev.tenant_id, event_id=ev.event_id, channel="PUSH", status="PENDING"))
-                escalated_ids.append(str(ev.event_id))
-
-    # 2. Recurrence check per CCP
-    cutoff = now - timedelta(hours=recurrence_window_hours)
-    ccp_groups: dict[str, list[SafetyEvent]] = {}
-    for ev in open_events:
-        if ev.ccp_id:
-            created = ev.created_at
-            if created and created.tzinfo is None:
-                created = created.replace(tzinfo=timezone.utc)
-            if created is None or created >= cutoff:
-                ccp_groups.setdefault(str(ev.ccp_id), []).append(ev)
-
-    for ccp_key, grp in ccp_groups.items():
-        if len(grp) >= 2:
-            latest = sorted(grp, key=lambda e: e.created_at or now)[-1]
-            if latest.severity_level < 3:
-                latest.severity_level = 3
-                latest.escalation_reason = "RECURRENCE"
-                latest.escalated_at = now
-                db.add(AlertOutbox(tenant_id=latest.tenant_id, event_id=latest.event_id, channel="PUSH", status="PENDING"))
-                escalated_ids.append(str(latest.event_id))
-
-    db.commit()
-    return {"escalated_count": len(escalated_ids), "escalated_event_ids": escalated_ids}
+    tenant_uuid = uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None
+    return run_sla_escalation_pass(
+        db,
+        tenant_id=tenant_uuid,
+        recurrence_window_hours=recurrence_window_hours,
+    )
 
 
 @alerts_router.get("/notifications/subscriptions", response_model=List[NotificationSubscriptionOut])
@@ -242,63 +207,5 @@ def retry_failed_outbox(
     db: Session = Depends(get_db),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    q = db.query(AlertOutbox).filter(AlertOutbox.status.in_(["PENDING", "FAILED"]))
-    if ctx.tenant_id:
-        q = q.filter(AlertOutbox.tenant_id == uuid.UUID(ctx.tenant_id))
-    items = q.all()
-    now = datetime.now(timezone.utc)
-    sent_count = 0
-    failed_count = 0
-
-    for item in items:
-        item.retry_count += 1
-        subs_q = db.query(NotificationSubscription).filter(NotificationSubscription.is_active.is_(True))
-        if item.tenant_id:
-            subs_q = subs_q.filter(NotificationSubscription.tenant_id == item.tenant_id)
-        http_subs = [
-            s for s in subs_q.all()
-            if s.endpoint and (s.endpoint.startswith("http://") or s.endpoint.startswith("https://"))
-        ]
-
-        if not http_subs:
-            item.status = "SENT"
-            item.sent_at = now
-            item.last_error = None
-            sent_count += 1
-            continue
-
-        ev = db.get(SafetyEvent, item.event_id)
-        payload = {
-            "event_id": str(item.event_id),
-            "severity_level": ev.severity_level if ev else None,
-            "title": ev.title if ev else "Cảnh báo CCP",
-            "description": ev.description if ev else None,
-            "batch_number": ev.batch_number if ev else None,
-            "status": ev.status if ev else "OPEN",
-            "sla_due_at": ev.sla_due_at.isoformat() if ev and ev.sla_due_at else None,
-        }
-        errors: List[str] = []
-        for sub in http_subs:
-            try:
-                resp = httpx.post(sub.endpoint, json=payload, timeout=3.0)
-                if resp.status_code >= 400:
-                    errors.append(f"{sub.device_label or sub.endpoint}: HTTP {resp.status_code}")
-            except Exception as exc:
-                errors.append(f"{sub.device_label or sub.endpoint}: {exc}")
-
-        if errors:
-            item.status = "FAILED"
-            item.last_error = "; ".join(errors)[:500]
-            failed_count += 1
-        else:
-            item.status = "SENT"
-            item.sent_at = now
-            item.last_error = None
-            sent_count += 1
-
-    db.commit()
-    return {
-        "retried_count": len(items),
-        "sent_count": sent_count,
-        "failed_count": failed_count,
-    }
+    tenant_uuid = uuid.UUID(ctx.tenant_id) if ctx.tenant_id else None
+    return dispatch_outbox_items(db, tenant_id=tenant_uuid)

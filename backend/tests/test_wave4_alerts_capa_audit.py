@@ -220,3 +220,80 @@ def test_tc_ag_11_training_distinct_learners_per_course(wave4_db):
     c2_distinct = {r.employee_code for r in wave4_db.query(TrainingParticipantRecord).filter(TrainingParticipantRecord.course_id == c2.course_id).all()}
     assert len(c1_distinct) == 30
     assert len(c2_distinct) == 30
+
+
+def test_multichannel_alert_dispatcher_and_global_sla_escalation(wave4_db, monkeypatch):
+    """Verify background SLA escalation and multi-channel dispatch (Webhook, Telegram, Email, SMS)."""
+    from app.modules.dashboard.alert_dispatcher import dispatch_outbox_items, run_sla_escalation_pass
+    from app.modules.dashboard.alert_models import AlertOutbox, NotificationSubscription, SafetyEvent
+
+    t, qc, ccp = _seed_w4(wave4_db)
+    ev = SafetyEvent(
+        tenant_id=t.tenant_id,
+        ccp_id=ccp.ccp_id,
+        batch_number="LOT-MULTI-01",
+        severity_level=2,
+        status="OPEN",
+        title="Nhiệt độ tiệt trùng vượt ngưỡng",
+        description="Đo thực tế 71.0°C (< 75°C)",
+        sla_due_at=datetime.now(timezone.utc) - timedelta(minutes=20),
+    )
+    wave4_db.add(ev)
+    wave4_db.flush()
+
+    wave4_db.add_all(
+        [
+            NotificationSubscription(tenant_id=t.tenant_id, user_id=qc.user_id, endpoint="https://hooks.example.com/alert", device_label="Webhook QA", is_active=True),
+            NotificationSubscription(tenant_id=t.tenant_id, user_id=qc.user_id, endpoint="telegram://123456:ABC@-100999", device_label="Telegram QA", is_active=True),
+            NotificationSubscription(tenant_id=t.tenant_id, user_id=qc.user_id, endpoint="mailto:qa@company.vn", device_label="Email QA", is_active=True),
+            NotificationSubscription(tenant_id=t.tenant_id, user_id=qc.user_id, endpoint="sms://0987654321", device_label="SMS QA", is_active=True),
+        ]
+    )
+    wave4_db.commit()
+
+    esc = run_sla_escalation_pass(wave4_db)
+    assert esc["escalated_count"] >= 1
+    wave4_db.refresh(ev)
+    assert ev.severity_level == 3
+    assert ev.escalation_reason == "SLA_OVERDUE"
+
+    called_urls = []
+    sent_emails = []
+
+    class _FakeResp:
+        status_code = 200
+        text = "ok"
+
+    def _fake_post(url, json=None, headers=None, timeout=None):
+        called_urls.append(url)
+        return _FakeResp()
+
+    class _FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def ehlo(self):
+            pass
+        def has_extn(self, name):
+            return False
+        def login(self, u, p):
+            pass
+        def send_message(self, msg):
+            sent_emails.append(msg["To"])
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMS_WEBHOOK_URL", "https://sms.example.com/send")
+    monkeypatch.setattr("app.modules.dashboard.alert_dispatcher.httpx.post", _fake_post)
+    monkeypatch.setattr("app.modules.dashboard.alert_dispatcher.smtplib.SMTP", _FakeSMTP)
+
+    res = dispatch_outbox_items(wave4_db)
+    assert res["sent_count"] >= 1
+    assert res["failed_count"] == 0
+    assert "https://hooks.example.com/alert" in called_urls
+    assert any("api.telegram.org/bot123456:ABC/sendMessage" in u for u in called_urls)
+    assert "https://sms.example.com/send" in called_urls
+    assert "qa@company.vn" in sent_emails
+    assert wave4_db.query(AlertOutbox).filter(AlertOutbox.event_id == ev.event_id, AlertOutbox.status == "SENT").count() >= 1

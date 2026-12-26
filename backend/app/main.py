@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -6,8 +7,13 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.database import SessionLocal
 from app.core.dependencies import get_current_user
 from app.core.migrations import run_migrations
+from app.modules.dashboard.alert_dispatcher import (
+    dispatch_outbox_items,
+    run_sla_escalation_pass,
+)
 from app.modules import (
     auth,
     organization,
@@ -22,11 +28,49 @@ from app.modules.ingestion import ingestion_router, ai_router
 from app.modules.dashboard.alert_router import alerts_router
 from app.modules.dashboard.pilot_router import pilot_router
 
+async def _alert_background_worker(interval_seconds: int) -> None:
+    """Periodically escalate overdue Level 2 alerts to Level 3 and dispatch outbox."""
+    while True:
+        try:
+            await asyncio.sleep(interval_seconds)
+            db = SessionLocal()
+            try:
+                esc = run_sla_escalation_pass(db)
+                disp = dispatch_outbox_items(db)
+                if esc["escalated_count"] or disp["retried_count"]:
+                    logger.info(
+                        "[ALERT WORKER] escalated=%s, dispatched=%s (sent=%s, failed=%s)",
+                        esc["escalated_count"],
+                        disp["retried_count"],
+                        disp["sent_count"],
+                        disp["failed_count"],
+                    )
+            finally:
+                db.close()
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            logger.warning(f"[ALERT WORKER] cycle error: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Đồng bộ schema và chạy migrations tự động khi khởi động
     run_migrations()
-    yield
+    worker_task = None
+    enable_worker = os.getenv("ENABLE_ALERT_WORKER", "true").strip().lower() in {"1", "true", "yes"}
+    if enable_worker and not os.getenv("PYTEST_CURRENT_TEST"):
+        interval = max(15, int(os.getenv("ALERT_WORKER_INTERVAL_SECONDS", "60")))
+        worker_task = asyncio.create_task(_alert_background_worker(interval))
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
 
 app = FastAPI(
     title="WCERT ISO 22000:2018 FSMS API",

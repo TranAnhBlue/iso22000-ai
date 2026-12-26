@@ -28,6 +28,10 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: fsms-documents
+      - key: ENABLE_ALERT_WORKER
+        value: "true"
+      - key: ALERT_WORKER_INTERVAL_SECONDS
+        value: "60"
 
   - type: web
     name: iso22000-web
