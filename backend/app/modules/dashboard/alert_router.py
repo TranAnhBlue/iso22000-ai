@@ -150,12 +150,15 @@ def list_push_subscriptions(
     db: Session = Depends(get_db),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    """Lấy danh sách kênh nhận thông báo đã đăng ký trong phạm vi doanh nghiệp hiện tại."""
-    q = db.query(NotificationSubscription).filter(NotificationSubscription.is_active.is_(True))
+    """Mỗi người dùng chỉ xem được các kênh nhận thông báo do chính mình đăng ký (tránh lộ SĐT/Email sang user khác)."""
+    q = db.query(NotificationSubscription).filter(
+        NotificationSubscription.is_active.is_(True),
+        NotificationSubscription.user_id == uuid.UUID(ctx.user_id),
+    )
     if ctx.tenant_id:
         q = q.filter(NotificationSubscription.tenant_id == uuid.UUID(ctx.tenant_id))
-    elif not ctx.is_platform_admin:
-        q = q.filter(NotificationSubscription.user_id == uuid.UUID(ctx.user_id))
+    else:
+        q = q.filter(NotificationSubscription.tenant_id.is_(None))
     return q.order_by(NotificationSubscription.created_at.desc()).all()
 
 
