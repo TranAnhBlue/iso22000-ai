@@ -50,14 +50,11 @@ def test_security_password_hashing():
     assert verify_password("WrongPassword123", hashed) is False
 
 def test_security_password_strength_validator():
-    """Verify two-tier password policy enforcement (Admin strong vs User 6+ chars)."""
-    # Regular user accounts: < 6 chars fails, >= 6 chars passes
+    """Verify password policy (min 6 chars, upper, lower, digit; no special char required)."""
     assert validate_password_strength("123") != ""
-    assert validate_password_strength("12345") != ""
-    assert validate_password_strength("user12") == ""
-    # Admin accounts: must satisfy 10+ chars + complexity
-    assert validate_password_strength("weakpass", role="tenant_admin") != ""
-    assert validate_password_strength("AnGiang@FSMS2026", role="tenant_admin") == ""
+    assert validate_password_strength("weakpass") != ""
+    assert validate_password_strength("User12") == ""
+    assert validate_password_strength("AnGiang2026") == ""
 
 def test_demo_seed_disabled_by_default(client: TestClient):
     """Verify that demo seeding endpoints are locked (404/403) when ENABLE_DEMO_SEED is false."""

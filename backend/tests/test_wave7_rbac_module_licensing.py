@@ -127,17 +127,18 @@ def test_register_requires_strong_password_and_links_pending_tenant():
     db.commit()
     db.refresh(t_a)
 
-    # Too-short password (<6 chars) must fail validation
-    with pytest.raises(Exception):
+    # Weak password (missing uppercase) must fail with 400
+    with pytest.raises(HTTPException) as exc:
         register_user(
             db,
             UserRegisterRequest(
                 username="weak_user",
-                password="12345",
+                password="weakuser1",
                 full_name="Weak User",
                 tenant_id=str(t_a.tenant_id),
             ),
         )
+    assert exc.value.status_code == 400
 
     # Strong password + tenant_id creates PENDING user + PENDING_ASSIGNMENT membership
     resp = register_user(

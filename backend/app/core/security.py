@@ -36,39 +36,16 @@ ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 480))
 
 
-ADMIN_PASSWORD_ROLES = {
-    "platform_admin",
-    "tenant_admin",
-    "management",
-    "admin",
-    "sys_admin",
-}
-
-
 def validate_password_strength(password: str, role: str | None = None) -> str:
-    """Validate password policy by role tier.
-
-    - Admin/Management accounts require strong ISO 27000 passwords (10+ chars,
-      upper, lower, digit, special character).
-    - Regular operational/factory accounts require at least 6 characters so
-      shop-floor staff can remember their credentials easily.
-    """
-    normalized_role = (role or "").strip().lower()
-    if normalized_role in ADMIN_PASSWORD_ROLES:
-        if len(password) < 10:
-            return "Mật khẩu tài khoản Quản trị phải có tối thiểu 10 ký tự."
-        if not any(char.islower() for char in password):
-            return "Mật khẩu tài khoản Quản trị phải có ít nhất một chữ thường."
-        if not any(char.isupper() for char in password):
-            return "Mật khẩu tài khoản Quản trị phải có ít nhất một chữ hoa."
-        if not any(char.isdigit() for char in password):
-            return "Mật khẩu tài khoản Quản trị phải có ít nhất một chữ số."
-        if not any(not char.isalnum() for char in password):
-            return "Mật khẩu tài khoản Quản trị phải có ít nhất một ký tự đặc biệt."
-        return ""
-
+    """Validate password policy (min 6 chars, lowercase, uppercase, digit; no special char required)."""
     if len(password) < 6:
         return "Mật khẩu phải có tối thiểu 6 ký tự."
+    if not any(char.islower() for char in password):
+        return "Mật khẩu phải có ít nhất một chữ thường (a-z)."
+    if not any(char.isupper() for char in password):
+        return "Mật khẩu phải có ít nhất một chữ hoa (A-Z)."
+    if not any(char.isdigit() for char in password):
+        return "Mật khẩu phải có ít nhất một chữ số (0-9)."
     return ""
 
 def get_password_hash(password: str) -> str:

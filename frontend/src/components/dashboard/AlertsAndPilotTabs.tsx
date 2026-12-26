@@ -48,8 +48,9 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [actionTaken, setActionTaken] = useState("");
   const [showSubPanel, setShowSubPanel] = useState(false);
+  const [subChannelType, setSubChannelType] = useState<"EMAIL" | "TELEGRAM" | "SMS" | "WEBHOOK">("EMAIL");
   const [subEndpoint, setSubEndpoint] = useState("");
-  const [subLabel, setSubLabel] = useState("Web / Webhook QA");
+  const [subLabel, setSubLabel] = useState("");
   const [submittingSub, setSubmittingSub] = useState(false);
   const [subscriptions, setSubscriptions] = useState<
     Array<{
@@ -149,15 +150,31 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
 
   const handleSaveSubscription = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subEndpoint.trim()) {
-      toast.error("Vui lòng nhập URL Webhook hoặc Push Endpoint.");
+    const raw = subEndpoint.trim();
+    if (!raw) {
+      toast.error(isEn ? "Please enter a recipient address." : "Vui lòng nhập thông tin nhận cảnh báo.");
+      return;
+    }
+    let formattedEndpoint = raw;
+    if (subChannelType === "EMAIL") {
+      if (!raw.includes("@")) {
+        toast.error(isEn ? "Invalid email address." : "Địa chỉ Email chưa hợp lệ.");
+        return;
+      }
+      formattedEndpoint = raw.startsWith("mailto:") ? raw : `mailto:${raw}`;
+    } else if (subChannelType === "TELEGRAM") {
+      formattedEndpoint = raw.startsWith("telegram://") ? raw : `telegram://${raw}`;
+    } else if (subChannelType === "SMS") {
+      formattedEndpoint = raw.startsWith("sms://") ? raw : `sms://${raw}`;
+    } else if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
+      toast.error(isEn ? "Webhook URL must start with http:// or https://" : "Đường dẫn Webhook phải bắt đầu bằng http:// hoặc https://");
       return;
     }
     setSubmittingSub(true);
     try {
       await api.post("/notifications/subscriptions", {
-        endpoint: subEndpoint.trim(),
-        device_label: subLabel.trim() || "Web QA",
+        endpoint: formattedEndpoint,
+        device_label: subLabel.trim() || subChannelType,
       });
       toast.success("Đã đăng ký kênh nhận cảnh báo 3 cấp.");
       setSubEndpoint("");
@@ -225,8 +242,8 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
                   <Clock className="h-3.5 w-3.5 text-rose-600" />{" "}
                   {isEn ? "Check SLA Escalation" : "Rà soát leo thang SLA"}
                 </Button>
-                <Button size="sm" variant="outline" onClick={handleRetryOutbox} className="gap-1.5 text-xs">
-                  <Send className="h-3.5 w-3.5 text-blue-600" /> {isEn ? "Retry Outbox" : "Gửi lại Outbox"}
+                <Button size="sm" variant="outline" onClick={handleRetryOutbox} className="gap-1.5 text-xs" title={isEn ? "Send alerts that failed or are waiting in queue" : "Gửi lại các cảnh báo đang chờ trong hàng đợi (khi mất mạng hoặc mới thêm kênh)"}>
+                  <Send className="h-3.5 w-3.5 text-blue-600" /> {isEn ? "Retry Pending Alerts" : "Gửi lại thông báo chờ"}
                 </Button>
               </>
             )}
@@ -249,35 +266,69 @@ export function AlertsControlCenterTab({ canEdit = true }: { canEdit?: boolean }
             <div className="text-xs text-blue-900">
               {isEn ? (
                 <>
-                  <strong>Quick Guide:</strong> Any account (Admin or Staff) can register an enterprise alert channel (Telegram/Zalo/n8n/Teams Webhook or Push Endpoint). Clicking <strong>Retry Outbox</strong> dispatches JSON alerts to active <code>https://...</code> endpoints.
+                  <strong>Quick Guide:</strong> Choose a channel (<strong>Email</strong>, <strong>Telegram</strong>, <strong>SMS</strong>, or <strong>Webhook</strong>), enter your recipient address, and click <strong>Register Channel</strong>. The system automatically dispatches alerts whenever a CCP breach or SLA escalation occurs. Click <strong>Retry Pending Alerts</strong> to resend queued alerts after network recovery.
                 </>
               ) : (
                 <>
-                  <strong>Hướng dẫn nhanh:</strong> Mọi tài khoản (Admin hoặc Nhân sự) đều có thể tự đăng ký kênh nhận cảnh báo 3 cấp của doanh nghiệp (Webhook Telegram/Zalo/n8n/Teams hoặc Push Endpoint). Khi bấm <strong>Gửi lại Outbox</strong>, hệ thống sẽ đẩy JSON cảnh báo tới các đường dẫn <code>https://...</code> đang hoạt động.
+                  <strong>Hướng dẫn nhanh:</strong> Chọn loại kênh (<strong>Email</strong>, <strong>Telegram</strong>, <strong>SMS</strong> hoặc <strong>Zalo OA / Webhook</strong>), nhập địa chỉ nhận của bạn hoặc nhóm rồi bấm <strong>Đăng ký kênh</strong>. Khi có sự cố vượt ngưỡng CCP, hệ thống sẽ tự động gửi thông báo tới các kênh đã đăng ký. Bấm <strong>Gửi lại thông báo chờ</strong> để gửi bù các tin đang chờ trong hàng đợi (nếu có).
                 </>
               )}
             </div>
             <form
               onSubmit={handleSaveSubscription}
-              className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
+              className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
             >
               <div>
                 <Label className="text-xs font-bold text-slate-800">
-                  {isEn ? "Device / Channel Label" : "Nhãn thiết bị / Kênh"}
+                  {isEn ? "Channel Type" : "Loại kênh nhận thông báo"}
+                </Label>
+                <select
+                  value={subChannelType}
+                  onChange={(e) => {
+                    setSubChannelType(e.target.value as any);
+                    setSubEndpoint("");
+                  }}
+                  className="mt-1 w-full h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800"
+                >
+                  <option value="EMAIL">{isEn ? "Email Alert" : "Email nhận cảnh báo"}</option>
+                  <option value="TELEGRAM">{isEn ? "Telegram (Group / User)" : "Telegram (Nhóm / Cá nhân)"}</option>
+                  <option value="SMS">{isEn ? "SMS Message" : "Tin nhắn SMS"}</option>
+                  <option value="WEBHOOK">{isEn ? "Webhook (Zalo OA / External)" : "Webhook (Zalo OA / Hệ thống khác)"}</option>
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs font-bold text-slate-800">
+                  {isEn ? "Recipient Name / Group" : "Tên người / Nhóm nhận"}
                 </Label>
                 <Input
                   value={subLabel}
                   onChange={(e) => setSubLabel(e.target.value)}
-                  placeholder={isEn ? "e.g. QA Webhook / Browser" : "VD: Webhook Zalo OA / QA Browser"}
+                  placeholder={isEn ? "e.g. QA Shift Lead" : "VD: QA Ca sáng / Giám đốc"}
                   className="mt-1 bg-white text-xs"
                 />
               </div>
               <div>
-                <Label className="text-xs font-bold text-slate-800">Endpoint URL (Webhook / Push)</Label>
+                <Label className="text-xs font-bold text-slate-800">
+                  {subChannelType === "EMAIL"
+                    ? isEn ? "Email Address *" : "Địa chỉ Email *"
+                    : subChannelType === "TELEGRAM"
+                      ? isEn ? "Telegram Chat ID *" : "Telegram Chat ID *"
+                      : subChannelType === "SMS"
+                        ? isEn ? "Phone Number *" : "Số điện thoại *"
+                        : isEn ? "Webhook URL *" : "Đường dẫn Webhook *"}
+                </Label>
                 <Input
                   value={subEndpoint}
                   onChange={(e) => setSubEndpoint(e.target.value)}
-                  placeholder="https://..."
+                  placeholder={
+                    subChannelType === "EMAIL"
+                      ? "VD: qa@congty.vn"
+                      : subChannelType === "TELEGRAM"
+                        ? "VD: -100123456789 (hoặc token@chat_id)"
+                        : subChannelType === "SMS"
+                          ? "VD: 0987654321"
+                          : "https://..."
+                  }
                   className="mt-1 bg-white text-xs"
                 />
               </div>

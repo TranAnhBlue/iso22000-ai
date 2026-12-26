@@ -27,27 +27,11 @@ export interface CrudField {
   render?: (val: any, row: any) => React.ReactNode;
 }
 
-const ADMIN_PASSWORD_ROLES = new Set([
-  "platform_admin",
-  "tenant_admin",
-  "management",
-  "admin",
-  "sys_admin",
-]);
-
-const isAdminPasswordRole = (roleVal: any) =>
-  ADMIN_PASSWORD_ROLES.has(String(roleVal ?? "").trim().toLowerCase());
-
-const ADMIN_PASSWORD_RULES = [
-  { labelKey: "shell_ext.pw_min_length", test: (v: string) => v.length >= 10 },
+const PASSWORD_RULES = [
+  { labelKey: "Tối thiểu 6 ký tự", test: (v: string) => v.length >= 6 },
   { labelKey: "shell_ext.pw_lowercase", test: (v: string) => /[a-z]/.test(v) },
   { labelKey: "shell_ext.pw_uppercase", test: (v: string) => /[A-Z]/.test(v) },
   { labelKey: "shell_ext.pw_digit", test: (v: string) => /[0-9]/.test(v) },
-  { labelKey: "shell_ext.pw_special", test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
-];
-
-const USER_PASSWORD_RULES = [
-  { labelKey: "Tối thiểu 6 ký tự (dễ nhớ cho nhân sự vận hành)", test: (v: string) => v.length >= 6 },
 ];
 
 export function Pill({ value, tone }: { value: string; tone?: string }) {
@@ -139,11 +123,8 @@ export function CrudTable({
     }
     if (f.passwordChecklist) {
       const str = String(val ?? "");
-      const rules = isAdminPasswordRole(data.role_code) ? ADMIN_PASSWORD_RULES : USER_PASSWORD_RULES;
-      if (str.length > 0 && rules.some((r) => !r.test(str))) {
-        return isAdminPasswordRole(data.role_code)
-          ? t("shell_ext.pw_requirements_not_met")
-          : "Mật khẩu người dùng thường cần tối thiểu 6 ký tự.";
+      if (str.length > 0 && PASSWORD_RULES.some((r) => !r.test(str))) {
+        return t("shell_ext.pw_requirements_not_met");
       }
     }
     return null;
@@ -394,7 +375,7 @@ export function CrudTable({
                             </p>
                           )}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
-                            {(isAdminPasswordRole(formData.role_code) ? ADMIN_PASSWORD_RULES : USER_PASSWORD_RULES).map((rule) => {
+                            {PASSWORD_RULES.map((rule) => {
                               const ok = strVal.length > 0 && rule.test(strVal);
                               const label = rule.labelKey.startsWith("shell_ext.") ? t(rule.labelKey) : rule.labelKey;
                               return (
