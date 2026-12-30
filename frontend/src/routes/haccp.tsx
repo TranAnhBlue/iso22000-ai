@@ -736,9 +736,10 @@ function HACCPModule() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [bundle, formsList] = await Promise.all([
+      const [bundle, formsList, flowsRes] = await Promise.all([
         haccpService.fetchAllBundle(),
         formService.listTemplates().catch(() => [] as TenantFormTemplate[]),
+        api.get("/haccp/flow-templates").catch(() => ({ data: [] })),
       ]);
       setStats(bundle.stats);
       setPlans(bundle.plans);
@@ -751,6 +752,7 @@ function HACCPModule() {
       setMetalDetectorLogs(bundle.metalDetectorLogs);
       setInProcessLogs(bundle.inProcessLogs);
       setTenantForms(formsList);
+      setFlowTemplates(Array.isArray(flowsRes?.data) ? flowsRes.data : []);
     } catch (err: any) {
       console.error(err);
       toast.error(t("haccp_ext.toast_load_error") + (err.response?.data?.detail || err.message));
@@ -3275,7 +3277,7 @@ function HACCPModule() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
               <div>
                 <span className="text-slate-700 font-bold">{t("haccp_ext.detail_plan_code")}</span>
                 <div className="font-mono font-black text-emerald-800 mt-0.5">
@@ -3298,6 +3300,38 @@ function HACCPModule() {
                 <span className="text-slate-700 font-bold">{t("haccp_ext.detail_eff_ver")}</span>
                 <div className="font-black text-slate-900 mt-0.5">
                   {currentPlan.effective_date || "15/01/2026"} (Ver {currentPlan.version})
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-700 font-bold">Lưu đồ đang áp dụng</span>
+                <div className="font-bold text-blue-800 mt-0.5 flex flex-wrap items-center gap-1.5">
+                  {(() => {
+                    const planStepsCount = steps.filter((s) => s.plan_id === currentPlan.plan_id).length;
+                    const linkedFlow = flowTemplates.find(
+                      (ft) =>
+                        ft.flow_code?.includes(currentPlan.plan_code) ||
+                        currentPlan.plan_code?.includes(ft.flow_code?.replace(/^WF-/, "") || "__none__") ||
+                        (ft.flow_name && currentPlan.plan_name && ft.flow_name.toLowerCase().includes(currentPlan.plan_name.slice(0, 12).toLowerCase())),
+                    );
+                    if (linkedFlow) {
+                      return (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-200 text-[11px]">
+                          <Workflow className="w-3 h-3 shrink-0" />
+                          {linkedFlow.flow_code} ({planStepsCount} bước)
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setShowWorkflowStudio(true)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-[11px]"
+                      >
+                        <Workflow className="w-3 h-3 shrink-0" />
+                        {planStepsCount > 0 ? `${planStepsCount} công đoạn (Mở Studio)` : "Chưa gắn lưu đồ (Tạo ngay)"}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

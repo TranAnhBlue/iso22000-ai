@@ -112,6 +112,10 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
     setSections((prev) => prev.map((s, i) => (i === sIdx ? { ...s, title: nextTitle } : s)));
   };
 
+  const updateSectionRecordCode = (sIdx: number, nextCode: string) => {
+    setSections((prev) => prev.map((s, i) => (i === sIdx ? { ...s, record_code: nextCode } : s)));
+  };
+
   const removeSection = (sIdx: number) => {
     setSections((prev) => prev.filter((_, i) => i !== sIdx));
   };
@@ -360,11 +364,19 @@ export const FormBuilderEditor: React.FC<FormBuilderEditorProps> = ({
 
           {sections.map((sec, sIdx) => (
             <div key={sec.id} id={`fb-sec-${sec.id}`} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <input
                   value={sec.title}
                   onChange={(e) => updateSectionTitle(sIdx, e.target.value)}
-                  className="font-bold text-xs text-emerald-900 bg-emerald-50/60 border border-emerald-200 rounded-lg px-2.5 py-1 flex-1"
+                  placeholder="Tên biểu mẫu / Phần"
+                  className="font-bold text-xs text-emerald-900 bg-emerald-50/60 border border-emerald-200 rounded-lg px-2.5 py-1 flex-1 min-w-[200px]"
+                />
+                <input
+                  value={sec.record_code || ""}
+                  onChange={(e) => updateSectionRecordCode(sIdx, e.target.value)}
+                  placeholder="Mã hồ sơ (VD: YT1)"
+                  title="Mã hồ sơ riêng cho phần/biểu mẫu này (VD: YT1, YT2...)"
+                  className="font-mono font-bold text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 w-36"
                 />
                 <Button type="button" size="sm" variant="outline" onClick={() => addField(sIdx)} className="h-7 text-xs gap-1">
                   <Plus className="w-3.5 h-3.5" /> Thêm trường

@@ -308,12 +308,19 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       <div className="p-6 space-y-6 overflow-y-auto flex-1">
         {normalizedSections.map((section, sIdx) => (
           <div key={section.id || sIdx} className="space-y-4">
-            {section.title && (
-              <div className="flex items-center gap-2 pb-1.5 border-b-2 border-emerald-500/20">
-                <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
-                  {section.title}
-                </h4>
+            {(section.title || section.record_code) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b-2 border-emerald-500/20">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                    {section.title}
+                  </h4>
+                </div>
+                {section.record_code && (
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Mã hồ sơ: {section.record_code}
+                  </span>
+                )}
               </div>
             )}
             <div className="space-y-4 divide-y divide-slate-100">

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { printHtml } from "@/lib/print";
+import { formService } from "@/services/formService";
+import type { TenantFormTemplate } from "@/components/builder/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -554,6 +556,11 @@ export function PilotReportTab() {
   const [exporting, setExporting] = useState(false);
   const [report, setReport] = useState<any>(null);
   const [lastSnapshot, setLastSnapshot] = useState<any>(null);
+  const [formTemplates, setFormTemplates] = useState<TenantFormTemplate[]>([]);
+  const [selectedFormId, setSelectedFormId] = useState<string>("ALL");
+  const [selectedRecordCode, setSelectedRecordCode] = useState<string>("ALL");
+  const [formSubmissions, setFormSubmissions] = useState<any[]>([]);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
 
   const loadPilotReport = async () => {
     setLoading(true);
@@ -577,7 +584,34 @@ export function PilotReportTab() {
 
   useEffect(() => {
     void loadPilotReport();
+    formService
+      .listTemplates()
+      .then((list) => setFormTemplates(Array.isArray(list) ? list : []))
+      .catch(() => setFormTemplates([]));
   }, []);
+
+  useEffect(() => {
+    setSelectedRecordCode("ALL");
+    if (selectedFormId === "ALL") {
+      setFormSubmissions([]);
+      return;
+    }
+    setLoadingSubmissions(true);
+    formService
+      .listSubmissions({ template_id: selectedFormId })
+      .then((rows) => setFormSubmissions(Array.isArray(rows) ? rows : []))
+      .catch(() => setFormSubmissions([]))
+      .finally(() => setLoadingSubmissions(false));
+  }, [selectedFormId]);
+
+  const selectedTemplate = formTemplates.find((t) => t.template_id === selectedFormId) || null;
+  const recordCodeOptions = (selectedTemplate?.schema_json?.sections || [])
+    .map((s) => ({
+      code: (s.record_code || "").trim(),
+      title: s.title,
+      fieldNames: (s.fields || []).map((f) => f.name),
+    }))
+    .filter((item) => item.code.length > 0);
 
   const handleExportSnapshot = async () => {
     setExporting(true);
@@ -667,7 +701,7 @@ export function PilotReportTab() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl border bg-slate-50/70 p-3">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 rounded-xl border bg-slate-50/70 p-3">
           <div>
             <Label className="text-[11px] font-bold text-slate-700">Baseline từ ngày</Label>
             <Input type="date" value={baselineStart} onChange={(e) => setBaselineStart(e.target.value)} className="mt-1 h-8 text-xs bg-white" />
@@ -695,21 +729,43 @@ export function PilotReportTab() {
               <option value="ALL">ALL (Gồm dữ liệu mẫu)</option>
             </select>
           </div>
+          <div>
+            <Label className="text-[11px] font-bold text-slate-700">Biểu mẫu (Menu Biểu mẫu)</Label>
+            <select
+              value={selectedFormId}
+              onChange={(e) => setSelectedFormId(e.target.value)}
+              className="mt-1 h-8 w-full rounded-md border bg-white px-2 text-xs font-medium"
+            >
+              <option value="ALL">Tất cả biểu mẫu ({formTemplates.length})</option>
+              {formTemplates.map((tpl) => (
+                <option key={tpl.template_id} value={tpl.template_id}>
+                  [{tpl.form_code}] {tpl.title}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="rounded-xl border bg-background p-4 space-y-1.5">
-            <div className="text-xs font-bold text-slate-500 uppercase">Tỷ lệ số hóa hồ sơ</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-500 uppercase">Tỷ lệ số hóa hồ sơ CCP</div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Mục tiêu ≥ 90%</span>
+            </div>
             <div className="text-2xl font-black text-emerald-700">
               {kpis.digitization_rate?.rate_percent != null ? `${kpis.digitization_rate.rate_percent}%` : "Chưa đủ dữ liệu"}
             </div>
             <div className="text-xs text-muted-foreground">
               Bản ghi số hóa: <strong>{kpis.digitization_rate?.numerator ?? 0}</strong> / Tổng: <strong>{kpis.digitization_rate?.denominator ?? 0}</strong>
             </div>
+            <div className="text-[11px] text-slate-500">Menu thực hiện: <strong>HACCP & Giám sát CCP</strong>, <strong>Biểu mẫu</strong></div>
           </div>
 
           <div className="rounded-xl border bg-background p-4 space-y-1.5">
-            <div className="text-xs font-bold text-slate-500 uppercase">Giảm thời gian xử lý sai lệch</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-500 uppercase">Giảm thời gian xử lý sai lệch</div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Mục tiêu giảm ≥ 20%</span>
+            </div>
             <div className="text-2xl font-black text-blue-700">
               {kpis.deviation_handling_reduction?.reduction_percent != null
                 ? `${kpis.deviation_handling_reduction.reduction_percent}%`
@@ -719,18 +775,104 @@ export function PilotReportTab() {
               Trước: <strong>{kpis.deviation_handling_reduction?.before_avg_minutes ?? "—"}</strong> phút ({kpis.deviation_handling_reduction?.before_count ?? 0} ca) · Sau:{" "}
               <strong>{kpis.deviation_handling_reduction?.after_avg_minutes ?? "—"}</strong> phút ({kpis.deviation_handling_reduction?.after_count ?? 0} ca)
             </div>
+            <div className="text-[11px] text-slate-500">Menu thực hiện: <strong>NC & CAPA</strong>, <strong>Cảnh báo 3 Cấp</strong></div>
           </div>
 
           <div className="rounded-xl border bg-background p-4 space-y-1.5">
-            <div className="text-xs font-bold text-slate-500 uppercase">Tỷ lệ cảnh báo sớm (Mức 1)</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-500 uppercase">Cảnh báo sớm xu hướng CCP</div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Mục tiêu ≥ 70%</span>
+            </div>
             <div className="text-2xl font-black text-amber-600">
               {kpis.early_warning_rate?.rate_percent != null ? `${kpis.early_warning_rate.rate_percent}%` : "Chưa đủ dữ liệu"}
             </div>
             <div className="text-xs text-muted-foreground">
               Cảnh báo sớm: <strong>{kpis.early_warning_rate?.numerator ?? 0}</strong> / Vi phạm tới hạn: <strong>{kpis.early_warning_rate?.denominator ?? 0}</strong>
             </div>
+            <div className="text-[11px] text-slate-500">Menu thực hiện: <strong>HACCP (đo liên tục)</strong>, <strong>Cảnh báo Mức 1</strong></div>
           </div>
         </div>
+
+        {selectedTemplate && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Chiết xuất dữ liệu riêng theo Biểu mẫu: [{selectedTemplate.form_code}] {selectedTemplate.title}
+                </h4>
+                <p className="text-[11px] text-slate-500">
+                  {recordCodeOptions.length > 0
+                    ? `Biểu mẫu gồm ${recordCodeOptions.length} hồ sơ con (${recordCodeOptions.map((r) => r.code).join(", ")}). Chọn Mã hồ sơ để tách báo cáo riêng lẻ.`
+                    : `Tổng số lượt nộp hồ sơ đã ghi nhận: ${formSubmissions.length}.`}
+                </p>
+              </div>
+              {recordCodeOptions.length > 0 && (
+                <select
+                  value={selectedRecordCode}
+                  onChange={(e) => setSelectedRecordCode(e.target.value)}
+                  className="h-8 rounded-md border bg-white px-2.5 text-xs font-semibold text-slate-800"
+                >
+                  <option value="ALL">Tất cả mã hồ sơ ({recordCodeOptions.length})</option>
+                  {recordCodeOptions.map((rc) => (
+                    <option key={rc.code} value={rc.code}>
+                      {rc.code} — {rc.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {loadingSubmissions ? (
+              <p className="text-xs text-slate-500">Đang tải dữ liệu hồ sơ...</p>
+            ) : formSubmissions.length === 0 ? (
+              <p className="text-xs text-slate-500 italic">Chưa có bản ghi nào được nộp cho biểu mẫu này.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border bg-white">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-[11px] font-bold text-slate-700">
+                    <tr>
+                      <th className="px-3 py-2">Thời gian nộp</th>
+                      <th className="px-3 py-2">Người nộp</th>
+                      <th className="px-3 py-2">Điểm tuân thủ</th>
+                      <th className="px-3 py-2">Dữ liệu chiết xuất {selectedRecordCode !== "ALL" ? `(${selectedRecordCode})` : ""}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {formSubmissions.slice(0, 20).map((sub: any) => {
+                      const activeFieldNames =
+                        selectedRecordCode !== "ALL"
+                          ? recordCodeOptions.find((r) => r.code === selectedRecordCode)?.fieldNames || []
+                          : null;
+                      const vals = sub.values_json || {};
+                      const filteredEntries = Object.entries(vals).filter(([k]) =>
+                        activeFieldNames ? activeFieldNames.includes(k) : true,
+                      );
+                      return (
+                        <tr key={sub.submission_id}>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString("vi-VN") : "—"}
+                          </td>
+                          <td className="px-3 py-2">{sub.submitted_by_name || "—"}</td>
+                          <td className="px-3 py-2 font-bold text-emerald-700">
+                            {sub.compliance_score != null ? `${sub.compliance_score}%` : "—"}
+                          </td>
+                          <td className="px-3 py-2 text-[11px] text-slate-700 max-w-md truncate">
+                            {filteredEntries.length === 0
+                              ? "Không có dữ liệu cho mã hồ sơ này"
+                              : filteredEntries
+                                  .slice(0, 4)
+                                  .map(([k, v]) => `${k}: ${Array.isArray(v) ? `${v.length} dòng` : String(v)}`)
+                                  .join(" · ")}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {lastSnapshot && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">

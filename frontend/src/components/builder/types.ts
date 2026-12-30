@@ -42,6 +42,7 @@ export interface FormField {
 export interface FormSection {
   id: string;
   title: string;
+  record_code?: string | null;
   fields: FormField[];
 }
 
